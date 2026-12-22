@@ -2600,7 +2600,7 @@ fun BrowserPane(
                 com.the412banner.bfe.apk.ApkJobRequest(kind, base.absolutePath, splits.map { it.absolutePath }, out.absolutePath, edits, key, schemes, install),
             )
             pendingApk = PendingApk(jobId, tmp, dest, staged)
-            AppSnackbar.show(context, L("%1\$s job started — see the pill for progress", kind.name.lowercase().replaceFirstChar { it.uppercase() }))
+            AppSnackbar.show(context, L("%1\$s — see the pill for progress", kind.verb))
         }
     }
 
@@ -4671,9 +4671,10 @@ private fun sizeText(t: SizeTotal?): String = when {
     else -> StringUtils.formatBytes(t.bytes)
 }
 
-private fun countText(n: Int, one: String) = "%,d %s%s".format(n, one, if (n == 1) "" else "s")
+private fun filesText(n: Int) = "%,d".format(n).let { if (n == 1) L("%1\$s file", it) else L("%1\$s files", it) }
+private fun foldersText(n: Int) = "%,d".format(n).let { if (n == 1) L("%1\$s folder", it) else L("%1\$s folders", it) }
 
-private fun containsText(t: SizeTotal): String = countText(t.files, "file") + ", " + countText(t.folders, "folder")
+private fun containsText(t: SizeTotal): String = filesText(t.files) + ", " + foldersText(t.folders)
 
 // The delete confirmation's "how much space comes back" line.
 @Composable
@@ -4708,7 +4709,7 @@ private fun SelectionPropertiesDialog(locs: List<Loc>, onDismiss: () -> Unit) {
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(
-                    text = if (locs.size == 1) locs[0].name else countText(locs.size, "item") + " selected",
+                    text = if (locs.size == 1) locs[0].name else L("%1\$s selected", locs.size),
                     color = MaterialTheme.colorScheme.onBackground,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -4716,7 +4717,7 @@ private fun SelectionPropertiesDialog(locs: List<Loc>, onDismiss: () -> Unit) {
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(6.dp))
-                if (locs.size > 1) PropertyLine(L("Selected"), countText(locs.size - dirs, "file") + ", " + countText(dirs, "folder"))
+                if (locs.size > 1) PropertyLine(L("Selected"), filesText(locs.size - dirs) + ", " + foldersText(dirs))
                 else PropertyLine(L("Type"), if (dirs == 1) L("Folder") else L("File"))
                 parents.singleOrNull()?.let { PropertyLine(L("Location"), it) }
                 PropertyLine(L("Size"), sizeText(size))

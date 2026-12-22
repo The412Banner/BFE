@@ -101,7 +101,7 @@ object MediaQueries {
         // internals, not something you went looking for.
         MediaCategory.DOCUMENTS -> Spec(
             filesUri(),
-            DOCUMENT_EXTS.joinToString(" OR ", "(", ")") { L("%1\$s LIKE ?", MediaStore.MediaColumns.DATA) } +
+            DOCUMENT_EXTS.joinToString(" OR ", "(", ")") { "${MediaStore.MediaColumns.DATA} LIKE ?" } +
                 " AND ${MediaStore.MediaColumns.DATA} NOT LIKE ?",
             (DOCUMENT_EXTS.map { "%.$it" } + "%/.%").toTypedArray(),
             true, null,

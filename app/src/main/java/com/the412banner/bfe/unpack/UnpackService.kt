@@ -39,7 +39,7 @@ class UnpackService : Service() {
         private const val CHANNEL_ID = "unpack_channel"
         private const val NOTIFICATION_ID = 9003
         private val JOB_NOTIFICATIONS = 200_000..299_999
-        private const val COPYING = "Copying into BFE…"
+        private val COPYING: String get() = L("Copying into BFE…")
 
         const val ACTION_START = "com.the412banner.bfe.unpack.START"
         const val ACTION_CANCEL = "com.the412banner.bfe.unpack.CANCEL"

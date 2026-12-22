@@ -287,7 +287,7 @@ private fun DeviceSettings(d: NearbyDevice, onDismiss: () -> Unit) {
                     Text(
                         L("Anyone using %1\$s will be able to add, replace, rename and delete files", d.name) + " " +
                             (if (d.wholeStorage) L("anywhere in this device's storage") else L("in the folders you share with it")) +
-                            ". Deleted files can't be brought back.",
+                            ". " + L("Deleted files can't be brought back."),
                     )
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { understood = !understood }.padding(top = 10.dp)) {
                         Checkbox(checked = understood, onCheckedChange = { understood = it })

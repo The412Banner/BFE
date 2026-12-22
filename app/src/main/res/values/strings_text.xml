@@ -56,6 +56,7 @@
     <string name="t_064b05eb">%1$s failed</string>
     <string name="t_0696a0fc">Copy to…</string>
     <string name="t_06d22ba0">Sending to Android</string>
+    <string name="t_0716ccc6">%1$s folders</string>
     <string name="t_07199c69">Unpacking %1$s…</string>
     <string name="t_072da2f1">Moved</string>
     <string name="t_072fd5c6">Load audio file…</string>
@@ -159,6 +160,7 @@
     <string name="t_14b3601b">%1$s files</string>
     <string name="t_14cc31a0">Corrupt AZO data (history index)</string>
     <string name="t_14d5838e">FTP passive ports</string>
+    <string name="t_157d1fa5">%1$s: %2$s · %3$s failed</string>
     <string name="t_15d49336">Letters, numbers, spaces and . _ - + @ only</string>
     <string name="t_16071ce5">The download was corrupted (checksum mismatch). Try again.</string>
     <string name="t_164dc58a">Added \"%1$s\" to Favorites</string>
@@ -198,6 +200,7 @@
     <string name="t_1a416400">Archive</string>
     <string name="t_1aae601c">This can\'t be undone.</string>
     <string name="t_1ab27383">Fetching %1$s…</string>
+    <string name="t_1b619119">Deleted files can\'t be brought back.</string>
     <string name="t_1b68a1ca">My Key</string>
     <string name="t_1bdb7c02">Change the name</string>
     <string name="t_1c29f757">Install APKs as one app…</string>
@@ -213,7 +216,6 @@
     <string name="t_1da16224">Edit APK…</string>
     <string name="t_1dc544d0">Something went wrong.</string>
     <string name="t_1dcd8e02">Rotate &amp; flip</string>
-    <string name="t_1ddd6e98">%1$s LIKE ?</string>
     <string name="t_1e399350">Turn off</string>
     <string name="t_1e76f24d">7-Zip, innoextract, unarc, FFmpeg, x264, libVLC, NanoHTTPD, Apache FtpServer and libraries</string>
     <string name="t_1eb8867d">Import keystore…</string>
@@ -274,6 +276,7 @@
     <string name="t_2470de02">Clear</string>
     <string name="t_24ee833c">Conflicts with the installed app (different signature, or a newer version is installed). Uninstall it first.</string>
     <string name="t_25296da9">Cyan</string>
+    <string name="t_258d188c">Bink 2 (.bk2) is a proprietary RAD codec with no open decoder — ffmpeg can\'t read it, so these files can\'t be converted. Bink 1 (.bik) and Smacker (.smk) are fine.</string>
     <string name="t_259901a3">Signing in…</string>
     <string name="t_25b9f308">Waiting for the sign-in…</string>
     <string name="t_25c84b25">Subtitles</string>
@@ -366,6 +369,7 @@
     <string name="t_30d622f5">Delete as it goes even while there\'s room</string>
     <string name="t_31299785">Keep running with the screen off</string>
     <string name="t_3155970e">Deleting %1$s/%2$s — %3$s</string>
+    <string name="t_3159a090">%1$s: %2$s · %3$s already there</string>
     <string name="t_3160eb8c">Tap to open</string>
     <string name="t_318aea93">Folders</string>
     <string name="t_323f7a7c">Converting %1$s videos — see the pill for progress</string>
@@ -385,7 +389,6 @@
     <string name="t_3561bf71">In %1$s</string>
     <string name="t_358733d4">Put back: %1$s holds the rest again</string>
     <string name="t_35b9cf51">Couldn\'t start: %1$s</string>
-    <string name="t_35f9e499">%1$s item %2$s to %3$s</string>
     <string name="t_363bcd6f">[couldn\'t run: %1$s]</string>
     <string name="t_365ee9ba">Default apps</string>
     <string name="t_3665c650">Extracting %1$s files…</string>
@@ -405,7 +408,6 @@
     <string name="t_389ce5b0">Moving</string>
     <string name="t_392c9514">Download size %1$s.</string>
     <string name="t_393e90ae">GNU GPL v2 or later</string>
-    <string name="t_39457307">%1$s job started — see the pill for progress</string>
     <string name="t_398ef4dd">Wrong password — try again.</string>
     <string name="t_39d0c0e0">Turn on</string>
     <string name="t_3a391728">No cloud accounts yet</string>
@@ -465,6 +467,7 @@
     <string name="t_43322c82">Secret access key</string>
     <string name="t_434214cc">Undo</string>
     <string name="t_43c01515">Run script</string>
+    <string name="t_43c7824c">Copying into BFE…</string>
     <string name="t_43d5e39f">Merge adds and replaces files inside the existing folder.</string>
     <string name="t_43f1aada">Search names and values</string>
     <string name="t_43f5c693">Extracting %1$s items</string>
@@ -476,13 +479,11 @@
     <string name="t_44c6d694">Remember playback position</string>
     <string name="t_451f2a05">Can\'t open: %1$s</string>
     <string name="t_453b560e">Fix the passive port range under Options</string>
-    <string name="t_45679d76">Transfer: %1$s %2$s, size %3$s B, %4$s B done, attempts %5$s</string>
     <string name="t_4568edd8">Couldn\'t share %1$s</string>
     <string name="t_45c1475c">Text editor</string>
     <string name="t_45e81c95">rclone couldn\'t run on this device: %1$s</string>
     <string name="t_4611b1a8">Landscape</string>
     <string name="t_464835e4">What changed in each version</string>
-    <string name="t_46917617">This deletes</string>
     <string name="t_46d10a6d">Welcome to BFE</string>
     <string name="t_46dfe4fe">%1$s glyphs</string>
     <string name="t_46e997c3">New Folder</string>
@@ -600,6 +601,7 @@
     <string name="t_5ab438bb">New File</string>
     <string name="t_5ae6003f">Allow access to all files</string>
     <string name="t_5b2be254">Close archive</string>
+    <string name="t_5b2eac37">Will be deleted from %1$s.</string>
     <string name="t_5b7722af">Also extract %1$s DLC setup found in this folder</string>
     <string name="t_5b92dd16">Earlier</string>
     <string name="t_5ba71649">Optional; rclone\'s built-in one works</string>
@@ -608,6 +610,7 @@
     <string name="t_5c34d107">BSD 3-Clause License</string>
     <string name="t_5c4261e4">Read &amp; write</string>
     <string name="t_5ca13902">ETA %1$s</string>
+    <string name="t_5caf412c">The APK is signed with the key you chose, not the original one, so it can\'t update a copy installed from a store (uninstall that first). Apps that check their own signature or rely on Play services may refuse to run.</string>
     <string name="t_5cbeb154">Any</string>
     <string name="t_5cfe079e">Move %1$s</string>
     <string name="t_5d00536d">Copied</string>
@@ -626,6 +629,7 @@
     <string name="t_5e4e7cf6">Unexpected end of file (archive truncated?)</string>
     <string name="t_5e517b04">%1$s%2$s ms</string>
     <string name="t_5e6aeebe">start of the file</string>
+    <string name="t_5e8866a4">%1$s: %2$s → %3$s</string>
     <string name="t_5eb87a8b">Start</string>
     <string name="t_5ecf04b0">View</string>
     <string name="t_5edc2d19">This</string>
@@ -677,6 +681,7 @@
     <string name="t_66845fc2">%1$s is busy with another request</string>
     <string name="t_6685b52f">Delete the download while unpacking?</string>
     <string name="t_6698e256">Favorites</string>
+    <string name="t_66a6bbda">Some services keep deleted files in their trash for a while.</string>
     <string name="t_670c02cf">Set the app\'s redirect URL to http://127.0.0.1:53682/ (http://localhost:53682/ for Dropbox).</string>
     <string name="t_676dd596">Resume</string>
     <string name="t_67d83842">MIT; downloaded on first use of Cloud / Remote</string>
@@ -732,6 +737,7 @@
     <string name="t_6e3fc9ba">This version is too old to update in place. Download the new version from GitHub.</string>
     <string name="t_6e6dc3b2">Use colors from your wallpaper instead of BFE blue.</string>
     <string name="t_6ec56314">%1$s cancelled</string>
+    <string name="t_6ec91464">Uploaded</string>
     <string name="t_6ecc0129">Only if 2FA is on</string>
     <string name="t_6ef2c661">%1$s app</string>
     <string name="t_6efad39f">Name is empty</string>
@@ -747,6 +753,7 @@
     <string name="t_70101529">BFE\'s 7-Zip engine is missing from this install</string>
     <string name="t_70320c13">Waiting for its turn</string>
     <string name="t_70487258">No app can use this as a wallpaper or photo</string>
+    <string name="t_7058c86c">Downloaded</string>
     <string name="t_7086cfd8">Keep editing</string>
     <string name="t_70900c82">\"%1$s\" has no certificate</string>
     <string name="t_70a6a7ec">Font</string>
@@ -766,7 +773,6 @@
     <string name="t_72d85cf0">Sort by size</string>
     <string name="t_72e180d8">no preview</string>
     <string name="t_735baf9f">Delay</string>
-    <string name="t_7399246e">%1$s %2$s, %3$s already there</string>
     <string name="t_739d9a53">Couldn\'t rebuild %1$s: %2$s</string>
     <string name="t_73dd3e41">Re-enter the passwords BFE asks for.</string>
     <string name="t_73e2d60d">Extracting — %1$s%%</string>
@@ -775,6 +781,7 @@
     <string name="t_74350de7">About</string>
     <string name="t_744b5a6b">Ln %1$s, Col %2$s · edited</string>
     <string name="t_7455894c">In use</string>
+    <string name="t_7462af51">%1$s folder</string>
     <string name="t_74a29355">Nothing found</string>
     <string name="t_74a89d3c">%1$s couldn\'t be read.</string>
     <string name="t_74b987ee">Tap Run again to start %1$s.</string>
@@ -803,10 +810,12 @@
     <string name="t_77e8876f">The file couldn\'t be found.</string>
     <string name="t_7856a3da">This archive can\'t be unpacked this way. Use the normal unpack.</string>
     <string name="t_78685a2b">Filter</string>
+    <string name="t_78a491ed">%1$s — see the pill for progress</string>
     <string name="t_78d7690e">System app</string>
     <string name="t_78d89ca0">Couldn\'t show this document</string>
     <string name="t_78f520bb">Resume from %1$s</string>
     <string name="t_7909983b">Remove from favorites</string>
+    <string name="t_791960f5">Will be deleted from %1$s, folders with everything inside.</string>
     <string name="t_79202936">EggDotNet (MIT), xunazo (zlib)</string>
     <string name="t_79405f04">Couldn\'t remove: %1$s</string>
     <string name="t_79467e75">Version %1$s</string>
@@ -1052,7 +1061,6 @@
     <string name="t_98532f75">Other pane</string>
     <string name="t_9880642e">Save to</string>
     <string name="t_988402fa">%1$s transfers running</string>
-    <string name="t_98a99154">%1$s files failed</string>
     <string name="t_98aa06ba">Large</string>
     <string name="t_98d5cd85">License</string>
     <string name="t_98f2525b">InnoSetup installer</string>
@@ -1067,7 +1075,6 @@
     <string name="t_9a4089c4">No private-key entries in this keystore</string>
     <string name="t_9a739c32">This looks like a binary file, so it opens read-only</string>
     <string name="t_9ab2eb06">Not checked yet.</string>
-    <string name="t_9ac87aed">%1$s %2$s, %3$s failed</string>
     <string name="t_9ae2cb2b">Import</string>
     <string name="t_9ae57457">Check for updates</string>
     <string name="t_9b056b8b">New ▾</string>
@@ -1080,6 +1087,7 @@
     <string name="t_9be8520c">%1$s videos → &lt;name&gt;.mp4 next to each other:</string>
     <string name="t_9c320d6a">On</string>
     <string name="t_9c5201d1">The file isn\'t in a folder BFE reads directly, so a copy runs from BFE\'s cache.</string>
+    <string name="t_9c7eb4af">A clone is the same code under a new package name. Apps that verify their own signature, Play-licensed apps, apps bound to Firebase / Google services (push, sign-in, maps) and split/bundle installs may refuse to run or lose those features — that\'s inherent to cloning, not a BFE bug. FileProviders whose authority is hard-coded in the app\'s code may also break (sharing files out of the clone).</string>
     <string name="t_9c88ed0d">The other device closed the connection</string>
     <string name="t_9caac062">Corrupt OTA payload manifest</string>
     <string name="t_9cac99e9">Last checked %1$s.</string>
@@ -1133,7 +1141,6 @@
     <string name="t_a57bba4a">Overwrite replaces the existing file.</string>
     <string name="t_a5802297">Replacing icon</string>
     <string name="t_a59356d8">APK job failed: %1$s</string>
-    <string name="t_a5f1646a">from %1$s</string>
     <string name="t_a5fee521">Copy %1$s to…</string>
     <string name="t_a6044d6e">Installing %1$s</string>
     <string name="t_a61d0efa">Modified</string>
@@ -1196,6 +1203,7 @@
     <string name="t_af726858">Go to offset…</string>
     <string name="t_af7b135a">Line numbers</string>
     <string name="t_af9aad44">%1$s %2$s is available</string>
+    <string name="t_afbdf5b1">not running</string>
     <string name="t_afc4598d">Storage ran too low to go on safely. Free some space and tap Continue; nothing was lost.</string>
     <string name="t_b01f4f95">Done</string>
     <string name="t_b02109c0">Use my own client ID</string>
@@ -1352,6 +1360,7 @@
     <string name="t_c60c622e">%1$s couldn\'t be copied</string>
     <string name="t_c638b166">The download failed (HTTP %1$s). Try again.</string>
     <string name="t_c6888ac4">Auto</string>
+    <string name="t_c6f4e7a6">Skipped: %1$s</string>
     <string name="t_c7087b94">Asking %1$s…</string>
     <string name="t_c72337ec">Unnamed device</string>
     <string name="t_c7248fd9">Server address</string>
@@ -1430,7 +1439,6 @@
     <string name="t_d335d294">its folder</string>
     <string name="t_d3bd350e">unecm exit code %1$s</string>
     <string name="t_d3def9a2">Unpack game natively (unarc)</string>
-    <string name="t_d411dfae">folders with everything inside</string>
     <string name="t_d4230be2">Paired with %1$s</string>
     <string name="t_d4539983">Remove the rclone engine?</string>
     <string name="t_d486b6b6">Convert to MP4</string>
@@ -1458,6 +1466,7 @@
     <string name="t_d7279fa6">Code</string>
     <string name="t_d774c00a">short read %1$s/%2$s</string>
     <string name="t_d77fdf4c">Search this folder</string>
+    <string name="t_d787d2c4">to</string>
     <string name="t_d7a8e9a9">Yellow</string>
     <string name="t_d7bb7cc5">Run again</string>
     <string name="t_d7e06955">%1$s keystores aren\'t supported on this device — convert it to PKCS12 (keytool -importkeystore -deststoretype PKCS12) and import the .p12</string>
@@ -1508,7 +1517,6 @@
     <string name="t_e11cc558">The %1$s engine isn\'t available in this build.</string>
     <string name="t_e17a82f4">Move %1$s to…</string>
     <string name="t_e17cbcd3">rclone kept asking questions</string>
-    <string name="t_e1c3dec7">%1$s items %2$s to %3$s</string>
     <string name="t_e24e1933">App icon</string>
     <string name="t_e288a665">rclone didn\'t start on this device.</string>
     <string name="t_e2f3cc0f">The current 6-digit code; needed only for this first sign-in.</string>

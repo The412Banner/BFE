@@ -179,6 +179,21 @@ def main():
             print("%d strings, strings_text.xml %s" % (len(items), "up to date" if same else "OUT OF DATE (run extract)"))
             if not same:
                 errors.append("out of date")
+            # Every language: known names only, same placeholders as the English.
+            names = {k: e for k, e in items}
+            for d in sorted(os.listdir(RES)):
+                f = os.path.join(RES, d, "strings_text.xml")
+                if d == "values" or not os.path.exists(f):
+                    continue
+                n = 0
+                for k, v in re.findall(r'<string name="(t_[0-9a-f]{8})"[^>]*>(.*?)</string>', open(f, encoding="utf-8").read(), re.S):
+                    n += 1
+                    if k not in names:
+                        print("%s: %s has no English any more (run fill)" % (d, k))
+                    elif sorted(PLACEHOLDER.findall(names[k])) != sorted(PLACEHOLDER.findall(v)):
+                        errors.append("%s: %s placeholders" % (d, k))
+                        print("%s: placeholders differ in %r" % (d, names[k]))
+                print("%s: %d of %d" % (d, n, len(items)))
         sys.exit(1 if errors else 0)
     if cmd == "missing":
         lang = sys.argv[2]

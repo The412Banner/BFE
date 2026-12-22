@@ -63,10 +63,7 @@ data class BundleTarget(
     val autoSelected: Set<String>,
 )
 
-internal const val CONVERT_CAVEATS =
-    "The APK is signed with the key you chose, not the original one, so it can't update a copy " +
-        "installed from a store (uninstall that first). Apps that check their own signature or rely " +
-        "on Play services may refuse to run."
+internal val CONVERT_CAVEATS: String get() = L("The APK is signed with the key you chose, not the original one, so it can't update a copy installed from a store (uninstall that first). Apps that check their own signature or rely on Play services may refuse to run.")
 
 /** Reads [file] (a bundle or a folder of APKs) for the dialog. Blocking — call off the main thread. */
 internal fun loadBundle(context: Context, file: File, displayName: String, staged: File?): BundleTarget {

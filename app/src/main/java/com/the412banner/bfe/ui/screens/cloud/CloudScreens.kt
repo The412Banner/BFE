@@ -536,7 +536,7 @@ private fun AccountsPage(
 
     if (showAbout) {
         val version by produceState("…") {
-            value = withContext(Dispatchers.IO) { runCatching { RcloneDaemon.api(context).version() }.getOrDefault("not running") }
+            value = withContext(Dispatchers.IO) { runCatching { RcloneDaemon.api(context).version() }.getOrDefault(L("not running")) }
         }
         OutlinedAlertDialog(
             onDismissRequest = { showAbout = false },

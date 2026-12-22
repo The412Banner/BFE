@@ -99,12 +99,7 @@ internal fun uriDisplayName(context: Context, uri: Uri, fallback: String): Strin
 }.getOrNull() ?: fallback
 
 /** The honest-caveats text, shown once as a card and always in the result. */
-internal const val CLONE_CAVEATS =
-    "A clone is the same code under a new package name. Apps that verify their own signature, " +
-        "Play-licensed apps, apps bound to Firebase / Google services (push, sign-in, maps) and " +
-        "split/bundle installs may refuse to run or lose those features — that's inherent to " +
-        "cloning, not a BFE bug. FileProviders whose authority is hard-coded in the app's code " +
-        "may also break (sharing files out of the clone)."
+internal val CLONE_CAVEATS: String get() = L("A clone is the same code under a new package name. Apps that verify their own signature, Play-licensed apps, apps bound to Firebase / Google services (push, sign-in, maps) and split/bundle installs may refuse to run or lose those features — that's inherent to cloning, not a BFE bug. FileProviders whose authority is hard-coded in the app's code may also break (sharing files out of the clone).")
 
 // ── Key picker row (shared by the editor + sign dialog) ──
 

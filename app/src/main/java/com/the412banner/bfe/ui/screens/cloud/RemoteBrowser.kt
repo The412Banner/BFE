@@ -693,9 +693,8 @@ internal fun RemoteBrowser(
             title = { Text(if (targets.size == 1) L("Delete %1\$s?", targets[0].name) else L("Delete %1\$s items?", targets.size), maxLines = 2, overflow = TextOverflow.Ellipsis) },
             text = {
                 Text(
-                    L("This deletes") + " " + (if (targets.size == 1) "it" else "them") + " " + L("from %1\$s", remote.name) +
-                        (if (targets.any { it.isDir }) ", " + L("folders with everything inside") else "") +
-                        ". Some services keep deleted files in their trash for a while.",
+                    (if (targets.any { it.isDir }) L("Will be deleted from %1\$s, folders with everything inside.", remote.name)
+                    else L("Will be deleted from %1\$s.", remote.name)) + " " + L("Some services keep deleted files in their trash for a while."),
                 )
             },
             confirmButton = {

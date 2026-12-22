@@ -311,13 +311,13 @@ fun CategoryScreen(
                 allItems = allItems?.map { m -> moved[m.id]?.let { p -> m.copy(path = p, name = File(p).name) } ?: m }
             }
             opJob = null
-            val verb = if (move) "moved" else "copied"
+            val verb = if (move) L("Moved") else L("Copied")
             AppSnackbar.show(
                 context,
                 when {
-                    failed > 0 -> L("%1\$s %2\$s, %3\$s failed", done, verb, failed)
-                    skipped > 0 -> L("%1\$s %2\$s, %3\$s already there", done, verb, skipped)
-                    else -> (if (done == 1) L("%1\$s item %2\$s to %3\$s", done, verb, dest.name.ifBlank { dest.path }) else L("%1\$s items %2\$s to %3\$s", done, verb, dest.name.ifBlank { dest.path }))
+                    failed > 0 -> L("%1\$s: %2\$s · %3\$s failed", verb, done, failed)
+                    skipped > 0 -> L("%1\$s: %2\$s · %3\$s already there", verb, done, skipped)
+                    else -> L("%1\$s: %2\$s → %3\$s", verb, done, dest.name.ifBlank { dest.path })
                 },
             )
         }

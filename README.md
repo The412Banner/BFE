@@ -138,6 +138,15 @@ Tap any line for the details.
 </details>
 
 <details>
+<summary><b>Languages</b> — English, Deutsch, Español, Français, Português (Brasil), Русский, 简体中文</summary>
+
+- Follows the phone, or pick one under **Settings → Language** (Android 13+: also in the system's app languages).
+- The translations are machine-drafted; corrections are welcome. The texts are in
+  `app/src/main/res/values-*/strings_text.xml`, written by `tools/i18n/strings.py`.
+
+</details>
+
+<details>
 <summary><b>Palettes & app icons</b> — six colour palettes and 21 launcher icons</summary>
 
 - Palettes: **Neutral** (default), Aurora, Ocean, Ember, Forest and Rose — light and dark — plus

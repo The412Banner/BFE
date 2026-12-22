@@ -72,7 +72,7 @@ internal fun ConvertDialog(
                 }
                 if (skippedBink2.isNotEmpty()) {
                     Text(
-                        "Skipped: " + skippedBink2.joinToString(", ") + "\n" + VideoFormats.BINK2_NOTE,
+                        L("Skipped: %1\$s", skippedBink2.joinToString(", ")) + "\n" + VideoFormats.BINK2_NOTE,
                         color = MaterialTheme.colorScheme.error, fontSize = 11.sp,
                     )
                     Spacer(Modifier.height(6.dp))

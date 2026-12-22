@@ -57,6 +57,7 @@
         android:allowBackup="false"
         android:hardwareAccelerated="true"
         android:supportsRtl="true"
+        android:localeConfig="@xml/locales_config"
         tools:ignore="DataExtractionRules">
 
         <activity

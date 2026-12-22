@@ -30,6 +30,12 @@ object Lang {
     val LANGUAGES: List<Pair<String, String>> = listOf(
         "" to "",
         "en" to "English",
+        "de" to "Deutsch",
+        "es" to "Español",
+        "fr" to "Français",
+        "pt" to "Português (Brasil)",
+        "ru" to "Русский",
+        "zh-CN" to "简体中文",
     )
 
     @Volatile private var res: Resources? = null

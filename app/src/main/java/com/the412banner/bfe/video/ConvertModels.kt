@@ -94,8 +94,7 @@ object VideoFormats {
         }
     }.getOrDefault(false)
 
-    const val BINK2_NOTE = "Bink 2 (.bk2) is a proprietary RAD codec with no open decoder — ffmpeg can't read it, " +
-        "so these files can't be converted. Bink 1 (.bik) and Smacker (.smk) are fine."
+    val BINK2_NOTE: String get() = L("Bink 2 (.bk2) is a proprietary RAD codec with no open decoder — ffmpeg can't read it, so these files can't be converted. Bink 1 (.bik) and Smacker (.smk) are fine.")
 
     fun suggestedOutputName(input: String): String = input.substringBeforeLast('.', input).ifBlank { input } + ".mp4"
 }

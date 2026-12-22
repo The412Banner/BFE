@@ -1399,7 +1399,7 @@ private fun SelectionPill(sel: PaneSelectionUi, wide: Boolean, modifier: Modifie
             )
             if (!wide) {
                 Spacer(Modifier.weight(1f))
-                sel.targetName?.let { Text("to ", color = cs.onSurfaceVariant, fontSize = 12.sp); Text(it, color = cs.primary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 120.dp).padding(end = 8.dp)) }
+                sel.targetName?.let { Text(L("to") + " ", color = cs.onSurfaceVariant, fontSize = 12.sp); Text(it, color = cs.primary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 120.dp).padding(end = 8.dp)) }
             } else {
                 Spacer(Modifier.width(6.dp))
                 Row(Modifier.horizontalScroll(rememberScrollState())) {

@@ -269,7 +269,7 @@ class CloudTransferService : Service() {
     private fun logDetails(item: TransferItem, attempts: Int, failedFiles: Long): List<String> {
         val ext = item.name.substringAfterLast('.', "").takeIf { !item.isDir && it.length in 1..5 && it.all { c -> c.isLetterOrDigit() } }
         return listOf(
-            L("Transfer: %1\$s %2\$s, size %3\$s B, %4\$s B done, attempts %5\$s", item.verb.lowercase(), if (item.isDir) "folder" else "file" + (ext?.let { " (.${it.lowercase()})" } ?: ""), item.size, item.bytes, attempts) + (if (failedFiles > 0) ", " + L("%1\$s files failed", failedFiles) else ""),
+            "Transfer: ${item.kind.name.lowercase()} ${if (item.isDir) "folder" else "file" + (ext?.let { " (.${it.lowercase()})" } ?: "")}, size ${item.size} B, ${item.bytes} B done, attempts $attempts" + (if (failedFiles > 0) ", $failedFiles files failed" else ""),
         )
     }
 
@@ -421,7 +421,8 @@ class CloudTransferService : Service() {
             }
             val past = when (t.kind) {
                 TransferKind.COPY -> if (t.move) L("Moved") else L("Copied")
-                else -> "${verb}ed"
+                TransferKind.DOWNLOAD -> L("Downloaded")
+                TransferKind.UPLOAD -> L("Uploaded")
             }
             when (t.status) {
                 TransferStatus.DONE -> "$past ${t.name}" to (t.resultPath ?: t.remote)

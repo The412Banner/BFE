@@ -215,8 +215,9 @@ fun HomeScreen(
     }
 
     val counts = remember { NumberFormat.getIntegerInstance() }
-    fun sizeAndCount(cs: CountSize?, noun: String): String? = cs?.let {
-        "${StringUtils.formatBytes(it.bytes)}\n${counts.format(it.count)} $noun${if (it.count == 1) "" else "s"}"
+    fun sizeAndCount(cs: CountSize?): String? = cs?.let {
+        val n = counts.format(it.count)
+        StringUtils.formatBytes(it.bytes) + "\n" + if (it.count == 1) L("%1\$s file", n) else L("%1\$s files", n)
     }
     // Capacity reads like Android's own Settings → Storage (decimal units: a 256 GB phone says 256 GB).
     fun capacity(used: Long, total: Long): String =
@@ -241,7 +242,7 @@ fun HomeScreen(
             onOpenFolder(FmLocationRequest.folder(HomeStatsStore.downloadsDir()))
         })
         listOf(MediaCategory.IMAGES, MediaCategory.AUDIO, MediaCategory.VIDEOS, MediaCategory.DOCUMENTS).forEach { cat ->
-            add(HomeTile(cat.name, cat.title, HomeTileStyles.of(cat), mediaStats(stats, cat) { sizeAndCount(it, "file") }) { onOpenCategory(cat) })
+            add(HomeTile(cat.name, cat.title, HomeTileStyles.of(cat), mediaStats(stats, cat) { sizeAndCount(it) }) { onOpenCategory(cat) })
         }
         val apps = stats.apps
         add(HomeTile("apps", L("Apps"), HomeTileStyles.Apps, apps?.let {
@@ -249,7 +250,7 @@ fun HomeScreen(
             if (it.bytes != null) "${StringUtils.formatBytes(it.bytes)}\n$n" else n
         }) { onOpenApps() })
         add(HomeTile(MediaCategory.RECENT.name, MediaCategory.RECENT.title, HomeTileStyles.Recent,
-            mediaStats(stats, MediaCategory.RECENT) { sizeAndCount(it, "file") }) { onOpenCategory(MediaCategory.RECENT) })
+            mediaStats(stats, MediaCategory.RECENT) { sizeAndCount(it) }) { onOpenCategory(MediaCategory.RECENT) })
         add(HomeTile("cloud", L("Cloud"), HomeTileStyles.Cloud, L("Cloud storage")) { onOpenCloud() })
         add(HomeTile("remote", L("Remote"), HomeTileStyles.Remote, L("SFTP · SMB · WebDAV")) { onOpenRemote() })
         val around = nearby.devices.count { it.online }

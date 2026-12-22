@@ -21,10 +21,12 @@ The Android binary was also run on the Red Magic's shared storage (FUSE): zst, b
 **Several unpacks (4dd3dc1):** 1 to 4 at once (Settings, default 2), one pill, notification, Pause and Cancel each. Same archive or
 overlapping folders wait; a space-saving unpack runs alone (`UnpackSchedule`, unit-tested). Compressing may run beside an unrelated unpack.
 **Languages (a27c5db):** Bannerlator's method: English stays in the code inside `L("…")`, `tools/i18n/strings.py` writes the resource
-files and CI checks them; picker in Settings › Appearance. First six: es, pt, fr, de, ru, zh-CN (machine-drafted, corrections welcome).
+files and CI checks them; picker in Settings › Appearance. First six: es, pt, fr, de, ru, zh-CN (machine-drafted, corrections welcome), 1,721 texts each.
+**Mistake caught in review:** the converter had wrapped one SQL fragment (MediaQueries `LIKE ?`); a translation would have broken the
+Documents search. Unwrapped; the rest of the L() calls were searched for the same.
 **Mistakes:** the first stream test killed the engine at random times, mostly during its opening check, so many formats were never
 really resumed; it now stops at exact points and fails when a variant was never stopped.
-**Open:** device tests of all three, translations, README.
+**Open:** device tests of all three.
 
 ## 2026-12-22 — Nearby devices: see and copy between BFE devices on the same Wi-Fi (`feat/nearby-devices`, MERGED main 12-22 on the user's word, NOT released)
 **Why:** user copied a 64 GB game Red Magic → Odin over ssh and asked for BFE devices on the same Wi-Fi to show up by
