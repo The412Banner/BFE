@@ -26,6 +26,7 @@ files and CI checks them; picker in Settings › Appearance. First six: es, pt, 
 Documents search. Unwrapped; the rest of the L() calls were searched for the same.
 **Mistakes:** the first stream test killed the engine at random times, mostly during its opening check, so many formats were never
 really resumed; it now stops at exact points and fails when a variant was never stopped.
+**Final build:** a38ab04, CI run 51145700901 green (signed APK sha256 8a7f619c…), installed on the Red Magic 12-22 on the user's word.
 **Open:** device tests of all three.
 
 ## 2026-12-22 — Nearby devices: see and copy between BFE devices on the same Wi-Fi (`feat/nearby-devices`, MERGED main 12-22 on the user's word, NOT released)
