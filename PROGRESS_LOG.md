@@ -6,7 +6,7 @@ where it stands*.
 
 ---
 
-## 2026-12-22 — Nearby devices: see and copy between BFE devices on the same Wi-Fi (`feat/nearby-devices`, CI green, NOT device-tested)
+## 2026-12-22 — Nearby devices: see and copy between BFE devices on the same Wi-Fi (`feat/nearby-devices`, MERGED main 12-22 on the user's word, NOT released)
 **Why:** user copied a 64 GB game Red Magic → Odin over ssh and asked for BFE devices on the same Wi-Fi to show up by
 themselves and be browsed / copied between directly. User decisions: off by default; findable only while BFE is open or
 copying; a paired device may view + copy; full access is a per-device switch behind a warning + acknowledgement.
@@ -26,7 +26,9 @@ Scan Wi-Fi button, network changed, a paired device stopped answering), then sil
 scans. Paired devices' names update by themselves (asked over the paired TLS connection). Local tests all pass.
 **Device round 2 (12-22 10:15 EST, Odin screenshot, user "works"):** 83ba133 on both (CI 51071236818 green): scan stops, Scan Wi-Fi
 button shown, Red Magic paired + "Tap to open". Big copy, screen-off copy and rename not confirmed yet.
-**Next:** user OK → install on Odin + Red Magic → pair, open, copy, view-only refusal, full access.
+**Merge (user 10:1x EST: "merge it to main for now"):** fast-forward, backup `refs/backup/20261222/main-before-nearby-devices` (b1187d7).
+Merged before the big copy was confirmed on two devices. **Open:** big copy speed + finish, screen-off copy, rename shown on the
+other device, view-only refusal and full access on real devices; README section + version bump at the next release.
 
 ## 2026-11-22 — Store screenshots for Orion Store (`feat/store-screenshots`, MERGED main e6259987, SUBMITTED via the Orion app = Orion-Data #3287)
 **Why:** user asked "is bfe ready for Orion store?" — checked live 17:46 EST: everything ready (public, GPL-3.0,
