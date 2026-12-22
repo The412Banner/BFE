@@ -15,6 +15,7 @@ Zstandard, LZ4 and one-block / multi-stream xz that can stop at any block and go
 supported. A stream still needs storage that can free part of a file (internal storage, not exFAT SD cards).
 **Tests:** `tests/streams.sh` = 28 archive variants, each straight, stopped at restart points and by SIGKILL and continued, and damaged
 (refused, archive untouched); `tests/iso.sh` = 5 image types incl. put back halfway read by 7-Zip. Both run in CI, green.
+The Android binary was also run on the Red Magic's shared storage (FUSE): zst, bz2, lz4, xz and iso, 3 to 42 forced stops each, files identical.
 **Old bugs found on the way, fixed:** "Put back what's left" lost links and second names of files already out (tar too); a stopped
 .gz / .xz space-saving unpack couldn't be continued because the screen no longer recognised the file.
 **Several unpacks (4dd3dc1):** 1 to 4 at once (Settings, default 2), one pill, notification, Pause and Cancel each. Same archive or

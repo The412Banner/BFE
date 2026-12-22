@@ -38,6 +38,7 @@ class UnpackService : Service() {
         private const val TAG = "UnpackService"
         private const val CHANNEL_ID = "unpack_channel"
         private const val NOTIFICATION_ID = 9003
+        private val JOB_NOTIFICATIONS = 200_000..299_999
         private const val COPYING = "Copying into BFE…"
 
         const val ACTION_START = "com.the412banner.bfe.unpack.START"
@@ -174,6 +175,13 @@ class UnpackService : Service() {
     override fun onCreate() {
         super.onCreate()
         createChannel()
+        // BFE was killed while several ran: only the service's own notification goes away with it.
+        synchronized(lock) {
+            if (running.isEmpty()) {
+                val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+                nm.activeNotifications.filter { it.id in JOB_NOTIFICATIONS }.forEach { nm.cancel(it.id) }
+            }
+        }
     }
 
     /** Awake while any job is working (not when all are paused). */
@@ -402,7 +410,17 @@ class UnpackService : Service() {
         val totalSize = spec.totalSize
         val engine = spec.engine
         fun update(block: (UnpackState) -> UnpackState) = UnpackManager.update(job.id, block)
-        fun refresh() = refresh(job.id)
+        // Android drops notification updates that come too fast, and several jobs share its limit.
+        var painted = 0L
+        var paintedPhase: UnpackPhase? = null
+        fun refresh() {
+            val now = SystemClock.elapsedRealtime()
+            val phase = UnpackManager.get(job.id)?.phase
+            if (phase == paintedPhase && now - painted < 500) return
+            painted = now
+            paintedPhase = phase
+            refresh(job.id)
+        }
         val ctx = applicationContext
         // The primary (base-game) installer drives the state's name/path; the rest are DLC siblings
         // extracted into the same destDir after it (inno batch only).
@@ -931,7 +949,7 @@ class UnpackService : Service() {
     }
 
     /** Notification id of a job that isn't the lead. */
-    private fun jobNotificationId(id: Long) = 200_000 + (id % 100_000).toInt()
+    private fun jobNotificationId(id: Long) = JOB_NOTIFICATIONS.first + (id % 100_000).toInt()
 
     private fun cancelJobNotification(id: Long) =
         (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(jobNotificationId(id))
