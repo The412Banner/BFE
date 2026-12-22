@@ -6,7 +6,7 @@ where it stands*.
 
 ---
 
-## 2026-12-22 — Languages, space-saving unpack for more types, several unpacks at once (`feat/languages-spacesaver-parallel`, IN PROGRESS, NOT merged, NOT device-tested)
+## 2026-12-22 — Languages, space-saving unpack for more types, several unpacks at once (`feat/languages-spacesaver-parallel`, MERGED main 12-22 on the user's word, NOT released)
 **Why:** the user compared BFE with Hatch (Xnick417x, in-place extractor on HatchZip) and picked three gaps to close on a new branch:
 more languages, space-saving unpack for more archive types, several jobs at once. (Trash bin was offered, not picked.)
 **Space-saving engine (2a7d466, d175c89, 85786f6; libbfecut.so sha256 886add7c… from CI run 51142181696):** own decoders for bzip2,
@@ -27,6 +27,8 @@ Documents search. Unwrapped; the rest of the L() calls were searched for the sam
 **Mistakes:** the first stream test killed the engine at random times, mostly during its opening check, so many formats were never
 really resumed; it now stops at exact points and fails when a variant was never stopped.
 **Final build:** a38ab04, CI run 51145700901 green (signed APK sha256 8a7f619c…), installed on the Red Magic 12-22 on the user's word.
+**Merge (user 12-22: "merge"):** fast-forward, backup `refs/backup/20261222/main-before-languages-spacesaver-parallel` (220a7643).
+Merged before the features were tried on a device: only the install and start were checked (Red Magic, no crash).
 **Open:** device tests of all three.
 
 ## 2026-12-22 — Nearby devices: see and copy between BFE devices on the same Wi-Fi (`feat/nearby-devices`, MERGED main 12-22 on the user's word, NOT released)
