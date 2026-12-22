@@ -1,0 +1,59 @@
+name: Build 7-Zip (arm64 Android)
+
+# lib7zz.so = the 7-Zip command-line tool (7zz) for Android / bionic, from Igor Pavlov's own source. Built with
+# 7-Zip's arm64 assembler decoder for LZMA (7z, xz), which the copy BFE used before didn't have: about a quarter
+# less time for a .7z. Static libc++, otherwise only bionic libraries. The binary is committed to
+# app/src/main/jniLibs/arm64-v8a/ by hand after an on-device check. LGPL-2.1 + unRAR restriction.
+
+on:
+  workflow_dispatch:
+  push:
+    paths: [ '.github/workflows/build-7zip.yml' ]
+
+permissions:
+  contents: read
+
+env:
+  VERSION: "24.08"
+  SRC_SHA256: ""
+  API: 26
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+    - name: NDK r29
+      run: |
+        set -euo pipefail
+        curl -fsSL -o /tmp/ndk.zip https://dl.google.com/android/repository/android-ndk-r29-linux.zip
+        unzip -q /tmp/ndk.zip -d "$HOME"
+        echo "TC=$HOME/android-ndk-r29/toolchains/llvm/prebuilt/linux-x86_64/bin" >> "$GITHUB_ENV"
+    - name: Source
+      run: |
+        set -euo pipefail
+        curl -fsSL -o src.tar.xz "https://github.com/ip7z/7zip/releases/download/$VERSION/7z${VERSION/./}-src.tar.xz"
+        sha256sum src.tar.xz
+        [ -z "$SRC_SHA256" ] || echo "$SRC_SHA256  src.tar.xz" | sha256sum -c
+        mkdir src && tar xf src.tar.xz -C src
+    - name: Build
+      run: |
+        set -euo pipefail
+        cd src/CPP/7zip/Bundles/Alone2
+        # bionic has pthread inside libc.
+        mkdir -p stub && "$TC/llvm-ar" rc stub/libpthread.a
+        T="aarch64-linux-android$API"
+        make -j"$(nproc)" -f ../../cmpl_clang_arm64.mak \
+          CC="$TC/clang --target=$T -fPIC" CXX="$TC/clang++ --target=$T -fPIC" \
+          CFLAGS_WARN_WALL="-Wall -Wno-error" CFLAGS_WARN="-Wno-error" \
+          LDFLAGS="-L$PWD/stub -static-libstdc++ -pie -Wl,-z,max-page-size=16384 -s"
+        cp "$(find . -name 7zz -type f)" "$GITHUB_WORKSPACE/lib7zz.so"
+    - name: Check
+      run: |
+        set -euo pipefail
+        "$TC/llvm-readelf" -hld lib7zz.so | grep -E "Type:|Machine|NEEDED|LOAD"
+        ! "$TC/llvm-readelf" -d lib7zz.so | grep -q "libc++_shared"
+        "$TC/llvm-strings" lib7zz.so | grep -m2 "7-Zip"
+        ls -l lib7zz.so; sha256sum lib7zz.so
+    - uses: actions/upload-artifact@v4
+      with: { name: lib7zz-arm64, path: lib7zz.so, if-no-files-found: error }

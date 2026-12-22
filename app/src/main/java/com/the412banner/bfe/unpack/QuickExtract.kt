@@ -93,7 +93,7 @@ object QuickExtract {
         if (type in SevenZip.EXECUTABLE_TYPES) return Plan.Refuse(L("%1\$s is a program, not an installer or archive.", file.name))
         val base = destBase ?: file.parentFile
         val dest = File(base, SevenZip.suggestedTargetName(file)).absolutePath
-        val mmt = UnpackManager.mmtFor(PowerMode.MAX, Runtime.getRuntime().availableProcessors())
+        val mmt = UnpackManager.mmtFor(PowerMode.AUTO, Runtime.getRuntime().availableProcessors())
         return Plan.Run(UnpackJob(listOf(file.absolutePath), dest, mmt, ReadBuffer.MB1.bytes, false, file.length(), "7z"))
     }
 

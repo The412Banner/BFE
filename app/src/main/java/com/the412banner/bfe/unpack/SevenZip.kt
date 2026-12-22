@@ -402,9 +402,9 @@ object SevenZip {
      * Extracts [archive] into [destDir] via `7zz x`, streaming progress to [listener].
      *
      * @param mmt        thread count for `-mmt=` (see [UnpackManager.mmtFor]).
-     * @param bufferBytes size of the pipe read buffer — the Read-buffer knob. It only affects how we
-     *                    drain 7zz's stdout pipe (the sole stream we own here); 7-Zip does its own
-     *                    file IO. Honest naming: it is a FUSE/pipe throughput knob, not a speed dial.
+     * @param bufferBytes size of the buffer for 7zz's progress output. No effect on speed: 7-Zip does
+     *                    its own file IO.
+     * @param extraArgs  more switches, e.g. which files to take ([extractSplit]).
      * @param onProcess  handed the live [Process] so the caller (service) can destroy it to cancel.
      */
     fun extract(
@@ -415,6 +415,7 @@ object SevenZip {
         bufferBytes: Int,
         listener: Listener,
         onProcess: (Process) -> Unit,
+        extraArgs: List<String> = emptyList(),
     ): Result {
         destDir.mkdirs()
         val proc = newProcess(
@@ -424,6 +425,7 @@ object SevenZip {
             "-bsp1",     // progress -> stdout so we can parse it
             "-bb1",      // log each processed file
             "-mmt=$mmt",
+            *extraArgs.toTypedArray(),
         ).start()
         onProcess(proc)
 
@@ -438,6 +440,74 @@ object SevenZip {
         // Push a final 100% so a clean finish never leaves the bar short of the end.
         if (exit <= 1) listener.onProgress(100, null)
         return Result(exit, synchronized(stderr) { stderr.toString().trim() })
+    }
+
+    /** How to unpack [archive] with several processes at once, or null when one is the better way. */
+    fun planSplit(context: Context, archive: File, destDir: File, workers: Int): SplitUnpack.Plan? {
+        if (workers < 2 || SplitUnpack.isRemovable(archive.absolutePath) || SplitUnpack.isRemovable(destDir.absolutePath)) return null
+        return runCatching {
+            val memory = android.app.ActivityManager.MemoryInfo()
+            (context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).getMemoryInfo(memory)
+            val proc = newProcess(context, "l", "-slt", "-sccUTF-8", archive.absolutePath).redirectErrorStream(true).start()
+            proc.outputStream.close()   // an encrypted list asks for a password: no answer
+            val plan = proc.inputStream.bufferedReader().use { r -> SplitUnpack.plan(r.lineSequence(), workers, memory.availMem) }
+            if (plan == null) proc.destroy()
+            plan.takeIf { proc.waitFor() == 0 }
+        }.onFailure { Log.w(TAG, "split plan failed for ${archive.name}", it) }.getOrNull()
+    }
+
+    /**
+     * Unpacks [archive] with one process per part of [plan]. Null when that didn't end cleanly (a part
+     * failed or a file is missing): the caller then unpacks it the ordinary way, which also gives the
+     * proper error message.
+     */
+    fun extractSplit(
+        context: Context,
+        archive: File,
+        destDir: File,
+        plan: SplitUnpack.Plan,
+        listener: Listener,
+        onProcess: (Process) -> Unit,
+    ): Result? {
+        destDir.mkdirs()
+        plan.folders.forEach { File(destDir, it).mkdirs() }
+        val lists = File(context.cacheDir, "split-${System.nanoTime()}").apply { mkdirs() }
+        val percents = IntArray(plan.parts.size)
+        val total = plan.weights.sum().coerceAtLeast(1L)
+        val lock = Any()
+        var written = 0
+        val codes = IntArray(plan.parts.size) { -1 }
+        try {
+            plan.parts.mapIndexed { i, names ->
+                val list = File(lists, "$i.txt").apply { bufferedWriter().use { w -> names.forEach { w.write(it); w.write("\n") } } }
+                Thread({
+                    codes[i] = runCatching {
+                        extract(
+                            context, archive, destDir, 1, 64 * 1024,
+                            object : Listener {
+                                override fun onProgress(percent: Int, currentFile: String?) = synchronized(lock) {
+                                    percents[i] = percent
+                                    var done = 0L
+                                    for (k in percents.indices) done += plan.weights[k] / 100 * percents[k]
+                                    listener.onProgress((done * 100 / total).toInt().coerceIn(0, 100), currentFile)
+                                }
+                                override fun onFile(name: String) = synchronized(lock) { written++; listener.onFile(name) }
+                            },
+                            onProcess,
+                            // -spd: names are names, not patterns.
+                            listOf("-i@" + list.absolutePath, "-scsUTF-8", "-spd"),
+                        ).exitCode
+                    }.getOrDefault(-1)
+                }, "bfe-split-$i").also { it.start() }
+            }.forEach { it.join() }
+        } finally {
+            lists.deleteRecursively()
+        }
+        if (codes.any { it != 0 } || written != plan.files) {
+            Log.w(TAG, "split unpack of ${archive.name}: exit codes ${codes.toList()}, $written of ${plan.files} files")
+            return null
+        }
+        return Result(0, "")
     }
 
     /**
