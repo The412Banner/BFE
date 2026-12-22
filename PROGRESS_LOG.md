@@ -6,6 +6,22 @@ where it stands*.
 
 ---
 
+## 2026-12-22 — Nearby devices: see and copy between BFE devices on the same Wi-Fi (`feat/nearby-devices`, CI green, NOT device-tested)
+**Why:** user copied a 64 GB game Red Magic → Odin over ssh and asked for BFE devices on the same Wi-Fi to show up by
+themselves and be browsed / copied between directly. User decisions: off by default; findable only while BFE is open or
+copying; a paired device may view + copy; full access is a per-device switch behind a warning + acknowledgement.
+**Built (5d50b37, 1e36117, 48c2ea8):** `nearby/` = own EC identity (vault), UDP broadcast discovery (port 45873, LAN addresses
+only), pairing with a commit-then-reveal 6-digit code on both screens, TLS server with client certificates + small WebDAV,
+local proxy + rclone route (no rclone.conf entry), 4 connections per big file (1 onto SD / USB), foreground service only
+while a device copies. `ui/screens/nearby/`, Home tile, drive menu entries.
+**Tests:** 6 new unit tests (CI + local); local run with real rclone 1.75.2: 600 MB copy identical (670 MB/s loopback),
+read-only refusals, uploads / rename / delete with full access, three forced disconnects mid-copy survived, offline message.
+Discovery between two instances on wlan0: found in 21 ms. **Mistake caught by that run:** `bind(InetSocketAddress(port))`
+inside `DatagramSocket.apply {}` used the socket's own port (-1).
+**CI:** run 51065110671 green on 48c2ea8 (signature v2 original / v3 release key).
+**Not covered:** two real devices, Wi-Fi speed, screen-off copies, a restarted copy re-sends an unfinished file from its
+start, Wi-Fi Direct. **Next:** user OK → install on Odin + Red Magic → pair, open, copy, view-only refusal, full access.
+
 ## 2026-11-22 — Store screenshots for Orion Store (`feat/store-screenshots`, MERGED main e6259987, SUBMITTED via the Orion app = Orion-Data #3287)
 **Why:** user asked "is bfe ready for Orion store?" — checked live 17:46 EST: everything ready (public, GPL-3.0,
 stable v1.6.1 APK, keyword `apk`, package com.the412banner.bfe, fastlane icon) EXCEPT screenshots: Orion Store's
