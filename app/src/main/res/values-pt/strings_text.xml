@@ -115,7 +115,6 @@
     <string name="t_0e2caa14">Cancelar compactação</string>
     <string name="t_0e4fa8cf">Instalador InnoSetup • verificando…</string>
     <string name="t_0e7c944e">O acesso a todos os arquivos está desativado. A extração grava direto no armazenamento e não pode usar o método SAF, que é lento demais para uma imagem de 80 GB. Conceda o acesso para continuar.</string>
-    <string name="t_0ed81a88">A extração é limitada pela velocidade do armazenamento; mais núcleos só ajudam em arquivos compactados com muitos arquivos (7z/sólido). Um único arquivo enorme não pode ser dividido.</string>
     <string name="t_0eedfb32">Não foi possível abrir %1$s: %2$s</string>
     <string name="t_0ef767f5">Nenhum APK base dentro (só partes)</string>
     <string name="t_0f0c1df2">Chaves de assinatura…</string>
@@ -321,7 +320,6 @@
     <string name="t_2badbf7d">XML binário</string>
     <string name="t_2bb457bf">%1$s não responde</string>
     <string name="t_2bf3e104">Predefinição</string>
-    <string name="t_2c074956">Buffer de leitura</string>
     <string name="t_2c0e3dcb">Isto não é um APK.</string>
     <string name="t_2c1e9427">Adicionar pasta…</string>
     <string name="t_2c231d6d">Pode usar uma camada que o BFE não decodifica. Instale o Bannerlator para executar %1$s neste dispositivo, ou execute em um PC com Windows.</string>
@@ -558,7 +556,6 @@
     <string name="t_54111296">Nenhum app instalado abre isto como %1$s.</string>
     <string name="t_544d3609">%1$s de %2$s partes · %3$s</string>
     <string name="t_545d3b82">Ícone %1$s</string>
-    <string name="t_549643ca">Buffers maiores podem acelerar a leitura de armazenamento com FUSE.</string>
     <string name="t_54b96548">Copiando os vídeos convertidos para %1$s…</string>
     <string name="t_54d625fb">O que ele pode ver aqui</string>
     <string name="t_55178cd1">Digite uma senha</string>
@@ -974,7 +971,6 @@
     <string name="t_8c34a013">Novo arquivo…</string>
     <string name="t_8c79b541">falha ao renomear</string>
     <string name="t_8c97aa5b">%1$s não pode ser lido como arquivo compactado</string>
-    <string name="t_8c9b17cc">1 MB</string>
     <string name="t_8cbd62be">Nova pasta “%1$s”</string>
     <string name="t_8cc36526">Buscar %1$s…</string>
     <string name="t_8cde22bf">Gerando RSA-2048…</string>
@@ -1283,7 +1279,6 @@
     <string name="t_badb10c4">o destino</string>
     <string name="t_bae841fd">Falha ao clonar: %1$s</string>
     <string name="t_bb157530">%1$s concluídos, %2$s pulados</string>
-    <string name="t_bb45e7fe">4 MB</string>
     <string name="t_bb4c9e3a">"%1$s%%  •  %2$s de %3$s"</string>
     <string name="t_bb4e12c5">Escuro</string>
     <string name="t_bb618347">%1$s de %2$s extraídos para %3$s</string>
@@ -1672,7 +1667,6 @@
     <string name="t_f71c30b7">Linhas compactas</string>
     <string name="t_f74533ab">Um dispositivo</string>
     <string name="t_f75d4b93">%1$s substituído</string>
-    <string name="t_f7e3671c">256 KB</string>
     <string name="t_f80a47c4">Repetir as que falharam</string>
     <string name="t_f8246514">Detectado</string>
     <string name="t_f83491da">Para %1$s</string>

@@ -49,6 +49,10 @@ class SplitUnpackTest {
         assertNull(SplitUnpack.plan(listing(e, "Rar5", "Solid = -\n"), 8, freeRam = 200 * mb))
     }
 
+    @Test fun foldersTheArchiveDoesntListAreMadeToo() {
+        assertEquals(listOf("a", "a/b", "a/b/c"), SplitUnpack.plan(listing(file("a/b/c/1", 40 * mb) + file("a/2", 40 * mb)), 8)!!.folders)
+    }
+
     @Test fun dictionaries() {
         assertEquals(0L, SplitUnpack.dictionaryOf("Deflate"))
         assertEquals(0L, SplitUnpack.dictionaryOf("Store"))

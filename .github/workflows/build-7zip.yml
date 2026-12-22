@@ -15,7 +15,7 @@ permissions:
 
 env:
   VERSION: "24.08"
-  SRC_SHA256: ""
+  SRC_SHA256: "aa04aac906a04df59e7301f4c69e9f48808e6c8ecae4eb697703a47bfb0ac042"
   API: 26
 
 jobs:
@@ -42,9 +42,11 @@ jobs:
         cd src/CPP/7zip/Bundles/Alone2
         # bionic has pthread inside libc.
         mkdir -p stub && "$TC/llvm-ar" rc stub/libpthread.a
+        # timespec_get came with API 29.
+        printf '%s\n' '#include <time.h>' 'static inline int timespec_get(struct timespec *t, int base) { return clock_gettime(CLOCK_REALTIME, t) == 0 ? base : 0; }' > stub/compat.h
         T="aarch64-linux-android$API"
         make -j"$(nproc)" -f ../../cmpl_clang_arm64.mak \
-          CC="$TC/clang --target=$T -fPIC" CXX="$TC/clang++ --target=$T -fPIC" \
+          CC="$TC/clang --target=$T -fPIC" CXX="$TC/clang++ --target=$T -fPIC -include $PWD/stub/compat.h" \
           CFLAGS_WARN_WALL="-Wall -Wno-error" CFLAGS_WARN="-Wno-error" \
           LDFLAGS="-L$PWD/stub -static-libstdc++ -pie -Wl,-z,max-page-size=16384 -s"
         cp "$(find . -name 7zz -type f)" "$GITHUB_WORKSPACE/lib7zz.so"

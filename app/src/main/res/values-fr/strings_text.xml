@@ -115,7 +115,6 @@
     <string name="t_0e2caa14">Annuler la compression</string>
     <string name="t_0e4fa8cf">Installateur InnoSetup • vérification…</string>
     <string name="t_0e7c944e">L\'accès à tous les fichiers est désactivé. L\'extraction écrit directement dans le stockage et ne peut pas passer par SAF, trop lent pour une image de 80 Go. Accordez l\'accès pour continuer.</string>
-    <string name="t_0ed81a88">L\'extraction est limitée par la vitesse du stockage ; des cœurs supplémentaires n\'aident que pour les archives contenant beaucoup de fichiers (7z/solide). Un seul fichier énorme n\'est pas parallélisé.</string>
     <string name="t_0eedfb32">Impossible d\'ouvrir %1$s : %2$s</string>
     <string name="t_0ef767f5">Aucun APK de base à l\'intérieur (seulement des splits)</string>
     <string name="t_0f0c1df2">Clés de signature…</string>
@@ -321,7 +320,6 @@
     <string name="t_2badbf7d">XML binaire</string>
     <string name="t_2bb457bf">%1$s ne répond pas</string>
     <string name="t_2bf3e104">Préréglage</string>
-    <string name="t_2c074956">Tampon de lecture</string>
     <string name="t_2c0e3dcb">Ce n\'est pas un APK.</string>
     <string name="t_2c1e9427">Ajouter un dossier…</string>
     <string name="t_2c231d6d">Il utilise peut-être une couche que BFE ne peut pas décoder. Installez Bannerlator pour exécuter %1$s sur cet appareil, ou exécutez-le sur un PC Windows.</string>
@@ -558,7 +556,6 @@
     <string name="t_54111296">Aucune application installée ne l\'ouvre en tant que %1$s.</string>
     <string name="t_544d3609">%1$s parties sur %2$s · %3$s</string>
     <string name="t_545d3b82">Icône de %1$s</string>
-    <string name="t_549643ca">Des tampons plus grands peuvent améliorer le débit de lecture depuis un stockage FUSE.</string>
     <string name="t_54b96548">Copie des vidéos converties dans %1$s…</string>
     <string name="t_54d625fb">Ce qu\'il peut voir ici</string>
     <string name="t_55178cd1">Saisissez un mot de passe</string>
@@ -974,7 +971,6 @@
     <string name="t_8c34a013">Nouveau fichier…</string>
     <string name="t_8c79b541">échec du renommage</string>
     <string name="t_8c97aa5b">%1$s ne peut pas être lu comme une archive</string>
-    <string name="t_8c9b17cc">1 Mo</string>
     <string name="t_8cbd62be">Nouveau dossier « %1$s »</string>
     <string name="t_8cc36526">Rechercher : %1$s…</string>
     <string name="t_8cde22bf">Génération RSA-2048…</string>
@@ -1283,7 +1279,6 @@
     <string name="t_badb10c4">la destination</string>
     <string name="t_bae841fd">Échec du clonage : %1$s</string>
     <string name="t_bb157530">%1$s réussis, %2$s ignorés</string>
-    <string name="t_bb45e7fe">4 Mo</string>
     <string name="t_bb4c9e3a">"%1$s %%  •  %2$s sur %3$s"</string>
     <string name="t_bb4e12c5">Sombre</string>
     <string name="t_bb618347">%1$s sur %2$s extraits dans %3$s</string>
@@ -1672,7 +1667,6 @@
     <string name="t_f71c30b7">Lignes compactes</string>
     <string name="t_f74533ab">Un appareil</string>
     <string name="t_f75d4b93">%1$s remplacé</string>
-    <string name="t_f7e3671c">256 Ko</string>
     <string name="t_f80a47c4">Réessayer les échecs</string>
     <string name="t_f8246514">Détecté</string>
     <string name="t_f83491da">Vers %1$s</string>

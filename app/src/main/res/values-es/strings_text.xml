@@ -115,7 +115,6 @@
     <string name="t_0e2caa14">Cancelar compresión</string>
     <string name="t_0e4fa8cf">Instalador InnoSetup • comprobando…</string>
     <string name="t_0e7c944e">El acceso a todos los archivos está desactivado. La extracción escribe directamente en el almacenamiento y no puede usar el lento método SAF con una imagen de 80 GB, así que concede el acceso para continuar.</string>
-    <string name="t_0ed81a88">La extracción está limitada por la velocidad del almacenamiento; más núcleos solo ayudan con archivos comprimidos de muchos archivos (7z/sólido). Un único archivo enorme no se puede repartir.</string>
     <string name="t_0eedfb32">No se pudo abrir %1$s: %2$s</string>
     <string name="t_0ef767f5">No contiene un APK base (solo partes)</string>
     <string name="t_0f0c1df2">Claves de firma…</string>
@@ -321,7 +320,6 @@
     <string name="t_2badbf7d">XML binario</string>
     <string name="t_2bb457bf">%1$s no responde</string>
     <string name="t_2bf3e104">Preajuste</string>
-    <string name="t_2c074956">Búfer de lectura</string>
     <string name="t_2c0e3dcb">No es un APK.</string>
     <string name="t_2c1e9427">Añadir carpeta…</string>
     <string name="t_2c231d6d">Puede usar una capa que BFE no puede decodificar. Instala Bannerlator para ejecutar %1$s en este dispositivo, o ejecútalo en un PC con Windows.</string>
@@ -558,7 +556,6 @@
     <string name="t_54111296">Ninguna app instalada lo abre como %1$s.</string>
     <string name="t_544d3609">%1$s de %2$s partes · %3$s</string>
     <string name="t_545d3b82">Icono de %1$s</string>
-    <string name="t_549643ca">Un búfer mayor puede acelerar la lectura desde almacenamiento con FUSE.</string>
     <string name="t_54b96548">Copiando los vídeos convertidos en %1$s…</string>
     <string name="t_54d625fb">Qué puede ver aquí</string>
     <string name="t_55178cd1">Introduce una contraseña</string>
@@ -974,7 +971,6 @@
     <string name="t_8c34a013">Archivo nuevo…</string>
     <string name="t_8c79b541">error al renombrar</string>
     <string name="t_8c97aa5b">%1$s no se puede leer como archivo comprimido</string>
-    <string name="t_8c9b17cc">1 MB</string>
     <string name="t_8cbd62be">Carpeta nueva «%1$s»</string>
     <string name="t_8cc36526">Buscar %1$s…</string>
     <string name="t_8cde22bf">Generando RSA-2048…</string>
@@ -1283,7 +1279,6 @@
     <string name="t_badb10c4">el destino</string>
     <string name="t_bae841fd">Error al clonar: %1$s</string>
     <string name="t_bb157530">%1$s listos, %2$s omitidos</string>
-    <string name="t_bb45e7fe">4 MB</string>
     <string name="t_bb4c9e3a">"%1$s%%  •  %2$s de %3$s"</string>
     <string name="t_bb4e12c5">Oscuro</string>
     <string name="t_bb618347">%1$s de %2$s extraídos en %3$s</string>
@@ -1672,7 +1667,6 @@
     <string name="t_f71c30b7">Filas compactas</string>
     <string name="t_f74533ab">Un dispositivo</string>
     <string name="t_f75d4b93">%1$s sustituido</string>
-    <string name="t_f7e3671c">256 KB</string>
     <string name="t_f80a47c4">Reintentar las fallidas</string>
     <string name="t_f8246514">Detectado</string>
     <string name="t_f83491da">A %1$s</string>

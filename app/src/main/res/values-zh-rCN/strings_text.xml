@@ -115,7 +115,6 @@
     <string name="t_0e2caa14">取消压缩</string>
     <string name="t_0e4fa8cf">InnoSetup 安装包 • 正在检查…</string>
     <string name="t_0e7c944e">“所有文件访问权限”已关闭。解压会直接写入存储，80 GB 的映像无法使用缓慢的 SAF 备用方式，请授予权限以继续。</string>
-    <string name="t_0ed81a88">解压受存储速度限制；更多核心仅对包含大量文件的压缩包（7z/固实）有帮助。单个大文件无法并行处理。</string>
     <string name="t_0eedfb32">无法打开 %1$s：%2$s</string>
     <string name="t_0ef767f5">其中没有基础 APK（只有拆分部分）</string>
     <string name="t_0f0c1df2">签名密钥…</string>
@@ -321,7 +320,6 @@
     <string name="t_2badbf7d">二进制 XML</string>
     <string name="t_2bb457bf">%1$s 没有响应</string>
     <string name="t_2bf3e104">预设</string>
-    <string name="t_2c074956">读取缓冲区</string>
     <string name="t_2c0e3dcb">这不是 APK。</string>
     <string name="t_2c1e9427">添加文件夹…</string>
     <string name="t_2c231d6d">其中可能有 BFE 无法解码的层。请安装 Bannerlator 以在此设备上运行 %1$s，或在 Windows 电脑上运行。</string>
@@ -558,7 +556,6 @@
     <string name="t_54111296">没有已安装的应用可将其作为 %1$s 打开。</string>
     <string name="t_544d3609">%1$s / %2$s 个部分 · %3$s</string>
     <string name="t_545d3b82">%1$s 图标</string>
-    <string name="t_549643ca">从基于 FUSE 的存储读取时，更大的缓冲区可提高吞吐量。</string>
     <string name="t_54b96548">正在将转换后的视频复制到 %1$s…</string>
     <string name="t_54d625fb">它在此可查看的内容</string>
     <string name="t_55178cd1">输入密码</string>
@@ -974,7 +971,6 @@
     <string name="t_8c34a013">新建文件…</string>
     <string name="t_8c79b541">重命名失败</string>
     <string name="t_8c97aa5b">%1$s 无法作为压缩包读取</string>
-    <string name="t_8c9b17cc">1 MB</string>
     <string name="t_8cbd62be">新建文件夹“%1$s”</string>
     <string name="t_8cc36526">查找 %1$s…</string>
     <string name="t_8cde22bf">正在生成 RSA-2048…</string>
@@ -1283,7 +1279,6 @@
     <string name="t_badb10c4">目标位置</string>
     <string name="t_bae841fd">克隆失败：%1$s</string>
     <string name="t_bb157530">%1$s 完成，%2$s 跳过</string>
-    <string name="t_bb45e7fe">4 MB</string>
     <string name="t_bb4c9e3a">"%1$s%%  •  %2$s / %3$s"</string>
     <string name="t_bb4e12c5">深色</string>
     <string name="t_bb618347">已将 %2$s 中的 %1$s 解压到 %3$s</string>
@@ -1672,7 +1667,6 @@
     <string name="t_f71c30b7">紧凑列表</string>
     <string name="t_f74533ab">某台设备</string>
     <string name="t_f75d4b93">已替换 %1$s</string>
-    <string name="t_f7e3671c">256 KB</string>
     <string name="t_f80a47c4">重试失败项</string>
     <string name="t_f8246514">已检测到</string>
     <string name="t_f83491da">到 %1$s</string>

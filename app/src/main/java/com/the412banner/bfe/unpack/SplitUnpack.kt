@@ -11,7 +11,7 @@ object SplitUnpack {
     private const val FILE_COST = 200_000L
     private const val MIN_GAIN = 1.3
 
-    /** [parts] = the files each process takes, [weights] = their sizes; [folders] = every folder in the archive. */
+    /** [parts] = the files each process takes, [weights] = their sizes; [folders] = every folder needed, parents first. */
     class Plan(val parts: List<List<String>>, val weights: List<Long>, val folders: List<String>) {
         val files: Int get() = parts.sumOf { it.size }
     }
@@ -99,7 +99,13 @@ object SplitUnpack {
             bytes[to] += sizes[i]
         }
         if (load.sum() < load.max() * MIN_GAIN) return null
-        return Plan(parts.filter { it.isNotEmpty() }, bytes.filterIndexed { k, _ -> parts[k].isNotEmpty() }, folders)
+        // Archives often leave folders out of their list; made up front, no two processes create the same one.
+        val all = LinkedHashSet<String>()
+        (folders + names.map { it.substringBeforeLast('/', "") }).filter { it.isNotEmpty() }.forEach { f ->
+            var d = f
+            while (d.isNotEmpty() && all.add(d)) d = d.substringBeforeLast('/', "")
+        }
+        return Plan(parts.filter { it.isNotEmpty() }, bytes.filterIndexed { k, _ -> parts[k].isNotEmpty() }, all.sorted())
     }
 
     /** A name a 7-Zip list file carries unchanged, and that can't leave the destination folder. */

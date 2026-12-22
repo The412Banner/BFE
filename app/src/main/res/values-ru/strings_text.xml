@@ -115,7 +115,6 @@
     <string name="t_0e2caa14">Отменить сжатие</string>
     <string name="t_0e4fa8cf">Установщик InnoSetup • проверка…</string>
     <string name="t_0e7c944e">Доступ ко всем файлам выключен. Извлечение пишет прямо в хранилище и не может использовать медленный обходной путь SAF для образа на 80 ГБ, поэтому для продолжения разрешите доступ.</string>
-    <string name="t_0ed81a88">Извлечение ограничено скоростью хранилища; дополнительные ядра помогают только архивам со множеством файлов (7z/solid). Один огромный файл не распараллелить.</string>
     <string name="t_0eedfb32">Не удалось открыть %1$s: %2$s</string>
     <string name="t_0ef767f5">Внутри нет базового APK (только части)</string>
     <string name="t_0f0c1df2">Ключи подписи…</string>
@@ -321,7 +320,6 @@
     <string name="t_2badbf7d">Двоичный XML</string>
     <string name="t_2bb457bf">%1$s не отвечает</string>
     <string name="t_2bf3e104">Пресет</string>
-    <string name="t_2c074956">Буфер чтения</string>
     <string name="t_2c0e3dcb">Это не APK.</string>
     <string name="t_2c1e9427">Добавить папку…</string>
     <string name="t_2c231d6d">Возможно, в нём есть слой, который BFE не может декодировать. Установите Bannerlator, чтобы запустить %1$s на этом устройстве, или запустите его на ПК с Windows.</string>
@@ -558,7 +556,6 @@
     <string name="t_54111296">Ни одно приложение не открывает это как %1$s.</string>
     <string name="t_544d3609">Частей: %1$s из %2$s · %3$s</string>
     <string name="t_545d3b82">Значок %1$s</string>
-    <string name="t_549643ca">Большие буферы могут ускорить чтение из хранилища через FUSE.</string>
     <string name="t_54b96548">Копирование преобразованных видео в %1$s…</string>
     <string name="t_54d625fb">Что ему здесь видно</string>
     <string name="t_55178cd1">Введите пароль</string>
@@ -974,7 +971,6 @@
     <string name="t_8c34a013">Новый файл…</string>
     <string name="t_8c79b541">ошибка переименования</string>
     <string name="t_8c97aa5b">%1$s не читается как архив</string>
-    <string name="t_8c9b17cc">1 МБ</string>
     <string name="t_8cbd62be">Новая папка «%1$s»</string>
     <string name="t_8cc36526">Найти %1$s…</string>
     <string name="t_8cde22bf">Создание RSA-2048…</string>
@@ -1283,7 +1279,6 @@
     <string name="t_badb10c4">место назначения</string>
     <string name="t_bae841fd">Ошибка клонирования: %1$s</string>
     <string name="t_bb157530">Готово: %1$s, пропущено: %2$s</string>
-    <string name="t_bb45e7fe">4 МБ</string>
     <string name="t_bb4c9e3a">"%1$s%%  •  %2$s из %3$s"</string>
     <string name="t_bb4e12c5">Тёмный</string>
     <string name="t_bb618347">Извлечено %1$s из %2$s в %3$s</string>
@@ -1672,7 +1667,6 @@
     <string name="t_f71c30b7">Компактные строки</string>
     <string name="t_f74533ab">Устройство</string>
     <string name="t_f75d4b93">Заменено: %1$s</string>
-    <string name="t_f7e3671c">256 КБ</string>
     <string name="t_f80a47c4">Повторить неудавшиеся</string>
     <string name="t_f8246514">Определено</string>
     <string name="t_f83491da">В %1$s</string>
