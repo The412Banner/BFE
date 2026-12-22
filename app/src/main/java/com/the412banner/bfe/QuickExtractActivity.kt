@@ -23,7 +23,7 @@ class QuickExtractActivity : Activity() {
         if (uri != null) {
             val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
             if (nm.areNotificationsEnabled()) {
-                val queued = UnpackService.isBusy()
+                val queued = UnpackService.isBusy(this)
                 UnpackService.enqueue(this, uri)
                 Toast.makeText(
                     applicationContext,

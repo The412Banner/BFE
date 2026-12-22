@@ -110,7 +110,7 @@ class UnpackArchiveActivity : ComponentActivity() {
         val meta = withContext(Dispatchers.IO) { IncomingFile.meta(this@UnpackArchiveActivity, uri) }
         val dir = IncomingFile.incomingDir(this)
         withContext(Dispatchers.IO) {
-            IncomingFile.clean(this@UnpackArchiveActivity, UnpackManager.current.takeIf { it.isRunning }?.archivePath)
+            IncomingFile.clean(this@UnpackArchiveActivity, UnpackManager.active.map { it.archivePath }.toSet())
         }
         val free = IncomingFile.freeBytes(dir)
         if (meta.size > 0 && meta.size > free) {

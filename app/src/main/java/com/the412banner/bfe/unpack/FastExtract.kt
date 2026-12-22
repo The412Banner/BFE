@@ -25,7 +25,7 @@ object FastExtract {
     sealed interface Outcome {
         /** A job was started; [name] is what's being unpacked (for a confirming toast). */
         data class Started(val name: String) : Outcome
-        /** Another unpack is already running (one at a time). */
+        /** This file is already being unpacked. */
         object Busy : Outcome
         /** Not a recognized archive/installer by content. */
         data class NotArchive(val name: String) : Outcome
@@ -39,11 +39,11 @@ object FastExtract {
      *   engine's default (a new sibling folder next to the archive).
      */
     suspend fun start(context: Context, file: File, destOverride: File? = null): Outcome {
-        if (UnpackManager.current.isRunning) return Outcome.Busy
 
         val innoTarget = SevenZip.resolveInnoTarget(file)
         val isInno = innoTarget != null
         val archive = innoTarget ?: file
+        if (UnpackManager.active.any { it.archivePath == archive.absolutePath }) return Outcome.Busy
 
         // All-Files-Access is needed for the direct writes Fast Extract's default (a /storage sibling)
         // will do; if it's off, hand off to the full screen where the grant card lives.

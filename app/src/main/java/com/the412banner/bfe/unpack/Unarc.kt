@@ -59,11 +59,12 @@ object Unarc {
         val info = FreeArcInfo.read(archive) ?: return null
         val names = RepackLayers.analyze(info).external.map { it.name }
         if (names.isEmpty()) return null
-        val dir = File(context.cacheDir, "unarc-cfg").apply { mkdirs() }
-        dir.listFiles()?.forEach { it.delete() }
+        // One per destination: several unpacks may run at once.
+        val key = Integer.toHexString(destDir.absolutePath.hashCode())
+        val dir = File(context.cacheDir, "unarc-cfg/$key").apply { mkdirs() }
         val cfg = File(dir, "arc.ini")
         cfg.writeText(RepackLayers.arcIni(names, helper(context).absolutePath))
-        val tmp = File(destDir.absoluteFile.parentFile ?: destDir, ".bfe-unarc-tmp")
+        val tmp = File(destDir.absoluteFile.parentFile ?: destDir, ".bfe-unarc-tmp-$key")
         return Layers(cfg, tmp)
     }
 
@@ -155,6 +156,7 @@ object Unarc {
         Log.i(TAG, "${bin.name} exit=$exit for ${archive.name}")
         // A failed external layer can leave its temp files behind; they can be as big as the game.
         layers?.tempDir?.deleteRecursively()
+        layers?.config?.parentFile?.deleteRecursively()
         // libbfeext's own lines say exactly which layer stopped and why: put them last, where the
         // error card (which shows the end of the tail) can't cut them off.
         val helperLines = RepackLayers.helperMessages(tail.toString())

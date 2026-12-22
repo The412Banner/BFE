@@ -113,8 +113,15 @@ object IncomingFile {
 
     private fun copy(ctx: Context, uri: Uri, meta: Meta, isCancelled: () -> Boolean, onProgress: (Long) -> Unit): File {
         val dir = incomingDir(ctx).apply { mkdirs() }
-        val out = File(dir, meta.name)
-        val part = File(dir, meta.name + ".part")
+        // A file of the same name may still be in use by another extraction.
+        var out: File
+        var n = 1
+        do {
+            out = File(dir, if (n == 1) meta.name else "$n-${meta.name}")
+            n++
+        } while (out.exists() || !writing.add(out.absolutePath))
+        val part = File(dir, out.name + ".part")
+        writing.add(part.absolutePath)
         try {
             val input = ctx.contentResolver.openInputStream(uri) ?: error("The sending app didn't provide the file")
             input.use { src ->
@@ -137,11 +144,19 @@ object IncomingFile {
         } catch (t: Throwable) {
             part.delete()
             throw t
+        } finally {
+            writing.remove(out.absolutePath)
+            writing.remove(part.absolutePath)
         }
     }
 
-    /** Removes earlier streamed-in copies, keeping [keep] (the archive an extraction is still reading). */
-    fun clean(ctx: Context, keep: String?) {
-        incomingDir(ctx).listFiles()?.forEach { if (it.absolutePath != keep) it.deleteRecursively() }
+    /** Copies being written right now. */
+    private val writing = java.util.Collections.synchronizedSet(HashSet<String>())
+
+    /** Removes earlier streamed-in copies, keeping [keep] (the archives extractions still read or wait for). */
+    fun clean(ctx: Context, keep: Set<String>) {
+        incomingDir(ctx).listFiles()?.forEach {
+            if (it.absolutePath !in keep && it.absolutePath !in writing) it.deleteRecursively()
+        }
     }
 }

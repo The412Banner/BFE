@@ -1965,7 +1965,7 @@ fun BrowserPane(
     // Extraction into a SAF/root pane: the native engines need a real app-owned path, so we extract
     // into a temp dir under our cache and, once the job reports DONE, stream-copy the result into the
     // target location (root writes get chown'd to the app uid by RootBackend), then delete the temp.
-    var pendingExtractCopy by remember { mutableStateOf<Pair<File, Loc>?>(null) }
+    var pendingExtractCopies by remember { mutableStateOf<List<Pair<File, Loc>>>(emptyList()) }
 
     // In dual-pane mode, extraction defaults into the OTHER pane: directly when it's a File dir, via a
     // temp dir + post-copy when it's SAF/root. Single-pane keeps the engine's sibling-folder default.
@@ -1976,39 +1976,37 @@ fun BrowserPane(
             is Loc.FileLoc -> other.file
             else -> File(context.cacheDir, "extract-${System.currentTimeMillis()}").also {
                 it.mkdirs()
-                pendingExtractCopy = it to other
+                pendingExtractCopies = pendingExtractCopies + (it to other)
             }
         }
     }
 
-    val unpackState by com.the412banner.bfe.unpack.UnpackManager.state.collectAsState()
-    LaunchedEffect(unpackState.phase, pendingExtractCopy) {
-        val pending = pendingExtractCopy ?: return@LaunchedEffect
-        val (tmp, target) = pending
-        when (unpackState.phase) {
-            com.the412banner.bfe.unpack.UnpackPhase.DONE -> {
-                if (!unpackState.destPath.startsWith(tmp.absolutePath)) return@LaunchedEffect
-                pendingExtractCopy = null
-                isOperationRunning = true
-                operationDeterminate = false
-                operationLabel = "Copying extracted files into ${target.name}…"
-                val ok = withContext(Dispatchers.IO) {
-                    val extracted = File(unpackState.destPath)
-                    val r = StorageTransfer.copyInto(context, Loc.FileLoc(extracted), target, extracted.name)
-                    tmp.deleteRecursively()
-                    r
-                }
-                isOperationRunning = false
-                onRequestOtherReload()
-                AppSnackbar.show(context, if (ok) "Extracted into ${target.name}" else "Some extracted files couldn't be copied", long = true)
-            }
-            com.the412banner.bfe.unpack.UnpackPhase.ERROR, com.the412banner.bfe.unpack.UnpackPhase.CANCELLED -> {
-                if (unpackState.destPath.startsWith(tmp.absolutePath)) {
-                    pendingExtractCopy = null
+    val unpackJobs by com.the412banner.bfe.unpack.UnpackManager.jobs.collectAsState()
+    LaunchedEffect(unpackJobs.map { it.id to it.phase }, pendingExtractCopies) {
+        for (pending in pendingExtractCopies) {
+            val (tmp, target) = pending
+            val job = unpackJobs.lastOrNull { it.destPath.startsWith(tmp.absolutePath + "/") } ?: continue
+            if (job.isActive) continue
+            pendingExtractCopies = pendingExtractCopies - pending
+            // Not in this effect: it restarts whenever a job changes, the copy must not.
+            scope.launch {
+                if (job.phase == com.the412banner.bfe.unpack.UnpackPhase.DONE) {
+                    isOperationRunning = true
+                    operationDeterminate = false
+                    operationLabel = "Copying extracted files into ${target.name}…"
+                    val ok = withContext(Dispatchers.IO) {
+                        val extracted = File(job.destPath)
+                        val r = StorageTransfer.copyInto(context, Loc.FileLoc(extracted), target, extracted.name)
+                        tmp.deleteRecursively()
+                        r
+                    }
+                    isOperationRunning = false
+                    onRequestOtherReload()
+                    AppSnackbar.show(context, if (ok) "Extracted into ${target.name}" else "Some extracted files couldn't be copied", long = true)
+                } else {
                     withContext(Dispatchers.IO) { tmp.deleteRecursively() }
                 }
             }
-            else -> Unit
         }
     }
 
@@ -2026,7 +2024,7 @@ fun BrowserPane(
                     if (dualPane) onRequestOtherReload()
                 }
                 com.the412banner.bfe.unpack.FastExtract.Outcome.Busy ->
-                    AppSnackbar.show(context, "Another unpack is already in progress")
+                    AppSnackbar.show(context, "This file is already being unpacked")
                 is com.the412banner.bfe.unpack.FastExtract.Outcome.NotArchive ->
                     AppSnackbar.show(context, "Not a recognized archive — nothing to unpack")
                 is com.the412banner.bfe.unpack.FastExtract.Outcome.OpenScreen -> {
@@ -2101,7 +2099,7 @@ fun BrowserPane(
     fun startCompress(req: CompressRequest, sources: List<Loc>) {
         compressTargets = emptyList()
         if (sources.isEmpty()) return
-        com.the412banner.bfe.pack.PackService.busyReason()?.let {
+        com.the412banner.bfe.pack.PackService.busyReason(sources.mapNotNull { (it as? Loc.FileLoc)?.file })?.let {
             AppSnackbar.show(context, it); return
         }
         val dest: Loc = if (req.toOtherPane) (otherPaneDir() ?: currentLoc) else currentLoc

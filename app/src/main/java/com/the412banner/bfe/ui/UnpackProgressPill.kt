@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -48,6 +49,7 @@ import androidx.compose.material.icons.filled.Android
 import com.the412banner.bfe.unpack.UnpackManager
 import com.the412banner.bfe.unpack.UnpackPhase
 import com.the412banner.bfe.unpack.UnpackService
+import com.the412banner.bfe.unpack.UnpackState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -72,7 +74,7 @@ import com.the412banner.bfe.ui.theme.glass
 import com.the412banner.bfe.ui.theme.isAurora
 
 /**
- * App-wide minimized progress pill for a running unpack. Hosted in the root scaffold so it floats
+ * App-wide minimized progress pills, one per running or waiting unpack. Hosted in the root scaffold so it floats
  * over every screen, and observes the SAME [UnpackManager] StateFlow the foreground service updates
  * and the system notification renders — the three views (full [com.the412banner.bfe.ui.screens.UnpackArchiveScreen],
  * this pill, the notification) never diverge.
@@ -82,30 +84,43 @@ import com.the412banner.bfe.ui.theme.isAurora
  */
 @Composable
 fun UnpackProgressPill(modifier: Modifier = Modifier) {
+    val jobs by UnpackManager.jobs.collectAsState()
+    // Ended jobs stay in the list for a while, so a pill can fold away.
+    for (job in jobs) key(job.id) { UnpackJobPill(job, modifier) }
+}
+
+private fun unpackDetail(state: UnpackState): String = when {
+    state.phase == UnpackPhase.WAITING -> "Waiting for its turn"
+    state.phase == UnpackPhase.LISTING -> "Reading archive…"
+    else -> buildString {
+        if (state.paused) append("Paused  •  ")
+        append("${state.percent}%")
+        if (!state.paused && state.speedBps > 0) append("  •  ${StringUtils.formatBytes(state.speedBps)}/s")
+        if (!state.paused && state.etaSeconds >= 0) append("  •  ETA ${StringUtils.humanDuration(state.etaSeconds * 1000)}")
+    }
+}
+
+@Composable
+private fun UnpackJobPill(state: UnpackState, modifier: Modifier) {
     val context = LocalContext.current
-    val state by UnpackManager.state.collectAsState()
     if (isAurora) {
-        AuroraPillSlot(state.isRunning, modifier) {
-            val listing = state.phase == UnpackPhase.LISTING
+        AuroraPillSlot(state.isActive, modifier) {
+            val listing = state.phase != UnpackPhase.EXTRACTING
             AuroraJobPill(
                 icon = Icons.Filled.Unarchive,
                 title = state.archiveName.ifBlank { "Unpacking" },
-                detail = if (listing) "Reading archive…" else buildString {
-                    append("${state.percent}%")
-                    if (state.speedBps > 0) append("  •  ${StringUtils.formatBytes(state.speedBps)}/s")
-                    if (state.etaSeconds >= 0) append("  •  ETA ${StringUtils.humanDuration(state.etaSeconds * 1000)}")
-                },
+                detail = unpackDetail(state),
                 progress = if (listing) null else state.percent / 100f,
                 onClick = { context.startActivity(UnpackArchiveActivity.intent(context, state.archivePath)) },
                 cancelLabel = "Cancel unpack",
-                onCancel = { UnpackService.cancel(context) },
+                onCancel = { UnpackService.cancel(context, state.id) },
             )
         }
         return
     }
-    if (!state.isRunning) return
+    if (!state.isActive) return
 
-    val listing = state.phase == UnpackPhase.LISTING
+    val listing = state.phase != UnpackPhase.EXTRACTING
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -133,19 +148,14 @@ fun UnpackProgressPill(modifier: Modifier = Modifier) {
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        if (listing) "Reading archive…"
-                        else buildString {
-                            append("${state.percent}%")
-                            if (state.speedBps > 0) append("  •  ${StringUtils.formatBytes(state.speedBps)}/s")
-                            if (state.etaSeconds >= 0) append("  •  ETA ${StringUtils.humanDuration(state.etaSeconds * 1000)}")
-                        },
+                        unpackDetail(state),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 11.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                IconButton(onClick = { UnpackService.cancel(context) }) {
+                IconButton(onClick = { UnpackService.cancel(context, state.id) }) {
                     Icon(Icons.Filled.Close, "Cancel unpack", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
                 }
             }

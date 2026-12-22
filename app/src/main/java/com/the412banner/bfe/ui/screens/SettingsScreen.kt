@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.PictureInPictureAlt
+import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Warning
@@ -99,6 +100,8 @@ import com.the412banner.bfe.cloud.RemoteThumbs
 import com.the412banner.bfe.media.MediaPrefs
 import com.the412banner.bfe.security.SecretVault
 import com.the412banner.bfe.security.VaultProtection
+import com.the412banner.bfe.unpack.UnpackManager
+import com.the412banner.bfe.unpack.UnpackSchedule
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.DateFormat
@@ -385,6 +388,15 @@ private fun MainSettings(
             subtitle = "Share files with other devices on your Wi-Fi through a browser or FTP.",
             onClick = onOpenServer,
             trailing = { Icon(Icons.Filled.ChevronRight, null) },
+        )
+
+        var unpackLimit by remember { mutableStateOf(UnpackManager.limit(context)) }
+        SettingRow(
+            icon = Icons.Filled.Unarchive,
+            title = "Unpacks at the same time",
+            subtitle = "More start together, each one gets slower. The rest wait for their turn.",
+            onClick = { unpackLimit = unpackLimit % UnpackSchedule.MAX_LIMIT + 1; UnpackManager.setLimit(context, unpackLimit) },
+            trailing = { Text("$unpackLimit", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary) },
         )
 
         SettingsDivider()

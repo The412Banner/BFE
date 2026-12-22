@@ -527,7 +527,7 @@ impl Format for Iso {
                 break;
             }
             for &r in &it.recs {
-                store.write_at(r + 10, &[0u8; 8])?; // the size, in both byte orders
+                store.write_at(r + 2, &[0u8; 16])?; // where it is and its size, in both byte orders
             }
         }
         let n = (end / S) as u32;

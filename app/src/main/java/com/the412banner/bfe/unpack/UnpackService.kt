@@ -23,10 +23,10 @@ import com.the412banner.bfe.util.IncomingFile
 import java.io.File
 
 /**
- * Foreground service that runs one archive extraction to completion, surviving the app going to
- * background for the hour-or-two a big repack takes. It drives [SevenZip.extract] on a worker
- * thread, mirrors progress into [UnpackManager] (which the Compose screen collects) and into an
- * ongoing notification with a Cancel action, and kills the 7zz process on cancel.
+ * Foreground service that runs archive extractions to completion, surviving the app going to
+ * background for the hour-or-two a big repack takes. Each job has its own worker thread, engine
+ * process, progress in [UnpackManager] and notification with Pause / Cancel. A few run side by side
+ * ([UnpackManager.limit]); the rest, and jobs that touch the same files, wait ([UnpackSchedule]).
  *
  * Modelled on the download foreground service; kept separate because a
  * download and an unpack can legitimately run at once and want distinct notifications.
@@ -60,32 +60,45 @@ class UnpackService : Service() {
         const val EXTRA_PARTS = "parts"
         // Space-saving unpack: delete as it goes even while there is room (bfecut --eager).
         const val EXTRA_SPACE_EAGER = "spaceEager"
+        // The job Pause / Resume / Cancel is for; absent = all of them.
+        const val EXTRA_JOB = "job"
 
-        // Process-static so the notification's Cancel action can reach the running process even if
-        // onStartCommand hasn't re-published `instance` yet.
-        @Volatile private var proc: Process? = null
-        @Volatile private var cancelled = false
+        /** One request, from being asked for to its end. [spec] is null until a handed-over file has been looked at. */
+        private class Job(val id: Long, val name: String, val path: String?, val uri: Uri?, var spec: UnpackJob?) {
+            @Volatile var cancelled = false
+            @Volatile var paused = false
+            /** Engine processes it started (some formats use more than one). */
+            val procs = java.util.concurrent.CopyOnWriteArrayList<Process>()
 
-        // One job runs at a time; background requests that arrive meanwhile wait here (in order) and
-        // are planned only when their turn comes. [busy] is owned by the running job: set when one
-        // starts, cleared only by [onJobFinished] when nothing is left — always under [lock].
-        private class Queued(val name: String, val path: String?, val uri: Uri?)
-        private val queue = ArrayDeque<Queued>()
+            fun claim(): Claim {
+                fun real(p: String) = runCatching { File(p).canonicalPath }.getOrDefault(p)
+                val sp = spec
+                return Claim(
+                    sources = (sp?.archives ?: listOfNotNull(path)).map(::real),
+                    dest = sp?.dest?.let(::real),
+                    alone = sp?.engine == SpaceSaver.ENGINE,
+                )
+            }
+        }
+
+        // Process-static so the controls work whichever service instance gets them. All under [lock].
+        private val running = LinkedHashMap<Long, Job>()
+        private val waiting = ArrayList<Job>()
         private val lock = Any()
-        @Volatile private var busy = false
-        @Volatile private var paused = false
+        private val ids = java.util.concurrent.atomic.AtomicLong(1)
         // Each finished / failed / refused job keeps its own notification; the ongoing one moves on.
         private val terminalIds = java.util.concurrent.atomic.AtomicInteger(9100)
 
         // Pause = SIGSTOP the engine process (7zz / innoextract / unarc / the ExtraFormats tools),
-        // resume = SIGCONT. The in-app EGG / OTA decoders wait on [paused] instead.
+        // resume = SIGCONT. The in-app EGG / OTA decoders wait on the job's flag instead.
         private const val SIGKILL = 9
         private const val SIGCONT = 18
         private const val SIGSTOP = 19
         // bfecut (space-saving unpack) is safe to kill at any moment: its journal resumes the job.
         private val ENGINE_BINARIES = listOf("lib7zz.so", "libinnoextract.so", "libunarc.so", Unarc.LAYERS_BINARY, SpaceSaver.BINARY) + ExtraFormats.TOOL_BINARIES
 
-        fun isBusy(): Boolean = busy
+        /** Whether a new request would have to wait for its turn. */
+        fun isBusy(ctx: Context): Boolean = synchronized(lock) { running.size >= UnpackManager.limit(ctx) }
 
         /**
          * Queues [uri] (a file another app handed over) for a background extraction with default
@@ -142,9 +155,10 @@ class UnpackService : Service() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) app.startForegroundService(i) else app.startService(i)
         }
 
-        fun cancel(ctx: Context) {
+        /** Stops job [id], or takes it out of the queue. */
+        fun cancel(ctx: Context, id: Long) {
             val app = ctx.applicationContext
-            app.startService(Intent(app, UnpackService::class.java).apply { action = ACTION_CANCEL })
+            app.startService(Intent(app, UnpackService::class.java).apply { action = ACTION_CANCEL; putExtra(EXTRA_JOB, id) })
         }
     }
 
@@ -152,7 +166,6 @@ class UnpackService : Service() {
     // suspend is the main reason a long background extraction appears to "pause". Balanced by a
     // finally in the worker thread AND onDestroy, so it can never leak.
     @Volatile private var wakeLock: PowerManager.WakeLock? = null
-    // stopSelf(id) only stops when no newer start arrived meanwhile (a request queued at the last moment).
     @Volatile private var lastStartId = 0
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -160,6 +173,11 @@ class UnpackService : Service() {
     override fun onCreate() {
         super.onCreate()
         createChannel()
+    }
+
+    /** Awake while any job is working (not when all are paused). */
+    private fun updateWakeLock() = synchronized(lock) {
+        if (running.values.any { !it.paused }) acquireWakeLock() else releaseWakeLock()
     }
 
     private fun acquireWakeLock() {
@@ -202,97 +220,188 @@ class UnpackService : Service() {
         // to IDLE, so there is nothing to resume — clear any stale notification and stop cleanly. The
         // wake lock + battery-optimisation exemption are what prevent this kill in the first place.
         if (intent == null || intent.action == null) {
-            (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(NOTIFICATION_ID)
-            stopNow()
+            stopIfIdle()
             return START_NOT_STICKY
         }
         when (intent.action) {
             ACTION_CANCEL, ACTION_CANCEL_ALL -> {
-                if (intent.action == ACTION_CANCEL_ALL) synchronized(lock) { queue.clear() }
-                cancelled = true
-                // External layers run as unarc → sh → libbfeext → precomp; destroy() only reaches unarc.
-                signalEngines(SIGKILL)
-                runCatching { proc?.destroy() }
-                // A stopped process only acts on the kill once it runs again.
-                if (paused) { signalEngines(SIGCONT); paused = false }
+                forJobs(intent) { job ->
+                    job.cancelled = true
+                    // External layers run as unarc → sh → libbfeext → precomp; destroy() only reaches unarc.
+                    signalEngines(job, SIGKILL)
+                    job.procs.forEach { runCatching { it.destroy() } }
+                    // A stopped process only acts on the kill once it runs again.
+                    if (job.paused) { signalEngines(job, SIGCONT); job.paused = false }
+                }
                 Log.i(TAG, "Cancel requested (${intent.action})")
+                stopIfIdle()
                 return START_NOT_STICKY
             }
             ACTION_PAUSE -> {
-                if (busy && !paused) {
-                    paused = true
-                    signalEngines(SIGSTOP)
-                    releaseWakeLock()
-                    refresh()
+                forJobs(intent, alsoWaiting = false) { job ->
+                    if (!job.paused) {
+                        job.paused = true
+                        signalEngines(job, SIGSTOP)
+                        UnpackManager.update(job.id) { it.copy(paused = true) }
+                        refresh(job.id)
+                    }
                 }
+                updateWakeLock()
+                stopIfIdle()
                 return START_NOT_STICKY
             }
             ACTION_RESUME -> {
-                if (paused) {
-                    acquireWakeLock()
-                    signalEngines(SIGCONT)
-                    paused = false
-                    refresh()
+                forJobs(intent, alsoWaiting = false) { job ->
+                    if (job.paused) {
+                        job.paused = false
+                        updateWakeLock()
+                        signalEngines(job, SIGCONT)
+                        UnpackManager.update(job.id) { it.copy(paused = false) }
+                        refresh(job.id)
+                    }
                 }
+                stopIfIdle()
                 return START_NOT_STICKY
             }
             ACTION_QUICK -> {
                 val uri = intent.data
                 if (uri == null) {
-                    if (!busy) stopNow()
+                    stopIfIdle()
                     return START_NOT_STICKY
                 }
                 val path = if (uri.scheme == "file") uri.path else null
                 val name = path?.let { File(it).name } ?: IncomingFile.meta(this, uri).name
-                synchronized(lock) {
-                    // Foreground within seconds of startForegroundService, whether it runs now or waits.
-                    startForegroundCompat(buildNotification(
-                        if (busy) UnpackManager.current else UnpackState(phase = UnpackPhase.LISTING, archiveName = name),
-                    ))
-                    queue.addLast(Queued(name, path, uri))
-                    if (busy) refresh() else runNextQueued()
-                }
+                submit(Job(ids.getAndIncrement(), name, path, uri, null))
                 return START_STICKY
             }
             ACTION_START -> {
                 val archive = intent.getStringExtra(EXTRA_ARCHIVE)
                 val dest = intent.getStringExtra(EXTRA_DEST)
-                val mmt = intent.getIntExtra(EXTRA_MMT, 1)
-                val buffer = intent.getIntExtra(EXTRA_BUFFER, ReadBuffer.MB1.bytes)
-                val isInno = intent.getBooleanExtra(EXTRA_IS_INNO, false)
-                val totalSize = intent.getLongExtra(EXTRA_TOTAL_SIZE, 0L)
-                val engine = intent.getStringExtra(EXTRA_ENGINE) ?: "7z"
-                val parts = intent.getStringArrayListExtra(EXTRA_PARTS)
-                val spaceEager = intent.getBooleanExtra(EXTRA_SPACE_EAGER, false)
                 // A GOG DLC batch arrives as EXTRA_ARCHIVES (base first); a normal job as EXTRA_ARCHIVE.
-                val archives = intent.getStringArrayListExtra(EXTRA_ARCHIVES)
-                    ?.map { File(it) }?.takeIf { it.isNotEmpty() }
-                    ?: listOfNotNull(archive?.let { File(it) })
-                if (archives.isEmpty() || dest == null) { stopNow(); return START_NOT_STICKY }
-                // Refuse a second concurrent job — one at a time, like the DownloadCoordinator.
-                synchronized(lock) {
-                    if (busy || UnpackManager.current.isRunning) {
-                        Log.w(TAG, "Unpack already running; ignoring start")
-                        return START_NOT_STICKY
-                    }
-                    busy = true
-                }
-                startForegroundCompat(buildNotification(UnpackManager.current.copy(
-                    phase = UnpackPhase.LISTING, archiveName = archives.first().name,
-                )))
-                runExtraction(archives, File(dest), mmt, buffer, isInno, totalSize, engine, parts, spaceEager)
+                val archives = intent.getStringArrayListExtra(EXTRA_ARCHIVES)?.takeIf { it.isNotEmpty() } ?: listOfNotNull(archive)
+                if (archives.isEmpty() || dest == null) { stopIfIdle(); return START_NOT_STICKY }
+                val spec = UnpackJob(
+                    archives = archives,
+                    dest = dest,
+                    mmt = intent.getIntExtra(EXTRA_MMT, 1),
+                    bufferBytes = intent.getIntExtra(EXTRA_BUFFER, ReadBuffer.MB1.bytes),
+                    isInno = intent.getBooleanExtra(EXTRA_IS_INNO, false),
+                    totalSize = intent.getLongExtra(EXTRA_TOTAL_SIZE, 0L),
+                    engine = intent.getStringExtra(EXTRA_ENGINE) ?: "7z",
+                    parts = intent.getStringArrayListExtra(EXTRA_PARTS),
+                    spaceEager = intent.getBooleanExtra(EXTRA_SPACE_EAGER, false),
+                )
+                submit(Job(ids.getAndIncrement(), File(archives.first()).name, archives.first(), null, spec))
                 return START_STICKY
             }
         }
+        stopIfIdle()
         return START_NOT_STICKY
     }
 
-    private fun runExtraction(
-        archives: List<File>, destDir: File, mmt: Int, buffer: Int, isInno: Boolean, totalSize: Long, engine: String,
-        parts: List<String>? = null, spaceEager: Boolean = false,
-    ) {
-        cancelled = false
-        paused = false
+    // ── Which job runs when ──
+
+    /** Puts [job] in line and starts whatever may start. */
+    private fun submit(job: Job) {
+        synchronized(lock) {
+            // A second tap on the same request (same archive, same folder) changes nothing.
+            val same = job.spec?.let { sp -> (running.values + waiting).any { it.spec?.archives == sp.archives && it.spec?.dest == sp.dest } } == true
+            if (!same) {
+                UnpackManager.put(
+                    UnpackState(
+                        id = job.id, phase = UnpackPhase.WAITING, archivePath = job.path ?: "", archiveName = job.name,
+                        destPath = job.spec?.dest ?: "", isInno = job.spec?.isInno ?: false, engine = job.spec?.engine ?: "7z",
+                    ),
+                )
+                waiting += job
+            }
+            startWaiting()
+            // Foreground within seconds of startForegroundService, whether it runs now or waits.
+            showForeground()
+        }
+    }
+
+    /** Runs [block] for the job named in [intent], or for every job. A waiting job that was cancelled leaves the line. */
+    private fun forJobs(intent: Intent, alsoWaiting: Boolean = true, block: (Job) -> Unit) {
+        val id = intent.getLongExtra(EXTRA_JOB, 0L)
+        synchronized(lock) {
+            if (alsoWaiting) {
+                for (job in waiting.filter { id == 0L || it.id == id }) {
+                    block(job)
+                    waiting.remove(job)
+                    UnpackManager.update(job.id) { it.copy(phase = UnpackPhase.CANCELLED) }
+                }
+            }
+            running.values.filter { id == 0L || it.id == id }.forEach(block)
+            if (running.isNotEmpty()) showForeground()
+        }
+    }
+
+    /** Starts every waiting job that may run now. Caller holds [lock]. */
+    private fun startWaiting() {
+        val next = UnpackSchedule.startable(running.values.map { it.claim() }, waiting.map { it.claim() }, UnpackManager.limit(this))
+            .map { waiting[it] }
+        for (job in next) {
+            waiting.remove(job)
+            running[job.id] = job
+            UnpackManager.update(job.id) { it.copy(phase = UnpackPhase.LISTING) }
+        }
+        updateWakeLock()
+        for (job in next) Thread({ runJob(job) }, "unpack-${job.id}").start()
+    }
+
+    /** A job's whole life on its worker thread. */
+    private fun runJob(job: Job) {
+        try {
+            if (job.spec == null && !prepare(job)) return
+            synchronized(lock) {
+                // Only now is it known where a handed-over file goes: it may have to wait after all.
+                val mine = job.claim()
+                if (!job.cancelled && running.values.any { it.id != job.id && UnpackSchedule.conflicts(it.claim(), mine) }) {
+                    running.remove(job.id)
+                    cancelJobNotification(job.id)
+                    waiting.add(0, job)
+                    UnpackManager.update(job.id) { it.copy(phase = UnpackPhase.WAITING) }
+                    return
+                }
+            }
+            runExtraction(job)
+        } catch (t: Throwable) {
+            Log.e(TAG, "unpack ${job.id} failed", t)
+            UnpackManager.update(job.id) {
+                if (it.isActive) it.copy(phase = UnpackPhase.ERROR, errorTail = t.message ?: t.javaClass.simpleName) else it
+            }
+        } finally {
+            synchronized(lock) {
+                running.remove(job.id)
+                cancelJobNotification(job.id)
+                startWaiting()
+                if (running.isEmpty()) stopIfIdle() else showForeground()
+            }
+        }
+    }
+
+    /** Ends the service when nothing runs or waits. */
+    private fun stopIfIdle() = synchronized(lock) {
+        if (running.isEmpty() && waiting.isEmpty()) {
+            releaseWakeLock()
+            stopForeground(Service.STOP_FOREGROUND_REMOVE)
+            // Only stops when no newer start arrived meanwhile (a request added at the last moment).
+            stopSelf(lastStartId)
+        }
+    }
+
+    private fun runExtraction(job: Job) {
+        val spec = job.spec ?: return
+        val archives = spec.archives.map { File(it) }
+        val destDir = File(spec.dest)
+        val mmt = spec.mmt
+        val buffer = spec.bufferBytes
+        val isInno = spec.isInno
+        val totalSize = spec.totalSize
+        val engine = spec.engine
+        fun update(block: (UnpackState) -> UnpackState) = UnpackManager.update(job.id, block)
+        fun refresh() = refresh(job.id)
         val ctx = applicationContext
         // The primary (base-game) installer drives the state's name/path; the rest are DLC siblings
         // extracted into the same destDir after it (inno batch only).
@@ -301,432 +410,423 @@ class UnpackService : Service() {
         // Speed/ETA and the reported size track the DATA the engine reads. For an InnoSetup installer
         // that is the Setup-*.bin payload total (passed in), not the small Setup.exe.
         val dataSize = if (totalSize > 0) totalSize else archive.length()
-        Thread {
-            acquireWakeLock()
-            try {
-            val startMs = SystemClock.elapsedRealtime()
+        val startMs = SystemClock.elapsedRealtime()
 
-            UnpackManager.set(
-                UnpackState(
-                    phase = UnpackPhase.LISTING,
-                    archivePath = archive.absolutePath,
-                    archiveName = archive.name,
-                    destPath = destDir.absolutePath,
-                    archiveSize = dataSize,
-                    isInno = isInno,
-                    engine = engine,
-                    batchTotal = batchTotal,
-                )
+        UnpackManager.put(
+            UnpackState(
+                id = job.id,
+                paused = job.paused,
+                phase = UnpackPhase.LISTING,
+                archivePath = archive.absolutePath,
+                archiveName = archive.name,
+                destPath = destDir.absolutePath,
+                archiveSize = dataSize,
+                isInno = isInno,
+                engine = engine,
+                batchTotal = batchTotal,
             )
-            refresh()
-            com.the412banner.bfe.util.FullUnpackLog.begin(
-                ctx, archives.joinToString(" + ") { it.absolutePath }, destDir.absolutePath, engine,
+        )
+        refresh()
+        com.the412banner.bfe.util.FullUnpackLog.begin(
+            ctx, archives.joinToString(" + ") { it.absolutePath }, destDir.absolutePath, engine,
+        )
+        // FreeArc: the layers of each block, for the logs (layer names and settings are no personal detail).
+        val arcInfo = if (engine == Unarc.ENGINE || engine == Unarc.ENGINE_LAYERS) FreeArcInfo.read(archive) else null
+        val layerSummary = arcInfo?.let { RepackLayers.summary(RepackLayers.analyze(it)) }
+        layerSummary?.let { com.the412banner.bfe.util.FullUnpackLog.line("[BFE] layers: $it") }
+        // Every block's full chain with its settings (dictionary sizes, threads…): what a decode failure needs.
+        arcInfo?.blocks?.forEachIndexed { i, b ->
+            com.the412banner.bfe.util.FullUnpackLog.line("[BFE] block ${i + 1}: ${b.compressor} (${b.files} files, ${b.packedSize} bytes packed)")
+        }
+        val chains = arcInfo?.blocks?.map { it.compressor }?.distinct()?.take(8)?.joinToString(" | ")
+
+        // engine: "unarc" = FreeArc native, "unarc-layers" = FreeArc with external layers (precomp…),
+        // "inno" = innoextract (standard-Inno/GOG), "extra" = the
+        // ExtraFormats engines (lzip/lzop/LZ4/ECM/ALZ/EGG/ACE/LZX/OTA payload), else 7-Zip.
+        val isExtra = engine == ExtraFormats.ENGINE
+        val isInplace = engine == SpaceSaver.ENGINE
+        val extraProbe = if (isExtra) ExtraFormats.probe(ctx, archive) else null
+        val info = if (isInno || isExtra || isInplace) null else SevenZip.list(ctx, archive)
+        update {
+            it.copy(
+                phase = UnpackPhase.EXTRACTING,
+                archiveType = when {
+                    engine == Unarc.ENGINE -> "FreeArc repack"
+                    engine == Unarc.ENGINE_LAYERS -> "FreeArc repack (with extra layers)"
+                    isInno -> "InnoSetup installer"
+                    isExtra -> extraProbe?.typeLabel
+                    isInplace -> "Space-saving unpack"
+                    else -> info?.type
+                },
             )
-            // FreeArc: the layers of each block, for the logs (layer names and settings are no personal detail).
-            val arcInfo = if (engine == Unarc.ENGINE || engine == Unarc.ENGINE_LAYERS) FreeArcInfo.read(archive) else null
-            val layerSummary = arcInfo?.let { RepackLayers.summary(RepackLayers.analyze(it)) }
-            layerSummary?.let { com.the412banner.bfe.util.FullUnpackLog.line("[BFE] layers: $it") }
-            // Every block's full chain with its settings (dictionary sizes, threads…): what a decode failure needs.
-            arcInfo?.blocks?.forEachIndexed { i, b ->
-                com.the412banner.bfe.util.FullUnpackLog.line("[BFE] block ${i + 1}: ${b.compressor} (${b.files} files, ${b.packedSize} bytes packed)")
+        }
+        refresh()
+
+        // Speed/ETA: the engine reports percent, not bytes, so processed-bytes = percent/100 *
+        // source size — genuine read throughput of the source, smoothed with a light EMA.
+        var lastTick = SystemClock.elapsedRealtime()
+        var lastBytes = 0L
+        var emaBps = 0L
+        var files = 0
+        val size = dataSize.coerceAtLeast(1L)
+
+        fun pushProgress(percent: Int, currentFile: String?) {
+            val now = SystemClock.elapsedRealtime()
+            val bytes = (size * percent / 100).coerceIn(0, size)
+            if (now - lastTick >= 500) {
+                val dt = (now - lastTick).coerceAtLeast(1)
+                val inst = ((bytes - lastBytes) * 1000 / dt).coerceAtLeast(0)
+                emaBps = if (emaBps == 0L) inst else (emaBps * 2 + inst) / 3
+                lastTick = now
+                lastBytes = bytes
             }
-            val chains = arcInfo?.blocks?.map { it.compressor }?.distinct()?.take(8)?.joinToString(" | ")
-
-            // engine: "unarc" = FreeArc native, "unarc-layers" = FreeArc with external layers (precomp…),
-            // "inno" = innoextract (standard-Inno/GOG), "extra" = the
-            // ExtraFormats engines (lzip/lzop/LZ4/ECM/ALZ/EGG/ACE/LZX/OTA payload), else 7-Zip.
-            val isExtra = engine == ExtraFormats.ENGINE
-            val isInplace = engine == SpaceSaver.ENGINE
-            val extraProbe = if (isExtra) ExtraFormats.probe(ctx, archive) else null
-            val info = if (isInno || isExtra || isInplace) null else SevenZip.list(ctx, archive)
-            UnpackManager.update {
+            val eta = if (emaBps > 0) (size - bytes) / emaBps else -1L
+            update {
                 it.copy(
-                    phase = UnpackPhase.EXTRACTING,
-                    archiveType = when {
-                        engine == Unarc.ENGINE -> "FreeArc repack"
-                        engine == Unarc.ENGINE_LAYERS -> "FreeArc repack (with extra layers)"
-                        isInno -> "InnoSetup installer"
-                        isExtra -> extraProbe?.typeLabel
-                        isInplace -> "Space-saving unpack"
-                        else -> info?.type
+                    phase = UnpackPhase.EXTRACTING, percent = percent,
+                    currentFile = currentFile ?: it.currentFile,
+                    bytesProcessed = bytes, speedBps = emaBps, etaSeconds = eta,
+                    elapsedMs = now - startMs, filesExtracted = files,
+                )
+            }
+            refresh()
+        }
+
+        // The ExtraFormats engines report bytes against their own total (input bytes for the
+        // single-stream tools, output bytes for EGG / the destination pollers, payload bytes for an
+        // OTA); they can fire per chunk and from a poller thread, so repaint only when the percent
+        // moves or every 500 ms.
+        val byteLock = Any()
+        var lastPaint = 0L
+        var lastPct = -1
+        fun pushBytes(done: Long, total: Long) = synchronized(byteLock) {
+            val now = SystemClock.elapsedRealtime()
+            val tot = total.coerceAtLeast(1L)
+            val bytes = done.coerceIn(0L, tot)
+            val pct = (bytes * 100 / tot).toInt()
+            if (pct == lastPct && now - lastPaint < 500) return@synchronized
+            if (now - lastTick >= 500) {
+                val inst = ((bytes - lastBytes) * 1000 / (now - lastTick).coerceAtLeast(1)).coerceAtLeast(0)
+                emaBps = if (emaBps == 0L) inst else (emaBps * 2 + inst) / 3
+                lastTick = now
+                lastBytes = bytes
+            }
+            lastPct = pct
+            lastPaint = now
+            val eta = if (emaBps > 0) (tot - bytes) / emaBps else -1L
+            update {
+                it.copy(
+                    phase = UnpackPhase.EXTRACTING, percent = pct, bytesProcessed = bytes,
+                    speedBps = emaBps, etaSeconds = eta, elapsedMs = now - startMs,
+                )
+            }
+            refresh()
+        }
+
+        // Destination-size polling shared by the FreeArc and innoextract paths (their engines don't
+        // report a usable overall percent). It measures what THIS job adds to destDir: a baseline of
+        // whatever was already there is subtracted — a previous or partial extract of the same game,
+        // or the installer itself sitting inside the target folder. Without the baseline the very
+        // first tick already sees gigabytes, so the bar reads 100% / ETA 0s from the start and never
+        // moves while the file count keeps climbing (user-reported on a Fallout NV re-extract).
+        fun startDestPoller(total: Long, threadName: String): DestPoll {
+            val (baseCount, baseBytes) = measureDir(destDir)
+            val polling = java.util.concurrent.atomic.AtomicBoolean(true)
+            val tot = total.coerceAtLeast(1L)
+            val t = Thread {
+                var pLastB = 0L; var pLastT = SystemClock.elapsedRealtime(); var pEma = 0L
+                while (polling.get()) {
+                    runCatching { Thread.sleep(2500) }
+                    val (count, bytes) = measureDir(destDir)
+                    val written = (bytes - baseBytes).coerceAtLeast(0L)
+                    val added = (count - baseCount).coerceAtLeast(0)
+                    val now = SystemClock.elapsedRealtime()
+                    val dt = (now - pLastT).coerceAtLeast(1)
+                    val inst = ((written - pLastB) * 1000 / dt).coerceAtLeast(0)
+                    pEma = if (pEma == 0L) inst else (pEma * 2 + inst) / 3
+                    pLastB = written; pLastT = now
+                    val pct = (written * 100 / tot).toInt().coerceIn(0, 100)
+                    val eta = if (pEma > 0) (tot - written).coerceAtLeast(0) / pEma else -1L
+                    files = added
+                    update {
+                        it.copy(
+                            phase = UnpackPhase.EXTRACTING, percent = pct,
+                            bytesProcessed = written, speedBps = pEma, etaSeconds = eta,
+                            elapsedMs = now - startMs, filesExtracted = added,
+                        )
+                    }
+                    refresh()
+                }
+            }.also { it.name = threadName; it.start() }
+            return DestPoll(polling, t, baseCount, baseBytes)
+        }
+        /** Files this job added to destDir (final tally after the engine exits). */
+        fun addedFiles(poll: DestPoll): Int = (measureDir(destDir).first - poll.baseCount).coerceAtLeast(0)
+
+        var inplaceError: String? = null
+        val result = runCatching {
+            if (isInplace) {
+                // Unpacks and frees the download as it goes. Progress = bytes written against the
+                // unpacked total (or the download freed, when the total isn't known up front).
+                val (baseCount, _) = measureDir(destDir)
+                update { it.copy(currentFile = "Checking the download before anything is deleted…") }
+                refresh()
+                val r = SpaceSaver.run(
+                    ctx, archive, destDir, verify = true, eager = spec.spaceEager,
+                    onProgress = { p ->
+                        update { it.copy(freedBytes = p.freed, currentFile = p.file ?: it.currentFile) }
+                        if (p.totalOut > 0) pushBytes(p.out, p.totalOut) else pushBytes(p.freed, dataSize)
+                    },
+                    onPhase = { },
+                    onProcess = { started(job, it) },
+                )
+                files = (measureDir(destDir).first - baseCount).coerceAtLeast(0)
+                if (r.exitCode != 0) inplaceError = SpaceSaver.explain(r.errorCode, r.message)
+                SevenZip.Result(if (r.exitCode == 0) 0 else 2, inplaceError ?: r.tail.takeLast(600))
+            } else if (isExtra) {
+                val r = ExtraFormats.extract(
+                    ctx, archive, destDir, spec.parts?.toSet(), extraProbe?.totalBytes ?: 0L,
+                    object : ExtractSink {
+                        override fun onBytes(done: Long, total: Long) = pushBytes(done, total)
+                        override fun onFile(name: String) { update { it.copy(currentFile = name) } }
+                    },
+                    onProcess = { started(job, it) },
+                    // The in-app decoders poll this between chunks: it holds them while paused.
+                    cancelled = {
+                        while (job.paused && !job.cancelled) Thread.sleep(200)
+                        job.cancelled
                     },
                 )
-            }
-            refresh()
-
-            // Speed/ETA: the engine reports percent, not bytes, so processed-bytes = percent/100 *
-            // source size — genuine read throughput of the source, smoothed with a light EMA.
-            var lastTick = SystemClock.elapsedRealtime()
-            var lastBytes = 0L
-            var emaBps = 0L
-            var files = 0
-            val size = dataSize.coerceAtLeast(1L)
-
-            fun pushProgress(percent: Int, currentFile: String?) {
-                val now = SystemClock.elapsedRealtime()
-                val bytes = (size * percent / 100).coerceIn(0, size)
-                if (now - lastTick >= 500) {
-                    val dt = (now - lastTick).coerceAtLeast(1)
-                    val inst = ((bytes - lastBytes) * 1000 / dt).coerceAtLeast(0)
-                    emaBps = if (emaBps == 0L) inst else (emaBps * 2 + inst) / 3
-                    lastTick = now
-                    lastBytes = bytes
-                }
-                val eta = if (emaBps > 0) (size - bytes) / emaBps else -1L
-                UnpackManager.update {
-                    it.copy(
-                        phase = UnpackPhase.EXTRACTING, percent = percent,
-                        currentFile = currentFile ?: it.currentFile,
-                        bytesProcessed = bytes, speedBps = emaBps, etaSeconds = eta,
-                        elapsedMs = now - startMs, filesExtracted = files,
+                files = r.files
+                SevenZip.Result(if (r.exitCode == 0) 0 else 2, r.tail)
+            } else if (engine == Unarc.ENGINE || engine == Unarc.ENGINE_LAYERS) {
+                // FreeArc: unarc block-buffers stdout, so drive progress by POLLING the destination
+                // size against the total from `unarc l` (140 GB-class). Speed/ETA from the byte delta.
+                val unarcTotal = Unarc.list(ctx, archive)?.totalBytes?.takeIf { it > 0 } ?: dataSize
+                update { it.copy(archiveSize = unarcTotal) }
+                val layers = if (engine == Unarc.ENGINE_LAYERS) Unarc.prepareLayers(ctx, archive, destDir) else null
+                val poll = startDestPoller(unarcTotal, "unarc-poller")
+                val r = Unarc.extract(
+                    ctx, archive, destDir,
+                    listener = { name -> update { it.copy(currentFile = name) } },
+                    onProcess = { started(job, it) },
+                    layers = layers,
+                )
+                poll.polling.set(false)
+                runCatching { poll.thread.join(3000) }
+                if (r.exitCode == 0) files = addedFiles(poll)
+                SevenZip.Result(if (r.exitCode == 0) 0 else 2, r.stderrTail)
+            } else if (isInno) {
+                // innoextract's --progress percent is unreliable for GOG multi-part installers: it
+                // sawtooths ~0-9 (per-chunk, not overall) instead of climbing 0-100, which made the
+                // bar look deceiving. Drive progress the same way as the FreeArc path — POLL the
+                // destination size against the payload total. innoextract still does the extraction;
+                // we just ignore its percent for the bar.
+                val poll = startDestPoller(dataSize, "inno-poller")
+                // Run each installer — base game first, then any auto-detected DLC setups — into the
+                // SAME destDir so the DLC files overlay the base install. The single poller above
+                // spans the whole batch because it measures cumulative dest size, not per-installer.
+                var primaryExit = 0
+                var stderrTail = ""
+                var dlcFailed = 0
+                for ((idx, installer) in archives.withIndex()) {
+                    if (job.cancelled) break
+                    update {
+                        it.copy(
+                            batchIndex = idx + 1,
+                            currentFile = if (batchTotal > 1) "Installer ${idx + 1}/$batchTotal — ${installer.name}" else it.currentFile,
+                        )
+                    }
+                    refresh()
+                    val r = Innoextract.extract(
+                        ctx, installer, destDir,
+                        listener = { /* innoextract percent ignored — poller above drives the bar */ },
+                        onProcess = { started(job, it) },
                     )
-                }
-                refresh()
-            }
-
-            // The ExtraFormats engines report bytes against their own total (input bytes for the
-            // single-stream tools, output bytes for EGG / the destination pollers, payload bytes for an
-            // OTA); they can fire per chunk and from a poller thread, so repaint only when the percent
-            // moves or every 500 ms.
-            val byteLock = Any()
-            var lastPaint = 0L
-            var lastPct = -1
-            fun pushBytes(done: Long, total: Long) = synchronized(byteLock) {
-                val now = SystemClock.elapsedRealtime()
-                val tot = total.coerceAtLeast(1L)
-                val bytes = done.coerceIn(0L, tot)
-                val pct = (bytes * 100 / tot).toInt()
-                if (pct == lastPct && now - lastPaint < 500) return@synchronized
-                if (now - lastTick >= 500) {
-                    val inst = ((bytes - lastBytes) * 1000 / (now - lastTick).coerceAtLeast(1)).coerceAtLeast(0)
-                    emaBps = if (emaBps == 0L) inst else (emaBps * 2 + inst) / 3
-                    lastTick = now
-                    lastBytes = bytes
-                }
-                lastPct = pct
-                lastPaint = now
-                val eta = if (emaBps > 0) (tot - bytes) / emaBps else -1L
-                UnpackManager.update {
-                    it.copy(
-                        phase = UnpackPhase.EXTRACTING, percent = pct, bytesProcessed = bytes,
-                        speedBps = emaBps, etaSeconds = eta, elapsedMs = now - startMs,
-                    )
-                }
-                refresh()
-            }
-
-            // Destination-size polling shared by the FreeArc and innoextract paths (their engines don't
-            // report a usable overall percent). It measures what THIS job adds to destDir: a baseline of
-            // whatever was already there is subtracted — a previous or partial extract of the same game,
-            // or the installer itself sitting inside the target folder. Without the baseline the very
-            // first tick already sees gigabytes, so the bar reads 100% / ETA 0s from the start and never
-            // moves while the file count keeps climbing (user-reported on a Fallout NV re-extract).
-            fun startDestPoller(total: Long, threadName: String): DestPoll {
-                val (baseCount, baseBytes) = measureDir(destDir)
-                val polling = java.util.concurrent.atomic.AtomicBoolean(true)
-                val tot = total.coerceAtLeast(1L)
-                val t = Thread {
-                    var pLastB = 0L; var pLastT = SystemClock.elapsedRealtime(); var pEma = 0L
-                    while (polling.get()) {
-                        runCatching { Thread.sleep(2500) }
-                        val (count, bytes) = measureDir(destDir)
-                        val written = (bytes - baseBytes).coerceAtLeast(0L)
-                        val added = (count - baseCount).coerceAtLeast(0)
-                        val now = SystemClock.elapsedRealtime()
-                        val dt = (now - pLastT).coerceAtLeast(1)
-                        val inst = ((written - pLastB) * 1000 / dt).coerceAtLeast(0)
-                        pEma = if (pEma == 0L) inst else (pEma * 2 + inst) / 3
-                        pLastB = written; pLastT = now
-                        val pct = (written * 100 / tot).toInt().coerceIn(0, 100)
-                        val eta = if (pEma > 0) (tot - written).coerceAtLeast(0) / pEma else -1L
-                        files = added
-                        UnpackManager.update {
-                            it.copy(
-                                phase = UnpackPhase.EXTRACTING, percent = pct,
-                                bytesProcessed = written, speedBps = pEma, etaSeconds = eta,
-                                elapsedMs = now - startMs, filesExtracted = added,
-                            )
-                        }
+                    if (r.exitCode != 0) {
+                        stderrTail = r.stderrTail
+                        // The base game (idx 0) failing is fatal; a DLC failing is soft — the game is
+                        // still usable, so record it and carry on to the next sibling.
+                        if (idx == 0) { primaryExit = r.exitCode; break }
+                        dlcFailed++
+                        update { it.copy(batchFailed = dlcFailed) }
                         refresh()
                     }
-                }.also { it.name = threadName; it.start() }
-                return DestPoll(polling, t, baseCount, baseBytes)
-            }
-            /** Files this job added to destDir (final tally after the engine exits). */
-            fun addedFiles(poll: DestPoll): Int = (measureDir(destDir).first - poll.baseCount).coerceAtLeast(0)
-
-            var inplaceError: String? = null
-            val result = runCatching {
-                if (isInplace) {
-                    // Unpacks and frees the download as it goes. Progress = bytes written against the
-                    // unpacked total (or the download freed, when the total isn't known up front).
-                    val (baseCount, _) = measureDir(destDir)
-                    UnpackManager.update { it.copy(currentFile = "Checking the download before anything is deleted…") }
-                    refresh()
-                    val r = SpaceSaver.run(
-                        ctx, archive, destDir, verify = true, eager = spaceEager,
-                        onProgress = { p ->
-                            UnpackManager.update { it.copy(freedBytes = p.freed, currentFile = p.file ?: it.currentFile) }
-                            if (p.totalOut > 0) pushBytes(p.out, p.totalOut) else pushBytes(p.freed, dataSize)
-                        },
-                        onPhase = { },
-                        onProcess = { proc = it },
-                    )
-                    files = (measureDir(destDir).first - baseCount).coerceAtLeast(0)
-                    if (r.exitCode != 0) inplaceError = SpaceSaver.explain(r.errorCode, r.message)
-                    SevenZip.Result(if (r.exitCode == 0) 0 else 2, inplaceError ?: r.tail.takeLast(600))
-                } else if (isExtra) {
-                    val r = ExtraFormats.extract(
-                        ctx, archive, destDir, parts?.toSet(), extraProbe?.totalBytes ?: 0L,
-                        object : ExtractSink {
-                            override fun onBytes(done: Long, total: Long) = pushBytes(done, total)
-                            override fun onFile(name: String) { UnpackManager.update { it.copy(currentFile = name) } }
-                        },
-                        onProcess = { proc = it },
-                        // The in-app decoders poll this between chunks: it holds them while paused.
-                        cancelled = {
-                            while (paused && !cancelled) Thread.sleep(200)
-                            cancelled
-                        },
-                    )
-                    files = r.files
-                    SevenZip.Result(if (r.exitCode == 0) 0 else 2, r.tail)
-                } else if (engine == Unarc.ENGINE || engine == Unarc.ENGINE_LAYERS) {
-                    // FreeArc: unarc block-buffers stdout, so drive progress by POLLING the destination
-                    // size against the total from `unarc l` (140 GB-class). Speed/ETA from the byte delta.
-                    val unarcTotal = Unarc.list(ctx, archive)?.totalBytes?.takeIf { it > 0 } ?: dataSize
-                    UnpackManager.update { it.copy(archiveSize = unarcTotal) }
-                    val layers = if (engine == Unarc.ENGINE_LAYERS) Unarc.prepareLayers(ctx, archive, destDir) else null
-                    val poll = startDestPoller(unarcTotal, "unarc-poller")
-                    val r = Unarc.extract(
-                        ctx, archive, destDir,
-                        listener = { name -> UnpackManager.update { it.copy(currentFile = name) } },
-                        onProcess = { proc = it },
-                        layers = layers,
-                    )
-                    poll.polling.set(false)
-                    runCatching { poll.thread.join(3000) }
-                    if (r.exitCode == 0) files = addedFiles(poll)
-                    SevenZip.Result(if (r.exitCode == 0) 0 else 2, r.stderrTail)
-                } else if (isInno) {
-                    // innoextract's --progress percent is unreliable for GOG multi-part installers: it
-                    // sawtooths ~0-9 (per-chunk, not overall) instead of climbing 0-100, which made the
-                    // bar look deceiving. Drive progress the same way as the FreeArc path — POLL the
-                    // destination size against the payload total. innoextract still does the extraction;
-                    // we just ignore its percent for the bar.
-                    val poll = startDestPoller(dataSize, "inno-poller")
-                    // Run each installer — base game first, then any auto-detected DLC setups — into the
-                    // SAME destDir so the DLC files overlay the base install. The single poller above
-                    // spans the whole batch because it measures cumulative dest size, not per-installer.
-                    var primaryExit = 0
-                    var stderrTail = ""
-                    var dlcFailed = 0
-                    for ((idx, installer) in archives.withIndex()) {
-                        if (cancelled) break
-                        UnpackManager.update {
-                            it.copy(
-                                batchIndex = idx + 1,
-                                currentFile = if (batchTotal > 1) "Installer ${idx + 1}/$batchTotal — ${installer.name}" else it.currentFile,
-                            )
+                }
+                poll.polling.set(false)
+                runCatching { poll.thread.join(3000) }
+                // innoextract has no per-file callback; count the files this job added for the summary.
+                if (primaryExit == 0) files = addedFiles(poll)
+                // innoextract uses 0=ok; map a non-zero BASE exit to an error code (2) for the terminal
+                // logic. Failed DLC siblings don't fail the job — they surface as batchFailed instead.
+                SevenZip.Result(if (primaryExit == 0) 0 else 2, stderrTail)
+            } else {
+                SevenZip.extract(
+                    ctx, archive, destDir, mmt, buffer,
+                    object : SevenZip.Listener {
+                        override fun onProgress(percent: Int, currentFile: String?) = pushProgress(percent, currentFile)
+                        override fun onFile(name: String) {
+                            files++
+                            update { it.copy(currentFile = name, filesExtracted = files) }
                         }
-                        refresh()
-                        val r = Innoextract.extract(
-                            ctx, installer, destDir,
-                            listener = { /* innoextract percent ignored — poller above drives the bar */ },
-                            onProcess = { proc = it },
-                        )
-                        if (r.exitCode != 0) {
-                            stderrTail = r.stderrTail
-                            // The base game (idx 0) failing is fatal; a DLC failing is soft — the game is
-                            // still usable, so record it and carry on to the next sibling.
-                            if (idx == 0) { primaryExit = r.exitCode; break }
-                            dlcFailed++
-                            UnpackManager.update { it.copy(batchFailed = dlcFailed) }
+                    },
+                    onProcess = { started(job, it) },
+                )
+            }
+        }.getOrElse { SevenZip.Result(-1, it.message ?: "exec failed") }
+
+        // Unwrap a single inner .tar (a .wcp/.tzst/.tar.gz decompresses to just its .tar) so one
+        // action lands the real files. 7-Zip path only; best-effort; only when the first pass won.
+        if (!isInno && !isInplace && !job.cancelled && result.exitCode <= 1) {
+            update { it.copy(currentFile = "Unpacking inner archive…", percent = 0) }
+            refresh()
+            runCatching {
+                SevenZip.unwrapSingleTar(
+                    ctx, destDir, mmt, buffer,
+                    object : SevenZip.Listener {
+                        override fun onProgress(percent: Int, currentFile: String?) {
+                            update { it.copy(phase = UnpackPhase.EXTRACTING, percent = percent) }
                             refresh()
                         }
-                    }
-                    poll.polling.set(false)
-                    runCatching { poll.thread.join(3000) }
-                    // innoextract has no per-file callback; count the files this job added for the summary.
-                    if (primaryExit == 0) files = addedFiles(poll)
-                    // innoextract uses 0=ok; map a non-zero BASE exit to an error code (2) for the terminal
-                    // logic. Failed DLC siblings don't fail the job — they surface as batchFailed instead.
-                    SevenZip.Result(if (primaryExit == 0) 0 else 2, stderrTail)
-                } else {
-                    SevenZip.extract(
-                        ctx, archive, destDir, mmt, buffer,
-                        object : SevenZip.Listener {
-                            override fun onProgress(percent: Int, currentFile: String?) = pushProgress(percent, currentFile)
-                            override fun onFile(name: String) {
-                                files++
-                                UnpackManager.update { it.copy(currentFile = name, filesExtracted = files) }
-                            }
-                        },
-                        onProcess = { proc = it },
-                    )
-                }
-            }.getOrElse { SevenZip.Result(-1, it.message ?: "exec failed") }
-
-            // Unwrap a single inner .tar (a .wcp/.tzst/.tar.gz decompresses to just its .tar) so one
-            // action lands the real files. 7-Zip path only; best-effort; only when the first pass won.
-            if (!isInno && !isInplace && !cancelled && result.exitCode <= 1) {
-                UnpackManager.update { it.copy(currentFile = "Unpacking inner archive…", percent = 0) }
-                refresh()
-                runCatching {
-                    SevenZip.unwrapSingleTar(
-                        ctx, destDir, mmt, buffer,
-                        object : SevenZip.Listener {
-                            override fun onProgress(percent: Int, currentFile: String?) {
-                                UnpackManager.update { it.copy(phase = UnpackPhase.EXTRACTING, percent = percent) }
-                                refresh()
-                            }
-                            override fun onFile(name: String) {
-                                files++
-                                UnpackManager.update { it.copy(currentFile = name, filesExtracted = files) }
-                            }
-                        },
-                        onProcess = { proc = it },
-                    )
-                }
-            }
-
-            proc = null
-            val elapsed = SystemClock.elapsedRealtime() - startMs
-            val terminal = when {
-                cancelled -> UnpackState(
-                    phase = UnpackPhase.CANCELLED, archivePath = archive.absolutePath,
-                    archiveName = archive.name, destPath = destDir.absolutePath, elapsedMs = elapsed,
-                    filesExtracted = files, archiveSize = dataSize, isInno = isInno, engine = engine,
-                    freedBytes = UnpackManager.current.freedBytes,
+                        override fun onFile(name: String) {
+                            files++
+                            update { it.copy(currentFile = name, filesExtracted = files) }
+                        }
+                    },
+                    onProcess = { started(job, it) },
                 )
-                result.exitCode <= 1 -> UnpackManager.current.copy(
-                    phase = UnpackPhase.DONE, percent = 100, elapsedMs = elapsed,
-                    filesExtracted = files, speedBps = 0, etaSeconds = 0, currentFile = null,
-                )
-                else -> UnpackManager.current.copy(
-                    phase = UnpackPhase.ERROR, elapsedMs = elapsed, filesExtracted = files,
-                    errorTail = result.stderrTail.takeIf { it.isNotBlank() } ?: "7-Zip exit code ${result.exitCode}",
-                )
-            }
-            UnpackManager.set(terminal)
-            postTerminalNotification(terminal)
-            val keptLog = com.the412banner.bfe.util.FullUnpackLog.finish(
-                failed = terminal.phase == UnpackPhase.ERROR,
-                summary = "${terminal.phase}, exit code ${result.exitCode}, files extracted $files, elapsed ${elapsed / 1000} s",
-            )
-            if (terminal.phase == UnpackPhase.ERROR) {
-                ErrorLog.record(
-                    ctx, "Extraction", terminal.errorTail,
-                    details = listOfNotNull(
-                        ErrorLog.archiveFacts(archive.name, dataSize) + (if (archives.size > 1) " (${archives.size} parts)" else ""),
-                        "Engine: $engine${if (isInno) " (Inno Setup)" else ""}, exit code ${result.exitCode}, files extracted $files, " +
-                            "elapsed ${elapsed / 1000} s" + (if (terminal.batchFailed > 0) ", ${terminal.batchFailed} DLC failed" else ""),
-                        layerSummary?.let { "Layers: $it" },
-                        chains?.let { "Block chains: $it" },
-                        keptLog?.let { "Full unpack log: Download/BFE/${it.name}" },
-                    ),
-                )
-            }
-            // A file another app streamed in (no real path to it) was copied to app storage just for this
-            // job; once it's extracted the copy is dead weight. Kept after an error/cancel so a retry works.
-            if (terminal.phase == UnpackPhase.DONE &&
-                archive.absolutePath.startsWith(IncomingFile.incomingDir(this).absolutePath + "/")
-            ) archive.delete()
-            } finally {
-                // Balanced release on EVERY exit path (success, error, cancel, process death), then the
-                // next queued request, or stop.
-                onJobFinished()
-            }
-        }.also { it.name = "unpack-worker"; it.start() }
-    }
-
-    // ── Background queue ──
-
-    /** Starts the next queued request on a worker thread, or marks the service idle. Caller holds [lock]. */
-    private fun runNextQueued() {
-        val item = queue.removeFirstOrNull()
-        if (item == null) { busy = false; return }
-        busy = true
-        Thread({ prepareAndRun(item) }, "unpack-prepare").start()
-    }
-
-    /** After every job (or a request that never got to run): release the CPU, then the next request or stop. */
-    private fun onJobFinished() {
-        releaseWakeLock()
-        paused = false
-        synchronized(lock) {
-            runNextQueued()
-            if (!busy) {
-                stopForeground(Service.STOP_FOREGROUND_REMOVE)
-                stopSelf(lastStartId)
             }
         }
+
+        val last = UnpackManager.get(job.id) ?: UnpackState(id = job.id, archivePath = archive.absolutePath, archiveName = archive.name)
+        val elapsed = SystemClock.elapsedRealtime() - startMs
+        val terminal = when {
+            job.cancelled -> UnpackState(
+                id = job.id,
+                phase = UnpackPhase.CANCELLED, archivePath = archive.absolutePath,
+                archiveName = archive.name, destPath = destDir.absolutePath, elapsedMs = elapsed,
+                filesExtracted = files, archiveSize = dataSize, isInno = isInno, engine = engine,
+                freedBytes = last.freedBytes,
+            )
+            result.exitCode <= 1 -> last.copy(
+                phase = UnpackPhase.DONE, percent = 100, elapsedMs = elapsed,
+                filesExtracted = files, speedBps = 0, etaSeconds = 0, currentFile = null,
+            )
+            else -> last.copy(
+                phase = UnpackPhase.ERROR, elapsedMs = elapsed, filesExtracted = files,
+                errorTail = result.stderrTail.takeIf { it.isNotBlank() } ?: "7-Zip exit code ${result.exitCode}",
+            )
+        }
+        UnpackManager.put(terminal)
+        postTerminalNotification(terminal)
+        val keptLog = com.the412banner.bfe.util.FullUnpackLog.finish(
+            failed = terminal.phase == UnpackPhase.ERROR,
+            summary = "${terminal.phase}, exit code ${result.exitCode}, files extracted $files, elapsed ${elapsed / 1000} s",
+        )
+        if (terminal.phase == UnpackPhase.ERROR) {
+            ErrorLog.record(
+                ctx, "Extraction", terminal.errorTail,
+                details = listOfNotNull(
+                    ErrorLog.archiveFacts(archive.name, dataSize) + (if (archives.size > 1) " (${archives.size} parts)" else ""),
+                    "Engine: $engine${if (isInno) " (Inno Setup)" else ""}, exit code ${result.exitCode}, files extracted $files, " +
+                        "elapsed ${elapsed / 1000} s" + (if (terminal.batchFailed > 0) ", ${terminal.batchFailed} DLC failed" else ""),
+                    layerSummary?.let { "Layers: $it" },
+                    chains?.let { "Block chains: $it" },
+                    keptLog?.let { "Full unpack log: Download/BFE/${it.name}" },
+                ),
+            )
+        }
+        // A file another app streamed in (no real path to it) was copied to app storage just for this
+        // job; once it's extracted the copy is dead weight. Kept after an error/cancel so a retry works.
+        if (terminal.phase == UnpackPhase.DONE &&
+            archive.absolutePath.startsWith(IncomingFile.incomingDir(this).absolutePath + "/")
+        ) archive.delete()
+    }
+
+    /** Remembers an engine process of [job]; one that starts just after Cancel or Pause gets the same treatment. */
+    private fun started(job: Job, p: Process) {
+        job.procs += p
+        if (job.cancelled) {
+            signalEngines(job, SIGKILL)
+            runCatching { p.destroy() }
+        } else if (job.paused) signalEngines(job, SIGSTOP)
     }
 
     /**
-     * Turns a queued request into a job: find the real file (or copy a streamed one into app storage,
-     * extracting to Download/), plan it like the Unpack screen would, then run it. A request that can't
-     * run leaves a notification saying why (tap opens the full Unpack screen for it).
+     * Turns a handed-over file into a job: find the real file (or copy a streamed one into app storage,
+     * extracting to Download/), plan it like the Unpack screen would. A request that can't run leaves a
+     * notification saying why (tap opens the full Unpack screen for it). True when [Job.spec] is set.
      */
-    private fun prepareAndRun(item: Queued) {
-        cancelled = false
-        paused = false
-        acquireWakeLock()
-        UnpackManager.set(UnpackState(phase = UnpackPhase.LISTING, archivePath = item.path ?: "", archiveName = item.name))
-        refresh()
-        var file: File? = item.path?.let { File(it) }?.takeIf { it.isFile }
+    private fun prepare(job: Job): Boolean {
+        UnpackManager.put(UnpackState(id = job.id, phase = UnpackPhase.LISTING, archivePath = job.path ?: "", archiveName = job.name, paused = job.paused))
+        refresh(job.id)
+        var file: File? = job.path?.let { File(it) }?.takeIf { it.isFile }
         val plan = try {
             var destBase: File? = null
-            if (file == null && item.uri != null) file = IncomingFile.resolvePath(this, item.uri)?.let { File(it) }
-            if (file == null && item.uri != null) {
-                val meta = IncomingFile.meta(this, item.uri)
-                IncomingFile.clean(this, null)
+            if (file == null && job.uri != null) file = IncomingFile.resolvePath(this, job.uri)?.let { File(it) }
+            if (file == null && job.uri != null) {
+                val meta = IncomingFile.meta(this, job.uri)
+                IncomingFile.clean(this, archivesInUse())
                 val free = IncomingFile.freeBytes(IncomingFile.incomingDir(this))
                 if (meta.size > 0 && meta.size > free) {
                     throw IllegalStateException(
                         "${meta.name} is ${StringUtils.formatBytes(meta.size)} but only ${StringUtils.formatBytes(free)} is free.",
                     )
                 }
-                file = IncomingFile.copyInBlocking(this, item.uri, meta, isCancelled = {
-                    while (paused && !cancelled) Thread.sleep(200)
-                    cancelled
+                file = IncomingFile.copyInBlocking(this, job.uri, meta, isCancelled = {
+                    while (job.paused && !job.cancelled) Thread.sleep(200)
+                    job.cancelled
                 }) { copied ->
                     val pct = if (meta.size > 0) (copied * 100 / meta.size).toInt() else 0
-                    UnpackManager.update { it.copy(percent = pct, bytesProcessed = copied, currentFile = COPYING) }
-                    refresh()
+                    UnpackManager.update(job.id) { it.copy(percent = pct, bytesProcessed = copied, currentFile = COPYING) }
+                    refresh(job.id)
                 }
                 destBase = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
             }
-            val f = file ?: throw IllegalStateException("${item.name} couldn't be read.")
+            val f = file ?: throw IllegalStateException("${job.name} couldn't be read.")
             QuickExtract.plan(this, f, destBase)
         } catch (c: java.util.concurrent.CancellationException) {
             null
         } catch (t: Throwable) {
             QuickExtract.Plan.Refuse(t.message ?: t.javaClass.simpleName)
         }
-        // Cancel pressed while it was still being planned (listing/classifying runs no `proc` to kill).
-        when (val decided = if (cancelled) null else plan) {
+        // Cancel pressed while it was still being planned (listing/classifying runs no process to kill).
+        when (val decided = if (job.cancelled) null else plan) {
             is QuickExtract.Plan.Run -> {
-                val job = decided.job
-                runExtraction(job.archives.map { File(it) }, File(job.dest), job.mmt, job.bufferBytes, job.isInno, job.totalSize, job.engine)
-                return   // the extraction's own finally calls onJobFinished
+                synchronized(lock) { job.spec = decided.job }
+                UnpackManager.update(job.id) {
+                    it.copy(archivePath = decided.job.archives.first(), destPath = decided.job.dest, percent = 0, currentFile = null)
+                }
+                return true
             }
             is QuickExtract.Plan.Refuse -> {
                 ErrorLog.record(this, "Extraction (couldn't start)", decided.reason,
-                    details = listOf(ErrorLog.archiveFacts(item.name, file?.length() ?: -1L) + if (item.path == null) " (shared from another app)" else ""))
-                postNotice("Can't extract ${item.name}", decided.reason, file?.absolutePath)
+                    details = listOf(ErrorLog.archiveFacts(job.name, file?.length() ?: -1L) + if (job.path == null) " (shared from another app)" else ""))
+                UnpackManager.update(job.id) { it.copy(phase = UnpackPhase.ERROR, errorTail = decided.reason) }
+                postNotice("Can't extract ${job.name}", decided.reason, file?.absolutePath)
             }
-            null -> postNotice("Extraction cancelled", item.name, null)
+            null -> {
+                UnpackManager.update(job.id) { it.copy(phase = UnpackPhase.CANCELLED) }
+                postNotice("Extraction cancelled", job.name, null)
+            }
         }
-        onJobFinished()
+        return false
     }
 
+    private fun archivesInUse(): Set<String> = UnpackManager.active.map { it.archivePath }.toSet()
+
+    private val pidInText = Regex("""pid=(\d+)""")
+
+    /** Android's Process prints its pid but has no getter for it before Java 9's. */
+    private fun pidOf(p: Process): Int? = pidInText.find(p.toString())?.groupValues?.get(1)?.toIntOrNull()
+        ?: runCatching { p.javaClass.getDeclaredField("pid").apply { isAccessible = true }.getInt(p) }.getOrNull()
+
     /**
-     * Running engine processes of this app: the extractors exec'd as our children, plus everything they
+     * Running engine processes of [job]: the extractors exec'd as our children, plus everything they
      * started in turn (unarc runs external layers through sh → libbfeext → precomp), so Pause / Cancel
      * reach the whole chain.
      */
-    private fun enginePids(): List<Int> {
+    private fun enginePids(job: Job): List<Int> {
         val me = android.os.Process.myPid()
         val parent = HashMap<Int, Int>()
         File("/proc").list()?.mapNotNull { it.toIntOrNull() }?.forEach { pid ->
@@ -734,11 +834,20 @@ class UnpackService : Service() {
                 parent[pid] = File("/proc/$pid/stat").readText().substringAfterLast(')').trim().split(' ')[1].toInt()
             }
         }
-        val engines = parent.filter { (pid, ppid) ->
+        val own = job.procs.map { pidOf(it) }
+        val children = parent.filter { (pid, ppid) ->
             ppid == me && runCatching {
                 File("/proc/$pid/cmdline").readText().let { cmd -> ENGINE_BINARIES.any { cmd.contains(it) } }
             }.getOrDefault(false)
         }.keys
+        val engines = if (null !in own) children.filter { it in own } else {
+            // No pid to be had: go by the file names on the command line.
+            val paths = job.spec?.let { it.archives + it.dest } ?: emptyList()
+            children.filter { pid ->
+                val cmd = runCatching { File("/proc/$pid/cmdline").readText() }.getOrDefault("")
+                running.size <= 1 || paths.any { cmd.contains(it) }
+            }
+        }
         fun underEngine(pid: Int): Boolean {
             var p = parent[pid] ?: return false
             repeat(16) {
@@ -751,7 +860,7 @@ class UnpackService : Service() {
         return engines.toList() + parent.keys.filter { it !in engines && underEngine(it) }
     }
 
-    private fun signalEngines(signal: Int) = enginePids().forEach { runCatching { android.os.Process.sendSignal(it, signal) } }
+    private fun signalEngines(job: Job, signal: Int) = enginePids(job).forEach { runCatching { android.os.Process.sendSignal(it, signal) } }
 
     override fun onDestroy() {
         releaseWakeLock()   // backstop — the worker's finally already releases on normal exits
@@ -771,22 +880,29 @@ class UnpackService : Service() {
         )
     }
 
-    private fun buildNotification(s: UnpackState): Notification {
+    /**
+     * The ongoing notification of one job. The first running job's is the service's own ([lead]) and
+     * also lists what waits; the others stand beside it.
+     */
+    private fun buildNotification(s: UnpackState, lead: Boolean): Notification {
+        val base = (s.id * 8).toInt()
         val tap = PendingIntent.getActivity(
-            this, 0,
+            this, base,
             UnpackArchiveActivity.intent(this, s.archivePath.ifEmpty { s.archiveName }),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        fun action(requestCode: Int, label: String, what: String) = Notification.Action.Builder(
+        fun action(n: Int, label: String, what: String, job: Long = s.id) = Notification.Action.Builder(
             null, label,
             PendingIntent.getService(
-                this, requestCode,
-                Intent(this, UnpackService::class.java).apply { action = what },
-                PendingIntent.FLAG_IMMUTABLE,
+                this, base + n,
+                Intent(this, UnpackService::class.java).apply { action = what; if (job != 0L) putExtra(EXTRA_JOB, job) },
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             ),
         ).build()
-        val waiting = synchronized(lock) { queue.map { it.name } }
+        val (others, next) = if (!lead) 0 to emptyList() else synchronized(lock) { (running.size - 1).coerceAtLeast(0) to waiting.map { it.name } }
+        val paused = s.paused
         val body = when {
+            s.phase == UnpackPhase.WAITING -> "Waiting for its turn"
             s.phase == UnpackPhase.LISTING && s.currentFile == COPYING -> "$COPYING ${s.percent}%"
             s.phase == UnpackPhase.LISTING -> "Reading ${s.archiveName}…"
             else -> buildString {
@@ -796,26 +912,46 @@ class UnpackService : Service() {
                 if (s.engine == SpaceSaver.ENGINE && s.freedBytes > 0) append("  •  ${StringUtils.formatBytes(s.freedBytes)} freed")
             }
         }
-        val big = if (waiting.isEmpty()) body else body + "\nNext: " + waiting.joinToString(", ")
+        val big = if (next.isEmpty()) body else body + "\nNext: " + next.joinToString(", ")
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(if (paused) android.R.drawable.ic_media_pause else android.R.drawable.stat_sys_download)
             .setContentTitle(if (paused) "Paused · ${s.archiveName}" else "Extracting ${s.archiveName}")
             .setContentText(body)
             .setStyle(Notification.BigTextStyle().bigText(big))
-            .apply { if (waiting.isNotEmpty()) setSubText("${waiting.size} queued") }
+            .apply { if (next.isNotEmpty()) setSubText("${next.size} queued") }
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setProgress(100, s.percent, s.phase == UnpackPhase.LISTING && s.currentFile != COPYING)
+            .setProgress(100, s.percent, s.phase != UnpackPhase.EXTRACTING && s.currentFile != COPYING)
             .setContentIntent(tap)
-            .addAction(if (paused) action(2, "Resume", ACTION_RESUME) else action(2, "Pause", ACTION_PAUSE))
+            .apply { if (s.phase != UnpackPhase.WAITING) addAction(if (paused) action(2, "Resume", ACTION_RESUME) else action(2, "Pause", ACTION_PAUSE)) }
             .addAction(action(1, "Cancel", ACTION_CANCEL))
-            .apply { if (waiting.isNotEmpty()) addAction(action(3, "Cancel all", ACTION_CANCEL_ALL)) }
+            .apply { if (next.isNotEmpty() || others > 0) addAction(action(3, "Cancel all", ACTION_CANCEL_ALL, job = 0L)) }
             .build()
     }
 
-    private fun refresh() {
+    /** Notification id of a job that isn't the lead. */
+    private fun jobNotificationId(id: Long) = 200_000 + (id % 100_000).toInt()
+
+    private fun cancelJobNotification(id: Long) =
+        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(jobNotificationId(id))
+
+    /** The service's own notification: the first running job, else the first waiting one. Caller holds [lock]. */
+    private fun showForeground() {
+        val id = running.keys.firstOrNull() ?: waiting.firstOrNull()?.id
+        val s = id?.let { UnpackManager.get(it) } ?: UnpackState(phase = UnpackPhase.LISTING)
+        if (id != null) cancelJobNotification(id)
+        startForegroundCompat(buildNotification(s, lead = true))
+    }
+
+    /** Repaints job [id]'s notification. */
+    private fun refresh(id: Long) {
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-        nm.notify(NOTIFICATION_ID, buildNotification(UnpackManager.current))
+        synchronized(lock) {
+            if (id !in running) return
+            val s = UnpackManager.get(id) ?: return
+            val lead = running.keys.first() == id
+            nm.notify(if (lead) NOTIFICATION_ID else jobNotificationId(id), buildNotification(s, lead))
+        }
     }
 
     /** Replace the ongoing notification with a dismissible terminal one (done / error / cancelled). */
@@ -890,11 +1026,6 @@ class UnpackService : Service() {
         } else {
             startForeground(NOTIFICATION_ID, n)
         }
-    }
-
-    private fun stopNow() {
-        stopForeground(Service.STOP_FOREGROUND_REMOVE)
-        stopSelf()
     }
 
     private fun formatDuration(ms: Long): String {

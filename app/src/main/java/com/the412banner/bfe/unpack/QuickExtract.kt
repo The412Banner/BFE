@@ -15,6 +15,10 @@ data class UnpackJob(
     val isInno: Boolean,
     val totalSize: Long,
     val engine: String,
+    /** OTA payload.bin: the partitions to write out; null = every extractable one. */
+    val parts: List<String>? = null,
+    /** Space-saving unpack: delete as it goes even while there is room. */
+    val spaceEager: Boolean = false,
 )
 
 /**

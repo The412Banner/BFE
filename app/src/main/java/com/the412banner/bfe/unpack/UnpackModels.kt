@@ -1,11 +1,14 @@
 package com.the412banner.bfe.unpack
 
+import android.content.Context
+import androidx.preference.PreferenceManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 /** Where the extraction is in its lifecycle. */
-enum class UnpackPhase { IDLE, LISTING, EXTRACTING, DONE, ERROR, CANCELLED }
+enum class UnpackPhase { IDLE, WAITING, LISTING, EXTRACTING, DONE, ERROR, CANCELLED }
 
 /**
  * How many CPU threads to hand 7-Zip (`-mmt=`).
@@ -24,11 +27,12 @@ enum class ReadBuffer(val bytes: Int, val label: String) {
 }
 
 /**
- * The single, process-wide snapshot of the running (or last) extraction. The foreground service
- * writes it; the Compose screen and the notification read it. One job at a time, matching the app's
- * 1-at-a-time DownloadCoordinator.
+ * One unpack, waiting, running or ended. The foreground service writes it; the Unpack screen, the
+ * progress pills and the notifications read it.
  */
 data class UnpackState(
+    /** The service's number for this job; 0 = no job. */
+    val id: Long = 0L,
     val phase: UnpackPhase = UnpackPhase.IDLE,
     val archivePath: String = "",
     val archiveName: String = "",
@@ -58,27 +62,52 @@ data class UnpackState(
     val batchFailed: Int = 0,
     /** Space-saving unpack ([SpaceSaver]): bytes of the download already freed. */
     val freedBytes: Long = 0L,
+    val paused: Boolean = false,
 ) {
+    /** Waiting for its turn or running. */
+    val isActive: Boolean get() = isRunning || phase == UnpackPhase.WAITING
     val isRunning: Boolean get() = phase == UnpackPhase.LISTING || phase == UnpackPhase.EXTRACTING
 }
 
-/** Process-static holder so the service and Compose share one live [UnpackState] without binding. */
+/** Process-static holder so the service and Compose share the live jobs without binding. */
 object UnpackManager {
-    private val _state = MutableStateFlow(UnpackState())
-    val state: StateFlow<UnpackState> = _state.asStateFlow()
+    /** Ended jobs kept so an open screen can show how they went. */
+    private const val KEEP_ENDED = 12
 
-    val current: UnpackState get() = _state.value
+    private val _jobs = MutableStateFlow<List<UnpackState>>(emptyList())
+    /** Every job in the order it was asked for; ended ones stay until cleared. */
+    val jobs: StateFlow<List<UnpackState>> = _jobs.asStateFlow()
 
-    fun set(next: UnpackState) { _state.value = next }
-    fun update(block: (UnpackState) -> UnpackState) { _state.value = block(_state.value) }
+    val active: List<UnpackState> get() = _jobs.value.filter { it.isActive }
 
-    /** Clear a terminal result back to idle (so re-opening the screen doesn't show a stale banner). */
-    fun clearIfTerminal() {
-        val p = _state.value.phase
-        if (p == UnpackPhase.DONE || p == UnpackPhase.ERROR || p == UnpackPhase.CANCELLED) {
-            _state.value = UnpackState()
-        }
+    fun get(id: Long): UnpackState? = _jobs.value.firstOrNull { it.id == id }
+
+    /** The latest job for [archivePath] in [list], or an idle state. */
+    fun forArchive(list: List<UnpackState>, archivePath: String): UnpackState =
+        list.lastOrNull { it.archivePath == archivePath } ?: UnpackState()
+
+    /** Adds the job or replaces its state. */
+    fun put(next: UnpackState) = _jobs.update { list ->
+        val merged = if (list.any { it.id == next.id }) list.map { if (it.id == next.id) next else it } else list + next
+        val drop = merged.filter { !it.isActive }.dropLast(KEEP_ENDED).map { it.id }.toSet()
+        if (drop.isEmpty()) merged else merged.filter { it.id !in drop }
     }
+
+    fun update(id: Long, block: (UnpackState) -> UnpackState) =
+        _jobs.update { list -> list.map { if (it.id == id) block(it) else it } }
+
+    /** Forgets ended jobs for [archivePath] (so starting again doesn't show the old result). */
+    fun clearEnded(archivePath: String) =
+        _jobs.update { list -> list.filter { it.isActive || it.archivePath != archivePath } }
+
+    /** How many unpacks may run side by side (Settings). */
+    fun limit(ctx: Context): Int = PreferenceManager.getDefaultSharedPreferences(ctx)
+        .getInt(PREF_LIMIT, UnpackSchedule.DEFAULT_LIMIT).coerceIn(1, UnpackSchedule.MAX_LIMIT)
+
+    fun setLimit(ctx: Context, n: Int) =
+        PreferenceManager.getDefaultSharedPreferences(ctx).edit().putInt(PREF_LIMIT, n).apply()
+
+    private const val PREF_LIMIT = "unpack_parallel"
 
     /** Thread count for a chosen [mode]; [manual] is used only in MANUAL. */
     fun mmtFor(mode: PowerMode, manual: Int): Int {

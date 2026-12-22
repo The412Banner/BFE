@@ -53,10 +53,15 @@ class PackService : Service() {
         @Volatile private var javaJob: TarZstPack.Job? = null
         @Volatile private var cancelled = false
 
-        /** Why a start was refused, or null when the job was handed to the service. */
-        fun busyReason(): String? = when {
+        /**
+         * Why compressing [inputs] can't start now, or null when it can. Unpacks may run beside it,
+         * unless one is still writing into what would be compressed.
+         */
+        fun busyReason(inputs: List<File>): String? = when {
             PackManager.current.isRunning -> "Another archive is already being created"
-            UnpackManager.current.isRunning -> "Wait for the running unpack to finish first"
+            UnpackManager.active.any { u ->
+                u.destPath.isNotEmpty() && inputs.any { File(u.destPath).startsWith(it) || it.startsWith(File(u.destPath)) }
+            } -> "Wait for the running unpack to finish first"
             else -> null
         }
 

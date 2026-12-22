@@ -8,8 +8,8 @@ import java.io.File
 /**
  * "Unpack and delete the download as it goes": runs BFE's own engine `libbfecut.so`
  * (native/bfecut). It unpacks an archive from its end and shrinks the archive as files land
- * (ZIP, tar, 7z, RAR, FreeArc, split sets), or reads a .gz/.xz stream from the front and frees
- * what it has read. A journal in `<dest>/.bfe-inplace/` makes every step resumable; giving up
+ * (ZIP, tar, 7z, RAR, FreeArc, disc images, split sets), or reads a compressed stream (.gz, .xz, .bz2,
+ * .zst, .lz4) from the front and frees what it has read. A journal in `<dest>/.bfe-inplace/` makes every step resumable; giving up
  * leaves a normal archive with what is left (except streams, which can only be continued).
  * The engine prints one JSON object per line; this wrapper turns them into a plan and progress.
  */
@@ -46,7 +46,7 @@ object SpaceSaver {
         /** More than one piece: the download really shrinks along the way. */
         val shrinks: Boolean get() = stream || pieces > 1
         /** ZIP/tar/RAR wait for low space before freeing anything; "delete as it goes" changes that. */
-        val eagerMatters: Boolean get() = !stream && pieces > 1 && format in setOf("zip", "tar", "rar")
+        val eagerMatters: Boolean get() = !stream && pieces > 1 && format in setOf("zip", "tar", "rar", "iso")
     }
 
     private fun base(context: Context, vararg args: String): ProcessBuilder {

@@ -119,7 +119,7 @@ fun UnpackArchiveScreen(
     val selected = remember(archivePath) { File(archivePath) }
     val cores = remember { Runtime.getRuntime().availableProcessors().coerceAtLeast(1) }
 
-    val state by UnpackManager.state.collectAsState()
+    val jobs by UnpackManager.jobs.collectAsState()
 
     // InnoSetup repack? Then 7-Zip must be pointed at the installer .exe (never a lone Setup-*.bin),
     // and the whole flow is "unpack game payload" rather than "extract archive".
@@ -228,7 +228,9 @@ fun UnpackArchiveScreen(
     // volume; everything else on `archive` (the resolved Setup.exe or the plain file).
     val jobArchive = if (innoFreeArc) (innoClass?.freeArcArchive ?: archive) else archive
 
-    val running = state.isRunning && state.archivePath == jobArchive.absolutePath
+    // This archive's own job; others may run beside it.
+    val state = UnpackManager.forArchive(jobs, jobArchive.absolutePath)
+    val running = state.isActive
     val engineMissing = !SevenZip.isAvailable(context)
 
     // For display + honest speed/ETA: the payload data. For InnoSetup that's the Setup-*.bin total,
@@ -243,9 +245,6 @@ fun UnpackArchiveScreen(
                 ?.sumOf { it.length() } ?: archive.length()
         } else selected.length()
     }
-
-    // Only one extraction at a time (matches the service's own guard).
-    val otherJobRunning = state.isRunning && state.archivePath != jobArchive.absolutePath
 
     // Content pre-flight (not extension): a plain file is judged by whether `7zz l` could open it as
     // an archive / disc image. No recognisable container (e.g. raw .bin data) → nothing to unpack.
@@ -264,15 +263,15 @@ fun UnpackArchiveScreen(
     val engineMissingInno = innoExtract && !Innoextract.isAvailable(context)
 
     // The primary action per route — shared by the buttons below and by [autoStart].
-    val canUnarc = innoFreeArc && !gatedByPermission && jobArchive.isFile && !otherJobRunning
+    val canUnarc = innoFreeArc && !gatedByPermission && jobArchive.isFile
     val startUnarc = {
-        UnpackManager.clearIfTerminal()
+        UnpackManager.clearEnded(jobArchive.absolutePath)
         UnpackService.start(context, jobArchive.absolutePath, destPath, 1, buffer.bytes, true, sourceSize,
             if (innoLayers) Unarc.ENGINE_LAYERS else Unarc.ENGINE)
     }
-    val canInno = innoExtract && !engineMissingInno && !gatedByPermission && archive.isFile && !otherJobRunning
+    val canInno = innoExtract && !engineMissingInno && !gatedByPermission && archive.isFile
     val startInno = {
-        UnpackManager.clearIfTerminal()
+        UnpackManager.clearEnded(jobArchive.absolutePath)
         // isInno=true selects the innoextract engine in the service.
         if (alsoExtractDlc && dlcInstallers.size > 1) {
             UnpackService.startBatch(context, dlcInstallers.map { it.absolutePath }, destPath, sourceSize)
@@ -280,16 +279,16 @@ fun UnpackArchiveScreen(
             UnpackService.start(context, archive.absolutePath, destPath, 1, buffer.bytes, true, sourceSize)
         }
     }
-    val canSevenZip = sevenZipAllowed && !gatedByPermission && !engineMissing && archive.isFile && !otherJobRunning
+    val canSevenZip = sevenZipAllowed && !gatedByPermission && !engineMissing && archive.isFile
     val startSevenZip = {
-        UnpackManager.clearIfTerminal()
+        UnpackManager.clearEnded(jobArchive.absolutePath)
         val mmt = UnpackManager.mmtFor(powerMode, manualCores)
         UnpackService.start(context, archive.absolutePath, destPath, mmt, buffer.bytes, false, sourceSize)
     }
-    val canExtra = extraAllowed && !gatedByPermission && archive.isFile && !otherJobRunning &&
+    val canExtra = extraAllowed && !gatedByPermission && archive.isFile &&
         (!isPayload || chosenParts.isNotEmpty())
     val startExtra = {
-        UnpackManager.clearIfTerminal()
+        UnpackManager.clearEnded(jobArchive.absolutePath)
         val parts = if (isPayload) extraProbe?.partitions?.map { it.name }?.filter { it in chosenParts } else null
         UnpackService.start(context, archive.absolutePath, destPath, 1, buffer.bytes, false, sourceSize, ExtraFormats.ENGINE, parts)
     }
@@ -299,7 +298,10 @@ fun UnpackArchiveScreen(
     // (BFE's own copy), not where All Files access is missing. The engine's plan decides the rest.
     val spaceTarget = if (innoFreeArcBuiltin) jobArchive else archive
     val spaceEngine = remember { SpaceSaver.isAvailable(context) }
-    val spaceEligible = spaceEngine && (sevenZipAllowed || innoFreeArcBuiltin) && !gatedByPermission &&
+    val lz4 = extraAllowed && extraProbe?.format == ExtraFormats.Format.LZ4
+    // A stream whose start is already freed no longer looks like an archive: its journal says what it is.
+    val spaceJournal = remember(destPath, state.phase, planTick) { !isInno && File(destPath, ".bfe-inplace").isDirectory }
+    val spaceEligible = spaceEngine && (sevenZipAllowed || innoFreeArcBuiltin || lz4 || (spaceJournal && !typeLoading)) && !gatedByPermission &&
         !spaceTarget.absolutePath.startsWith(com.the412banner.bfe.util.IncomingFile.incomingDir(context).absolutePath + "/")
     var spacePlan by remember(archivePath) { mutableStateOf<SpaceSaver.Plan?>(null) }
     var spaceMode by remember(archivePath) { mutableStateOf(false) }
@@ -309,16 +311,16 @@ fun UnpackArchiveScreen(
     var abandoning by remember { mutableStateOf(false) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     LaunchedEffect(spaceEligible, destPath, state.phase, planTick) {
-        if (!spaceEligible || state.isRunning) return@LaunchedEffect
+        if (!spaceEligible || state.isActive) return@LaunchedEffect
         spacePlan = withContext(Dispatchers.IO) {
             if (spaceTarget.isFile) SpaceSaver.plan(context, spaceTarget, File(destPath)) else null
         }
         if (spacePlan?.let { it.usable && !it.resume } != true) spaceMode = false
     }
     val spaceResume = spacePlan?.let { it.supported && it.resume } == true
-    val canSpace = spacePlan?.usable == true && spaceTarget.isFile && !otherJobRunning && !gatedByPermission
+    val canSpace = spacePlan?.usable == true && spaceTarget.isFile && !gatedByPermission
     val startSpace = {
-        UnpackManager.clearIfTerminal()
+        UnpackManager.clearEnded(jobArchive.absolutePath)
         UnpackService.start(context, spaceTarget.absolutePath, destPath, 1, buffer.bytes, false, spaceTarget.length(), SpaceSaver.ENGINE,
             spaceEager = spaceEager && spacePlan?.eagerMatters == true)
     }
@@ -614,18 +616,6 @@ fun UnpackArchiveScreen(
                 Spacer(Modifier.height(12.dp))
             }
 
-            // ── One extraction at a time ──
-            if (!running && otherJobRunning) {
-                WarnCard {
-                    Text(
-                        "Another unpack is already in progress. Only one runs at a time — wait for it to " +
-                            "finish (tap its progress pill to watch), then start this one.",
-                        color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp,
-                    )
-                }
-                Spacer(Modifier.height(12.dp))
-            }
-
             // ── Still deciding what this file is (InnoSetup pre-flight, or plain content-sniff) ──
             if (!running && checking) {
                 SectionCard {
@@ -650,7 +640,7 @@ fun UnpackArchiveScreen(
             }
 
             // ── Not a recognized archive (judged by content, not extension) ──
-            if (!running && notAnArchive) {
+            if (!running && notAnArchive && !spaceResume) {
                 WarnCard {
                     Text("Nothing to unpack", color = MaterialTheme.colorScheme.error, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(6.dp))
@@ -797,7 +787,7 @@ fun UnpackArchiveScreen(
             }
 
             // ── ExtraFormats (lzip/lzop/LZ4/ECM/ALZ/EGG/ACE/LZX/OTA payload) ──
-            if (!running && extraAllowed) {
+            if (!running && extraAllowed && !lz4 && !(spaceJournal && spaceResume)) {
                 val probe = extraProbe
                 if (isPayload && probe != null) {
                     SectionCard {
@@ -848,7 +838,7 @@ fun UnpackArchiveScreen(
             }
 
             // ── Extract button (plain, non-Inno archives) ──
-            if (!running && sevenZipAllowed) {
+            if (!running && (sevenZipAllowed || lz4 || (spaceJournal && spaceResume))) {
                 SpaceSaverCard(spacePlan, spaceMode, { spaceMode = it }, spaceEager, { spaceEager = it }, abandoning,
                     onContinue = startSpace, canContinue = canSpace,
                     onPutBack = {
@@ -861,8 +851,8 @@ fun UnpackArchiveScreen(
                         }
                     })
                 if (!spaceResume) Button(
-                    onClick = if (spaceMode) ({ confirmSpace = true }) else startSevenZip,
-                    enabled = if (spaceMode) canSpace else canSevenZip,
+                    onClick = if (spaceMode) ({ confirmSpace = true }) else if (lz4) startExtra else startSevenZip,
+                    enabled = if (spaceMode) canSpace else if (lz4) canExtra else canSevenZip,
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                 ) {
                     Icon(Icons.Filled.Unarchive, null, modifier = Modifier.size(20.dp))
@@ -890,9 +880,14 @@ fun UnpackArchiveScreen(
             if (running) {
                 Spacer(Modifier.height(4.dp))
                 SectionCard {
-                    val listing = state.phase == UnpackPhase.LISTING
+                    val listing = state.phase != UnpackPhase.EXTRACTING
                     Text(
-                        if (listing) "Reading archive…" else "Extracting — ${state.percent}%",
+                        when {
+                            state.phase == UnpackPhase.WAITING -> "Waiting for its turn"
+                            listing -> "Reading archive…"
+                            state.paused -> "Paused — ${state.percent}%"
+                            else -> "Extracting — ${state.percent}%"
+                        },
                         color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp, fontWeight = FontWeight.Medium,
                     )
                     Spacer(Modifier.height(8.dp))
@@ -932,7 +927,7 @@ fun UnpackArchiveScreen(
                     Spacer(Modifier.height(10.dp))
                     Row {
                         OutlinedButton(
-                            onClick = { UnpackService.cancel(context) },
+                            onClick = { UnpackService.cancel(context, state.id) },
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
                         ) { Text("Cancel", color = MaterialTheme.colorScheme.error) }
                         Spacer(Modifier.width(8.dp))
