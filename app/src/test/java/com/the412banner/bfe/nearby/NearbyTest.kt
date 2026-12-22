@@ -82,7 +82,6 @@ class NearbyTest {
     @Test fun viewAndCopyOnlyUntilFullAccess() {
         pair()
         val delete = "DELETE /Internal/a%20b.txt HTTP/1.1\r\n${auth()}\r\n"
-        server.stop(); server.start(InetSocketAddress("127.0.0.1", 0))
         assertTrue(readFirst(delete).startsWith("HTTP/1.1 403"))
         assertTrue(File(root, "a b.txt").exists())
         full = true

@@ -34,7 +34,7 @@ class NearbyDiscovery(
     @Throws(IOException::class)
     fun start() {
         if (socket != null) return
-        val s = DatagramSocket(null).apply { reuseAddress = true; broadcast = true; bind(InetSocketAddress(port)) }
+        val s = DatagramSocket(null).apply { reuseAddress = true; broadcast = true; bind(InetSocketAddress(this@NearbyDiscovery.port)) }
         socket = s
         thread("bfe-nearby-listen") { listen(s) }
         thread("bfe-nearby-hello") {

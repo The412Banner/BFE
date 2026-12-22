@@ -140,7 +140,7 @@ class NearbyServer(private val identity: NearbyIdentity, private val host: Host)
             val req = readRequest(input, out) ?: return
             val keep = handle(id, req, out)
             out.flush()
-            if (!keep || !drain(req.body)) return
+            if (!keep || req.header("connection").equals("close", true) || !drain(req.body)) return
         }
     }
 
