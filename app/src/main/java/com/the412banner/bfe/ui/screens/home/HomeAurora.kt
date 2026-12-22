@@ -135,7 +135,7 @@ internal fun AuroraHome(
 
     // Same tiles, same order, grouped.
     val storageKeys = setOf("main", "system", "downloads")
-    val connectKeys = setOf("cloud", "remote", "network")
+    val connectKeys = setOf("cloud", "remote", "nearby", "network")
     val storage = tiles.filter { it.key in storageKeys || it.key.startsWith("vol:") }
     val connect = tiles.filter { it.key in connectKeys }
     val library = tiles.filter { it !in storage && it !in connect }

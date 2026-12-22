@@ -6,6 +6,7 @@ import coil.ImageLoaderFactory
 import coil.decode.VideoFrameDecoder
 import com.the412banner.bfe.appicon.AppIcons
 import com.the412banner.bfe.cloud.RemoteThumbs
+import com.the412banner.bfe.nearby.NearbyManager
 import com.the412banner.bfe.security.CredentialMigration
 import com.the412banner.bfe.util.ScreenRotation
 
@@ -23,6 +24,7 @@ class BfeApp : Application(), ImageLoaderFactory {
         CredentialMigration.start(this)
         ScreenRotation.install(this)
         RemoteThumbs.install(this)
+        NearbyManager.install(this)
     }
 
     override fun newImageLoader(): ImageLoader =

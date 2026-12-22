@@ -63,6 +63,8 @@ import com.the412banner.bfe.ui.screens.home.BackScope
 import com.the412banner.bfe.ui.screens.home.FmLocationRequest
 import com.the412banner.bfe.ui.screens.home.HomePrefs
 import com.the412banner.bfe.ui.screens.home.HomeScreen
+import com.the412banner.bfe.ui.screens.nearby.NearbyPairHost
+import com.the412banner.bfe.ui.screens.nearby.NearbyScreen
 import com.the412banner.bfe.ui.screens.server.ServerScreen
 import com.the412banner.bfe.ui.update.UpdateHost
 import com.the412banner.bfe.ui.SecurityNoticeHost
@@ -186,6 +188,7 @@ private fun AppRoot(externalRequest: FmLocationRequest?) {
                 onOpenCloud = { route = AppRoute.CLOUD },
                 onOpenRemote = { route = AppRoute.REMOTE },
                 onOpenServer = { serverBack = AppRoute.HOME; route = AppRoute.SERVER },
+                onOpenNearby = { route = AppRoute.NEARBY },
                 onOpenSettings = { showSettings = true },
             )
             AppRoute.CATEGORY -> CategoryScreen(
@@ -197,6 +200,7 @@ private fun AppRoot(externalRequest: FmLocationRequest?) {
             AppRoute.CLOUD -> CloudScreen(onBack = goHome, onOpenInFiles = { openFiles(it) })
             AppRoute.REMOTE -> RemoteScreen(onBack = goHome, onOpenInFiles = { openFiles(it) })
             AppRoute.SERVER -> ServerScreen(onBack = { route = serverBack })
+            AppRoute.NEARBY -> NearbyScreen(onBack = goHome, onOpenInFiles = { openFiles(it) })
             AppRoute.FILES -> Unit
         }
     }
@@ -263,6 +267,7 @@ private fun AppRoot(externalRequest: FmLocationRequest?) {
     }
     UpdateHost()
     SecurityNoticeHost()
+    NearbyPairHost()
 }
 
 /**

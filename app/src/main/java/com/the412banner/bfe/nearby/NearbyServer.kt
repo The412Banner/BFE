@@ -9,6 +9,7 @@ import java.io.FileInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -34,6 +35,8 @@ class NearbyServer(private val identity: NearbyIdentity, private val host: Host)
     class Access(val token: String, val fs: VirtualFs)
 
     interface Host {
+        /** False for a connection that arrived on an address that isn't a local network (mobile data). */
+        fun allowed(local: InetAddress): Boolean = true
         /** Null when [id] isn't paired. */
         fun access(id: String): Access?
         fun deviceName(): String
@@ -65,7 +68,7 @@ class NearbyServer(private val identity: NearbyIdentity, private val host: Host)
         thread("bfe-nearby-accept") {
             while (!ls.isClosed) {
                 val s = try { ls.accept() } catch (e: IOException) { if (ls.isClosed) break else continue }
-                if (open.size >= MAX_CONNECTIONS) { runCatching { s.close() }; continue }
+                if (open.size >= MAX_CONNECTIONS || !host.allowed(s.localAddress)) { runCatching { s.close() }; continue }
                 open += s
                 thread("bfe-nearby-conn") { try { connection(s) } catch (_: Exception) {} finally { open -= s; runCatching { s.close() } } }
             }

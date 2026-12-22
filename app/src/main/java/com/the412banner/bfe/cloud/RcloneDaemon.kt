@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.util.Log
+import com.the412banner.bfe.nearby.NearbyRemotes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -79,7 +80,7 @@ object RcloneDaemon {
             )
         }
         RemoteHosts.configChanged()
-        started.client.router = RemoteHosts.routerFor(started.client)
+        started.client.router = NearbyRemotes.routerFor(RemoteHosts.routerFor(started.client))
         watchNetwork(app)
         rcd = started
         Log.i(TAG, "rcd running on ${started.client.baseUrl}")

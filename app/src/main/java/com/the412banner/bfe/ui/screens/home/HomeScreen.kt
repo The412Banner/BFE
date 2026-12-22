@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FiberNew
@@ -99,6 +100,7 @@ import com.the412banner.bfe.ui.components.BfeDropdownMenu
 import com.the412banner.bfe.ui.icons.FileTypeIcon
 import com.the412banner.bfe.BuildConfig
 import com.the412banner.bfe.core.StringUtils
+import com.the412banner.bfe.nearby.NearbyManager
 import com.the412banner.bfe.storage.RootAccess
 import com.the412banner.bfe.storage.RootBackend
 import com.the412banner.bfe.ui.components.BRAND_NAME
@@ -135,6 +137,7 @@ internal object HomeTileStyles {
     val Recent = TileStyle(Icons.Filled.FiberNew, Color(0xFFDB2777))
     val Cloud = TileStyle(Icons.Filled.Cloud, Color(0xFF0284C7))
     val Remote = TileStyle(Icons.Filled.Dns, Color(0xFF0E7490))
+    val Nearby = TileStyle(Icons.Filled.Devices, Color(0xFF7C3AED))
     val Network = TileStyle(Icons.Filled.Wifi, Color(0xFFEA580C))
 
     fun of(cat: MediaCategory): TileStyle = when (cat) {
@@ -174,8 +177,10 @@ fun HomeScreen(
     onOpenCloud: () -> Unit,
     onOpenRemote: () -> Unit,
     onOpenServer: () -> Unit,
+    onOpenNearby: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
+    val nearby by NearbyManager.state.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val stats by HomeStatsStore.stats.collectAsState()
@@ -246,6 +251,8 @@ fun HomeScreen(
             mediaStats(stats, MediaCategory.RECENT) { sizeAndCount(it, "file") }) { onOpenCategory(MediaCategory.RECENT) })
         add(HomeTile("cloud", "Cloud", HomeTileStyles.Cloud, "Cloud storage") { onOpenCloud() })
         add(HomeTile("remote", "Remote", HomeTileStyles.Remote, "SFTP · SMB · WebDAV") { onOpenRemote() })
+        val around = nearby.devices.count { it.online }
+        add(HomeTile("nearby", "Nearby devices", HomeTileStyles.Nearby, if (!nearby.enabled) "Off" else if (around == 0) "None found" else "$around found") { onOpenNearby() })
         add(HomeTile("network", "Access from network", HomeTileStyles.Network, "HTTP · FTP") { onOpenServer() })
     }
 

@@ -1,5 +1,6 @@
 package com.the412banner.bfe.cloud
 
+import com.the412banner.bfe.nearby.NearbyRemotes
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import org.json.JSONArray
@@ -236,7 +237,7 @@ class RcloneApi(val rc: RcClient) {
      * sleep are normal on a phone). Whole-job retries are done by [CloudTransferService].
      */
     private fun withTransferConfig(params: JSONObject): JSONObject =
-        params.put("_config", JSONObject().put("LowLevelRetries", 20))
+        params.put("_config", NearbyRemotes.tune(params, JSONObject().put("LowLevelRetries", 20)))
 
     // ── Config ───────────────────────────────────────────────────────────
 

@@ -242,7 +242,7 @@ private fun RcloneSection(section: CloudSection, onBack: () -> Unit, onOpenInFil
 // ── First use: the rclone download ───────────────────────────────────────
 
 @Composable
-private fun InstallGate(section: CloudSection, state: RcloneManager.State, onBack: () -> Unit) {
+internal fun InstallGate(section: CloudSection, state: RcloneManager.State, onBack: () -> Unit) {
     val context = LocalContext.current
     BackHandler { onBack() }
     val local = remember(state) { RcloneManager.localCopy() }

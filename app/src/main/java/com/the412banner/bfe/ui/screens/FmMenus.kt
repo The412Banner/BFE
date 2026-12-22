@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Check
@@ -31,7 +32,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.the412banner.bfe.cloud.CloudSection
 import com.the412banner.bfe.cloud.CloudSetup
+import com.the412banner.bfe.cloud.RcloneManager
 import com.the412banner.bfe.cloud.RemoteShortcuts
+import com.the412banner.bfe.nearby.NearbyManager
 import com.the412banner.bfe.core.StorageRoot
 import com.the412banner.bfe.storage.RemoteBackend
 import com.the412banner.bfe.storage.PinnedLocation
@@ -109,6 +112,20 @@ internal fun FmDriveMenuItems(
                 onDone()
                 active.showFavorites = false
                 active.openAltRoot(RemoteBackend.rootLoc(r.name, CloudSetup.startPath(context, r.name)), r.name)
+            },
+        )
+    }
+    // Paired nearby devices that are around right now.
+    val nearby = remember { if (RcloneManager.isInstalled(context)) NearbyManager.state.value.devices.filter { it.paired && it.online } else emptyList() }
+    nearby.forEach { d ->
+        MenuItemDivider()
+        DropdownMenuItem(
+            text = { Text(d.name) },
+            leadingIcon = { Icon(Icons.Filled.Devices, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp)) },
+            onClick = {
+                onDone()
+                active.showFavorites = false
+                active.openAltRoot(RemoteBackend.rootLoc(d.remote), d.name)
             },
         )
     }

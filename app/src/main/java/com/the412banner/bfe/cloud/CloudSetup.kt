@@ -1,5 +1,6 @@
 package com.the412banner.bfe.cloud
 
+import com.the412banner.bfe.nearby.NearbyProxy
 import android.content.Context
 import android.util.Log
 import androidx.preference.PreferenceManager
@@ -286,6 +287,9 @@ object CloudSetup {
         val m = raw.orEmpty().trim()
         return when {
             m.isEmpty() -> "Something went wrong."
+            m.contains(NearbyProxy.OFFLINE) -> "That device isn't answering. Open BFE on it with Nearby devices on, on the same Wi-Fi."
+            m.contains("nearby-readonly") -> "That device only lets you view and copy its files."
+            m.contains("nearby-unpaired") -> "That device doesn't know this one any more. Pair them again."
             m.contains("oauth authentication was cancelled") -> "Sign-in was cancelled."
             m.contains("No code returned by remote server") || m.contains("access_denied") -> "Sign-in was declined in the browser."
             m.contains("failed to start auth webserver") -> "Another sign-in is already waiting. Finish or cancel it, then try again."

@@ -34,6 +34,8 @@
          hold a Wi-Fi lock while files are being shared. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Nearby devices: hear the other devices' broadcasts on the Wi-Fi. -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 
     <!-- The Open with sheet lists every app that can VIEW a file. Not needed at targetSdk 28, but
          declared so the list keeps working if targetSdk is raised past 29 (package visibility). -->
@@ -802,6 +804,12 @@
         <!-- "Access from network": the local Wi-Fi HTTP / FTP file server, same lifecycle shape. -->
         <service
             android:name="com.the412banner.bfe.server.ServerService"
+            android:foregroundServiceType="dataSync"
+            android:exported="false" />
+
+        <!-- Nearby devices: runs only while a paired device is copying from or to this one. -->
+        <service
+            android:name="com.the412banner.bfe.nearby.NearbyService"
             android:foregroundServiceType="dataSync"
             android:exported="false" />
 

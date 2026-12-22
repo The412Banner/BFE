@@ -77,12 +77,27 @@ class NearbyDiscovery(
         }.getOrDefault(emptyList())
     }
 
+    /** True when [a] is on one of this device's own local networks. */
+    private fun isLocal(a: InetAddress): Boolean {
+        val from = a.address.takeIf { it.size == 4 } ?: return false
+        val mine = addresses().toSet()
+        return runCatching {
+            NetworkInterface.getNetworkInterfaces().toList().flatMap { it.interfaceAddresses }
+                .filter { it?.address is Inet4Address && it.address.hostAddress in mine }
+                .any { i ->
+                    val own = i.address.address
+                    (0 until i.networkPrefixLength.toInt().coerceIn(1, 32)).all { b -> ((own[b / 8].toInt() xor from[b / 8].toInt()) shr (7 - b % 8)) and 1 == 0 }
+                }
+        }.getOrDefault(false)
+    }
+
     private fun listen(s: DatagramSocket) {
         val buf = ByteArray(2048)
         while (!s.isClosed) {
             try {
                 val p = DatagramPacket(buf, buf.size)
                 s.receive(p)
+                if (!isLocal(p.address)) continue
                 val o = runCatching { JSONObject(String(p.data, 0, p.length, Charsets.UTF_8)) }.getOrNull() ?: continue
                 val id = o.optString("id")
                 if (o.optInt("bfe") != 1 || id == myId || !ID.matches(id)) continue

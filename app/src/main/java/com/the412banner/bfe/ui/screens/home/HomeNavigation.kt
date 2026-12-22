@@ -15,7 +15,7 @@ import com.the412banner.bfe.ui.screens.PaneState
 import java.io.File
 
 /** The app's top-level screens. The file manager is always composed underneath the others. */
-enum class AppRoute { HOME, FILES, CATEGORY, APPS, CLOUD, REMOTE, SERVER }
+enum class AppRoute { HOME, FILES, CATEGORY, APPS, CLOUD, REMOTE, SERVER, NEARBY }
 
 /**
  * Where the Home dashboard (or "Show in folder", or a start-up "Last folder") asks the file manager to
