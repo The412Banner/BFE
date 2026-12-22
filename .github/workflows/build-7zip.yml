@@ -55,7 +55,7 @@ jobs:
         set -euo pipefail
         "$TC/llvm-readelf" -hld lib7zz.so | grep -E "Type:|Machine|NEEDED|LOAD"
         ! "$TC/llvm-readelf" -d lib7zz.so | grep -q "libc++_shared"
-        "$TC/llvm-strings" lib7zz.so | grep -m2 "7-Zip"
+        "$TC/llvm-strings" lib7zz.so | grep "7-Zip (" 
         ls -l lib7zz.so; sha256sum lib7zz.so
     - uses: actions/upload-artifact@v4
       with: { name: lib7zz-arm64, path: lib7zz.so, if-no-files-found: error }
