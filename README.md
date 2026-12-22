@@ -185,11 +185,13 @@ starting.
 </details>
 
 <details>
-<summary><b>Background extraction</b> — notification progress with Pause, Cancel and a queue</summary>
+<summary><b>Background extraction</b> — several at once, each with Pause and Cancel, and a queue</summary>
 
-- Runs as a foreground service: progress, speed and time left in the notification with
-  **Pause / Resume / Cancel / Cancel all**, a **queue** of jobs, and an **Open folder** button when done.
-- An app-wide progress pill inside BFE; survives the app going to the background.
+- Runs as a foreground service: progress, speed and time left in a notification per unpack with
+  **Pause / Resume / Cancel**, and an **Open folder** button when done.
+- **Several at once:** two by default, one to four under *Settings → Unpacks at the same time*. The rest wait
+  in a queue, and so do unpacks that touch the same archive or folder. Compressing can run alongside.
+- A progress pill per unpack inside BFE; survives the app going to the background.
 
 </details>
 
@@ -203,11 +205,12 @@ starting.
   storage runs short, unless **Delete as it goes even while there's room** is ticked.
 - Works for ZIP (incl. ZIP64, self-extracting, `.001` splits), tar, 7z (several blocks or non-solid),
   RAR 4 / 5 incl. `.partN.rar` / `.r00` sets (not solid or encrypted ones), FreeArc archives, and
-  `.gz` / `.tgz` / multi-block `.xz` streams (read from the front; internal storage only, because SD cards
+  disc images (`.iso` with an ISO 9660 file list), and compressed streams, alone or around a tar: `.gz`, `.bz2`,
+  `.xz`, `.zst`, `.lz4` and Winlator `.wcp` (read from the front; internal storage only, because SD cards
   can't free part of a file).
 - Every step is saved. If it stops (Cancel, storage full, the phone restarts), open the archive again and
   tap **Continue**, or **Put back what's left** to get a normal, smaller archive with the rest (not for
-  `.gz` / `.xz` streams once they've started). It keeps 2 GB free and stops safely when space runs out.
+  compressed streams once they've started). It keeps 2 GB free and stops safely when space runs out.
 - Not offered for password-protected archives, files another app handed over, or when the destination
   is on other storage than the download. A one-block solid archive still needs the full space (the
   screen says so).

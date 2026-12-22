@@ -6,6 +6,25 @@ where it stands*.
 
 ---
 
+## 2026-12-22 — Languages, space-saving unpack for more types, several unpacks at once (`feat/languages-spacesaver-parallel`, IN PROGRESS, NOT merged, NOT device-tested)
+**Why:** the user compared BFE with Hatch (Xnick417x, in-place extractor on HatchZip) and picked three gaps to close on a new branch:
+more languages, space-saving unpack for more archive types, several jobs at once. (Trash bin was offered, not picked.)
+**Space-saving engine (2a7d466, d175c89, 85786f6; libbfecut.so sha256 886add7c… from CI run 51142181696):** own decoders for bzip2,
+Zstandard, LZ4 and one-block / multi-stream xz that can stop at any block and go on later without the bytes before it; ISO 9660 images
+(Rock Ridge, Joliet, UDF bridge) from the end. An image holding data its file list doesn't show is refused; pure UDF discs aren't
+supported. A stream still needs storage that can free part of a file (internal storage, not exFAT SD cards).
+**Tests:** `tests/streams.sh` = 28 archive variants, each straight, stopped at restart points and by SIGKILL and continued, and damaged
+(refused, archive untouched); `tests/iso.sh` = 5 image types incl. put back halfway read by 7-Zip. Both run in CI, green.
+**Old bugs found on the way, fixed:** "Put back what's left" lost links and second names of files already out (tar too); a stopped
+.gz / .xz space-saving unpack couldn't be continued because the screen no longer recognised the file.
+**Several unpacks (4dd3dc1):** 1 to 4 at once (Settings, default 2), one pill, notification, Pause and Cancel each. Same archive or
+overlapping folders wait; a space-saving unpack runs alone (`UnpackSchedule`, unit-tested). Compressing may run beside an unrelated unpack.
+**Languages (a27c5db):** Bannerlator's method: English stays in the code inside `L("…")`, `tools/i18n/strings.py` writes the resource
+files and CI checks them; picker in Settings › Appearance. First six: es, pt, fr, de, ru, zh-CN (machine-drafted, corrections welcome).
+**Mistakes:** the first stream test killed the engine at random times, mostly during its opening check, so many formats were never
+really resumed; it now stops at exact points and fails when a variant was never stopped.
+**Open:** device tests of all three, translations, README.
+
 ## 2026-12-22 — Nearby devices: see and copy between BFE devices on the same Wi-Fi (`feat/nearby-devices`, MERGED main 12-22 on the user's word, NOT released)
 **Why:** user copied a 64 GB game Red Magic → Odin over ssh and asked for BFE devices on the same Wi-Fi to show up by
 themselves and be browsed / copied between directly. User decisions: off by default; findable only while BFE is open or
