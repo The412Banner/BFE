@@ -1,17 +1,23 @@
-//! Compressed streams (.gz/.tgz/.tar.gz, multi-block .xz/.txz/.tar.xz): read from the front, and
+//! Compressed streams (gzip, xz, bzip2, Zstandard, LZ4, each alone or around a tar): read from the front, and
 //! once a restart point is saved, punch the already-read bytes out of the archive (the file keeps
 //! its size, the space comes back). Needs a file system that can punch holes (internal storage on
 //! Android; not exFAT/FAT SD cards). A tar inside is unpacked member by member as it streams.
 //!
 //! Restart point = where decoding can continue without the bytes before it: a deflate block start
-//! (bit position + last 32 KiB of output, BFE's own inflater) or an xz block start. The checkpoint
+//! (bit position + last 32 KiB of output, BFE's own inflater), an xz block start, or the end of any
+//! step of the decoders in seq.rs. The checkpoint
 //! also holds the tar unpacker's state and the length of the member file being written.
 
 use crate::inflate::{BitIn, Checkpoint, Inflater};
+use crate::bz2::Bz2;
+use crate::lz4::Lz4;
 use crate::lzma::lzma2_decode;
+use crate::seq::{crc64_update, SeqDec, Sha256, Src};
 use crate::ser;
 use crate::store::Store;
 use crate::util::{atomic_write, check_stop, crc32, emit, free_bytes, human, jstr, le32, member_rel, punch_hole, sync_dir, Crc32, Error, Kind, Res};
+use crate::xzseq::XzSeq;
+use crate::zstd::Zstd;
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
@@ -19,15 +25,67 @@ use std::time::{Duration, UNIX_EPOCH};
 
 const XZ_MAGIC: [u8; 6] = [0xFD, b'7', b'z', b'X', b'Z', 0];
 /// Take a restart point at least this often (input bytes). BFECUT_CP_EVERY overrides it (tests).
+const CP_EVERY: u64 = 64 << 20;
 fn cp_every() -> u64 {
-    std::env::var("BFECUT_CP_EVERY").ok().and_then(|v| v.parse().ok()).unwrap_or(64 << 20)
+    std::env::var("BFECUT_CP_EVERY").ok().and_then(|v| v.parse().ok()).unwrap_or(CP_EVERY)
+}
+
+/// Tests only: BFECUT_DIE_AT=n ends the process at the n-th call, as a crash would.
+fn crash_point() {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static N: AtomicU64 = AtomicU64::new(0);
+    if let Some(at) = std::env::var("BFECUT_DIE_AT").ok().and_then(|v| v.parse::<u64>().ok()) {
+        if N.fetch_add(1, Ordering::Relaxed) + 1 == at {
+            std::process::exit(99);
+        }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Codec {
     Gzip,
+    /// Several blocks of a moderate size: each is decoded whole, on its own.
     Xz,
+    Bzip2,
+    Zstd,
+    Lz4,
+    /// Any other xz file: decoded chunk by chunk.
+    XzSeq,
 }
+
+impl Codec {
+    const ALL: [Codec; 6] = [Codec::Gzip, Codec::Xz, Codec::Bzip2, Codec::Zstd, Codec::Lz4, Codec::XzSeq];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Codec::Gzip => "gzip",
+            Codec::Xz | Codec::XzSeq => "xz",
+            Codec::Bzip2 => "bzip2",
+            Codec::Zstd => "zstd",
+            Codec::Lz4 => "lz4",
+        }
+    }
+    /// The number the journal stores.
+    fn id(self) -> u8 {
+        Codec::ALL.iter().position(|&c| c == self).unwrap() as u8
+    }
+    /// The step decoder for this codec, from the start or from a restart point (saved state + bit).
+    fn decoder(self, saved: Option<(&[u8], u64)>, src: &mut Src) -> Res<Box<dyn SeqDec>> {
+        Ok(match (self, saved) {
+            (Codec::Bzip2, None) => Box::new(Bz2::new()),
+            (Codec::Bzip2, Some((b, bit))) => Box::new(Bz2::load(b, bit, src)?),
+            (Codec::Zstd, None) => Box::new(Zstd::new()),
+            (Codec::Zstd, Some((b, _))) => Box::new(Zstd::load(b)?),
+            (Codec::Lz4, None) => Box::new(Lz4::new()),
+            (Codec::Lz4, Some((b, _))) => Box::new(Lz4::load(b)?),
+            (_, None) => Box::new(XzSeq::new()),
+            (_, Some((b, _))) => Box::new(XzSeq::load(b)?),
+        })
+    }
+}
+
+/// xz blocks up to this size are decoded whole; larger ones would take too much memory.
+const WHOLE_BLOCK: u64 = 64 << 20;
 
 // ── Output: a tar unpacked as it streams, or one file ──
 
@@ -380,12 +438,18 @@ pub fn looks_like(head: &[u8]) -> Option<Codec> {
         Some(Codec::Gzip)
     } else if head.starts_with(&XZ_MAGIC) {
         Some(Codec::Xz)
+    } else if head.len() >= 10 && head.starts_with(b"BZh") && (b'1'..=b'9').contains(&head[3]) && [&[0x31, 0x41, 0x59, 0x26, 0x53, 0x59], &[0x17, 0x72, 0x45, 0x38, 0x50, 0x90]].iter().any(|m| head[4..10] == m[..]) {
+        Some(Codec::Bzip2)
+    } else if head.starts_with(&[0x28, 0xB5, 0x2F, 0xFD]) {
+        Some(Codec::Zstd)
+    } else if head.starts_with(&[0x04, 0x22, 0x4D, 0x18]) || head.starts_with(&[0x02, 0x21, 0x4C, 0x18]) {
+        Some(Codec::Lz4)
     } else {
         None
     }
 }
 
-fn vli(b: &[u8], p: &mut usize) -> Res<u64> {
+pub fn vli(b: &[u8], p: &mut usize) -> Res<u64> {
     let mut v = 0u64;
     for i in 0..9 {
         let c = *b.get(*p).ok_or_else(|| Error::new(Kind::Damaged, "xz index is damaged"))?;
@@ -398,17 +462,6 @@ fn vli(b: &[u8], p: &mut usize) -> Res<u64> {
     Err(Error::new(Kind::Damaged, "xz index is damaged"))
 }
 
-fn crc64(data: &[u8]) -> u64 {
-    let mut c: u64 = !0;
-    for &b in data {
-        c ^= b as u64;
-        for _ in 0..8 {
-            c = if c & 1 != 0 { (c >> 1) ^ 0xC96C_5795_D787_0F42 } else { c >> 1 };
-        }
-    }
-    !c
-}
-
 impl Stream {
     pub fn open(store: &Store, archive: &Path, codec: Codec) -> Res<Stream> {
         if store.is_split() {
@@ -416,21 +469,46 @@ impl Stream {
         }
         let name = archive.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
         let lower = name.to_lowercase();
-        let (base, tar_ext) = if let Some(b) = lower.strip_suffix(".tgz").or(lower.strip_suffix(".txz")) {
-            (name[..b.len()].to_string() + ".tar", true)
-        } else if let Some(b) = lower.strip_suffix(".gz").or(lower.strip_suffix(".xz")) {
-            (name[..b.len()].to_string(), b.ends_with(".tar"))
-        } else {
-            (name.clone() + ".out", false)
+        let short = [".tgz", ".txz", ".tbz2", ".tbz", ".tzst", ".tlz4"].iter().find_map(|e| lower.strip_suffix(e));
+        let long = [".gz", ".xz", ".bz2", ".bz", ".zst", ".zstd", ".lz4"].iter().find_map(|e| lower.strip_suffix(e));
+        let base = match (short, long) {
+            (Some(b), _) => name[..b.len()].to_string() + ".tar",
+            (_, Some(b)) => name[..b.len()].to_string(),
+            _ => name.clone() + ".out",
         };
-        let mut s = Stream { codec, tar: tar_ext, out_name: base, blocks: Vec::new(), check_kind: 0 };
-        if codec == Codec::Xz {
-            s.read_xz_index(store)?;
-            if s.blocks.len() < 2 {
-                return Err(Error::new(Kind::Unsupported, "this .xz is one block: it can't be shrunk while unpacking"));
-            }
+        let mut s = Stream { codec, tar: false, out_name: base, blocks: Vec::new(), check_kind: 0 };
+        if codec == Codec::Xz && (s.read_xz_index(store).is_err() || s.blocks.len() < 2 || s.blocks.iter().any(|b| b.2 > WHOLE_BLOCK)) {
+            // One block, huge blocks or several streams.
+            s.codec = Codec::XzSeq;
+            s.blocks.clear();
         }
+        // What's inside decides (a Winlator .wcp is a tar too), not the name. This also finds
+        // anything these decoders can't read before the user starts.
+        s.tar = crate::tar::Tar::looks_like(&s.first_bytes(store)?);
         Ok(s)
+    }
+
+    /// The first 512 unpacked bytes (fewer when there are no more).
+    fn first_bytes(&self, store: &Store) -> Res<Vec<u8>> {
+        let mut head = Vec::new();
+        if self.codec == Codec::Gzip {
+            let mut b = BitIn::new(store.reader(0, store.len()));
+            gz_header(&mut b)?;
+            let mut f = Inflater::new();
+            while head.len() < 512 && !f.block(&mut b, &mut head)? {}
+        } else {
+            let mut src = Src::at(store, 0);
+            // Whatever the block layout, the first chunk is enough here.
+            let mut d = if self.codec == Codec::Xz { Codec::XzSeq } else { self.codec }.decoder(None, &mut src)?;
+            while head.len() < 512
+                && d.step(&mut src, &mut |b| {
+                    head.extend_from_slice(b);
+                    Ok(())
+                })?
+            {}
+        }
+        head.truncate(512);
+        Ok(head)
     }
 
     fn read_xz_index(&mut self, store: &Store) -> Res<()> {
@@ -469,7 +547,7 @@ impl Stream {
     /// Saved before anything is punched: once the start is freed, the archive can't describe itself.
     pub fn save_meta(&self, state_dir: &Path, total: Option<u64>) -> Res<()> {
         let mut w = ser::W::default();
-        w.u8(if self.codec == Codec::Gzip { 0 } else { 1 }).u8(self.tar as u8).str(&self.out_name).u8(self.check_kind);
+        w.u8(self.codec.id()).u8(self.tar as u8).str(&self.out_name).u8(self.check_kind);
         w.u8(total.is_some() as u8).u64(total.unwrap_or(0));
         w.u64(self.blocks.len() as u64);
         for &(a, b, c) in &self.blocks {
@@ -482,7 +560,7 @@ impl Stream {
     pub fn load_meta(state_dir: &Path) -> Option<(Stream, Option<u64>)> {
         let b = fs::read(state_dir.join("stream_meta")).ok()?;
         let mut r = ser::R::new(&b);
-        let codec = if r.u8().ok()? == 0 { Codec::Gzip } else { Codec::Xz };
+        let codec = *Codec::ALL.get(r.u8().ok()? as usize)?;
         let tar = r.u8().ok()? == 1;
         let out_name = r.str().ok()?;
         let check_kind = r.u8().ok()?;
@@ -505,6 +583,10 @@ impl Stream {
                 let v = le32(&t, 0) as u64;
                 (store.len() < 1 << 30).then_some(v)
             }
+            // Only when the header says so (and, for the plan, trusting it covers the whole file).
+            Codec::Zstd => Zstd::stated_size(&store.read_vec(0, store.len().min(18) as usize).ok()?),
+            Codec::Lz4 => Lz4::stated_size(&store.read_vec(0, store.len().min(18) as usize).ok()?),
+            Codec::Bzip2 | Codec::XzSeq => None,
         }
     }
 
@@ -547,7 +629,12 @@ impl Stream {
         let ck = &blk[blk.len() - csize..];
         let ok = match self.check_kind {
             1 => crc32(&out) == le32(ck, 0),
-            4 => crc64(&out).to_le_bytes() == ck[..8],
+            10 => {
+                let mut h = Sha256::new();
+                h.update(&out);
+                h.value()[..] == *ck
+            }
+            4 => (!crc64_update(!0, &out)).to_le_bytes() == ck[..8],
             _ => true,
         };
         if !ok {
@@ -658,6 +745,8 @@ pub fn run(s: &Stream, store: &mut Store, dest: &Path, state_dir: &Path, o: &Str
         emit("{\"ev\":\"verify\"}");
         let n = verify(s, store)?;
         emit(&format!("{{\"ev\":\"verified\",\"total_out\":{n}}}"));
+        // Now the unpacked size is certain.
+        s.save_meta(state_dir, Some(n))?;
         cp.verified = true;
         save_cp(state_dir, &cp)?;
     }
@@ -671,21 +760,35 @@ pub fn run(s: &Stream, store: &mut Store, dest: &Path, state_dir: &Path, o: &Str
     let file = store.volume_file(0).try_clone()?;
     let mut last_report = 0u64;
     let every = cp_every();
-    let mut take_cp = |sink: &mut Sink, cp: &mut Cp, in_byte: u64, force: bool| -> Res<()> {
+    let mut out_at_cp = sink.out;
+    // `state` gives the decoder's saved state and is asked only when a restart point is taken;
+    // `cost` is about how large it is.
+    let mut take_cp = |sink: &mut Sink, cp: &mut Cp, in_byte: u64, cost: u64, state: &mut dyn FnMut(&mut Cp)| -> Res<()> {
         let free = free_bytes(dest)?.saturating_sub(o.keep_free);
-        if !force && in_byte < cp.punched + every && free > (256 << 20) {
+        // Often enough to keep the space bounded, but not after every small block when space is low.
+        let read = in_byte.saturating_sub(cp.punched);
+        let low = free <= (256 << 20) + 2 * cost && (read >= every / 16 || sink.out - out_at_cp >= 32 << 20);
+        // A large state isn't worth saving for less than its own size (tests want it saved anyway).
+        let worth = if every == CP_EVERY { every.max(cost) } else { every };
+        if read < worth && !low {
             return Ok(());
         }
+        out_at_cp = sink.out;
+        crash_point();
+        state(cp);
         sink.sync()?;
         let mut w = ser::W::default();
         sink.save(&mut w);
         cp.sink = w.0;
+        crash_point();
         save_cp(state_dir, cp)?;
+        crash_point();
         let upto = in_byte & !4095;
         if upto > cp.punched {
             if !punch_hole(&file, cp.punched, upto - cp.punched) {
                 return Err(Error::new(Kind::Unsupported, "this storage can't free space while reading"));
             }
+            crash_point();
             cp.punched = upto;
             save_cp(state_dir, cp)?;
         }
@@ -705,7 +808,7 @@ pub fn run(s: &Stream, store: &mut Store, dest: &Path, state_dir: &Path, o: &Str
                 cp.phase = i as u64 + 1;
                 let next = if i + 1 < s.blocks.len() { s.blocks[i + 1].0 } else { s.blocks[i].0 + s.blocks[i].1 };
                 cp.in_bit = next * 8;
-                take_cp(&mut sink, &mut cp, next, false)?;
+                take_cp(&mut sink, &mut cp, next, 0, &mut |_| ())?;
                 if sink.out - last_report >= 16 << 20 {
                     last_report = sink.out;
                     emit(&format!("{{\"ev\":\"progress\",\"out\":{},\"total_out\":{},\"freed\":{},\"file\":{}}}", sink.out, total_out, cp.punched, jstr(&sink.ts.path)));
@@ -741,12 +844,13 @@ pub fn run(s: &Stream, store: &mut Store, dest: &Path, state_dir: &Path, o: &Str
                             cp.phase = 2;
                         } else {
                             let pos = b.bit_pos();
-                            let k = f.checkpoint(pos);
-                            cp.in_bit = pos;
-                            cp.member_out = k.out;
-                            cp.member_crc = f.crc.raw();
-                            cp.window = k.window;
-                            take_cp(&mut sink, &mut cp, pos / 8, false)?;
+                            take_cp(&mut sink, &mut cp, pos / 8, 0, &mut |cp| {
+                                let k = f.checkpoint(pos);
+                                cp.in_bit = pos;
+                                cp.member_out = k.out;
+                                cp.member_crc = f.crc.raw();
+                                cp.window = k.window;
+                            })?;
                         }
                         if sink.out - last_report >= 16 << 20 {
                             last_report = sink.out;
@@ -777,10 +881,33 @@ pub fn run(s: &Stream, store: &mut Store, dest: &Path, state_dir: &Path, o: &Str
                 }
             }
         }
+        _ => {
+            let mut src = Src::at(store, cp.in_bit / 8);
+            let saved = (cp.phase == 1).then_some((&cp.window[..], cp.in_bit));
+            let mut d = s.codec.decoder(saved, &mut src)?;
+            while d.step(&mut src, &mut |b| sink.write(b))? {
+                check_stop()?;
+                let pos = d.bit_pos(&src);
+                take_cp(&mut sink, &mut cp, pos / 8, d.save_cost(), &mut |cp| {
+                    let mut w = ser::W::default();
+                    d.save(&mut w);
+                    cp.window = w.0;
+                    cp.in_bit = pos;
+                    cp.phase = 1;
+                })?;
+                if sink.out - last_report >= 16 << 20 {
+                    last_report = sink.out;
+                    emit(&format!("{{\"ev\":\"progress\",\"out\":{},\"total_out\":{},\"freed\":{},\"file\":{}}}", sink.out, total_out, cp.punched, jstr(&sink.ts.path)));
+                }
+            }
+        }
     }
+    crash_point();
     sink.finish()?;
+    crash_point();
     let skipped = crate::engine::make_links_at(dest, state_dir)?;
     store.delete_all()?;
+    crash_point();
     let _ = fs::remove_dir_all(state_dir);
     emit(&format!("{{\"ev\":\"done\",\"total_out\":{},\"freed\":{},\"links_skipped\":{}}}", sink.out, start_len, skipped));
     Ok(())
@@ -843,6 +970,17 @@ pub fn verify(s: &Stream, store: &Store) -> Res<u64> {
             }
             Ok(total)
         }
+        _ => {
+            let mut src = Src::at(store, 0);
+            let mut d = s.codec.decoder(None, &mut src)?;
+            let mut total = 0u64;
+            while d.step(&mut src, &mut |b| {
+                total += b.len() as u64;
+                Ok(())
+            })? {
+                check_stop()?;
+            }
+            Ok(total)
+        }
     }
 }
-

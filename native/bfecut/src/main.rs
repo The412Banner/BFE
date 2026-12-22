@@ -10,17 +10,22 @@
 
 #[macro_use]
 mod util;
+mod bz2;
 mod engine;
 mod freearc;
 mod inflate;
+mod lz4;
 mod lzma;
 mod rar;
+mod seq;
 mod ser;
 mod sevenz;
 mod store;
 mod stream;
 mod tar;
+mod xzseq;
 mod zip;
+mod zstd;
 
 use engine::{Ctx, Format, State};
 use std::fs;
@@ -168,7 +173,7 @@ fn plan_stream(a: &Args, store: &Store, codec: stream::Codec) -> Res<()> {
     emit(&format!(
         "{{\"ev\":\"plan\",\"supported\":{},\"format\":{},\"stream\":true,\"tar\":{},\"pieces\":1,\"volumes\":1,\"archive\":{},\"total_out\":{},\"free\":{},\"keep_free\":{},\"need_normal\":{},\"fits_normal\":{},\"short\":{},\"fits\":{},\"largest\":0,\"same_storage\":{},\"resume\":{},\"done\":0,\"reason\":{}}}",
         punch && same,
-        jstr(if codec == stream::Codec::Gzip { "gzip" } else { "xz" }),
+        jstr(s.codec.name()),
         s.tar,
         store.len(),
         total.map(|t| t.to_string()).unwrap_or_else(|| "null".into()),

@@ -1,6 +1,7 @@
 //! LZMA and LZMA2 decoders, written for BFE. Used for the compressed tables of contents of 7z and
 //! FreeArc archives, and for xz streams.
 
+use crate::ser;
 use crate::util::{Error, Kind, Res};
 
 const PROB_INIT: u16 = 1024;
@@ -89,6 +90,7 @@ fn dmg() -> Error {
     Error::new(Kind::Damaged, "LZMA data is damaged")
 }
 
+#[derive(Clone)]
 struct LenDec {
     choice: u16,
     choice2: u16,
@@ -113,6 +115,7 @@ impl LenDec {
 }
 
 /// The adaptive state of an LZMA decoder (kept across LZMA2 chunks unless they reset it).
+#[derive(Clone)]
 pub struct Lzma {
     lc: u32,
     lp: u32,
@@ -166,7 +169,62 @@ impl Lzma {
         Ok(z)
     }
 
-    fn reset(&mut self) {
+    /// Every adaptive probability, in a fixed order (for saving and restoring).
+    fn probs(&mut self) -> Vec<&mut [u16]> {
+        let mut v: Vec<&mut [u16]> = vec![
+            &mut self.lit,
+            &mut self.is_match,
+            &mut self.is_rep,
+            &mut self.is_rep_g0,
+            &mut self.is_rep_g1,
+            &mut self.is_rep_g2,
+            &mut self.is_rep0_long,
+            &mut self.spec_pos,
+            &mut self.align,
+        ];
+        v.extend(self.pos_slot.iter_mut().map(|a| &mut a[..]));
+        for l in [&mut self.len, &mut self.rep_len] {
+            v.push(std::slice::from_mut(&mut l.choice));
+            v.push(std::slice::from_mut(&mut l.choice2));
+            v.extend(l.low.iter_mut().map(|a| &mut a[..]));
+            v.extend(l.mid.iter_mut().map(|a| &mut a[..]));
+            v.push(&mut l.high);
+        }
+        v
+    }
+
+    pub fn save(&self, w: &mut ser::W) {
+        w.u8(((self.pb * 5 + self.lp) * 9 + self.lc) as u8).u8(self.state as u8);
+        for r in self.reps {
+            w.u32(r);
+        }
+        let mut b = Vec::new();
+        for s in self.clone().probs() {
+            b.extend(s.iter().flat_map(|p| p.to_le_bytes()));
+        }
+        w.bytes(&b);
+    }
+
+    pub fn load(r: &mut ser::R) -> Res<Lzma> {
+        let mut z = Lzma::new(r.u8()?)?;
+        z.state = r.u8()? as usize;
+        for x in z.reps.iter_mut() {
+            *x = r.u32()?;
+        }
+        let b = r.bytes()?;
+        let mut it = b.chunks_exact(2);
+        for s in z.probs() {
+            for p in s.iter_mut() {
+                *p = it.next().map(|c| u16::from_le_bytes([c[0], c[1]])).ok_or_else(dmg)?;
+            }
+        }
+        if z.state > 11 || it.next().is_some() {
+            return Err(dmg());
+        }
+        Ok(z)
+    }
+
+    pub fn reset(&mut self) {
         self.lit = vec![PROB_INIT; 0x300 << (self.lc + self.lp)];
         self.is_match = [PROB_INIT; 192];
         self.is_rep = [PROB_INIT; 12];
@@ -185,7 +243,7 @@ impl Lzma {
 
     /// Decodes from `src[pos..]` appending to `out` until `out` has grown by `want` bytes (or an
     /// end marker, when `want` is None). `out` doubles as the dictionary. Returns the input end.
-    fn run(&mut self, src: &[u8], pos: usize, out: &mut Vec<u8>, want: Option<usize>, dict_start: usize) -> Res<usize> {
+    pub fn run(&mut self, src: &[u8], pos: usize, out: &mut Vec<u8>, want: Option<usize>, dict_start: usize) -> Res<usize> {
         let mut rc = Rc::new(src, pos)?;
         let target = want.map(|w| out.len() + w);
         let pb_mask = (1usize << self.pb) - 1;
