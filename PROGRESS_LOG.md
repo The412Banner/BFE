@@ -20,7 +20,11 @@ Discovery between two instances on wlan0: found in 21 ms. **Mistake caught by th
 inside `DatagramSocket.apply {}` used the socket's own port (-1).
 **CI:** run 51065110671 green on 48c2ea8 (signature v2 original / v3 release key).
 **Not covered:** two real devices, Wi-Fi speed, screen-off copies, a restarted copy re-sends an unfinished file from its
-start, Wi-Fi Direct. **Next:** user OK → install on Odin + Red Magic → pair, open, copy, view-only refusal, full access.
+start, Wi-Fi Direct. **Device (12-22 08:2x–08:3x EST):** 48c2ea8 installed on Odin + Red Magic; user: they see each other once the switch is on; paired.
+**Round 2 (user: "15 second looking then stop, add a scan wifi button"):** a scan broadcasts for 15 s (BFE opened, screen opened,
+Scan Wi-Fi button, network changed, a paired device stopped answering), then silence; a quiet device still answers others'
+scans. Paired devices' names update by themselves (asked over the paired TLS connection). Local tests all pass.
+**Next:** user OK → install on Odin + Red Magic → pair, open, copy, view-only refusal, full access.
 
 ## 2026-11-22 — Store screenshots for Orion Store (`feat/store-screenshots`, MERGED main e6259987, SUBMITTED via the Orion app = Orion-Data #3287)
 **Why:** user asked "is bfe ready for Orion store?" — checked live 17:46 EST: everything ready (public, GPL-3.0,

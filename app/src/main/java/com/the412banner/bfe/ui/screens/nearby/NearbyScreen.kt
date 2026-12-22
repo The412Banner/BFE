@@ -102,6 +102,7 @@ fun NearbyScreen(onBack: () -> Unit, onOpenInFiles: (FmLocationRequest) -> Unit)
         return
     }
     BackHandler(onBack = onBack)
+    LaunchedEffect(Unit) { NearbyManager.scan() }
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopAppBar(
@@ -156,15 +157,18 @@ fun NearbyScreen(onBack: () -> Unit, onOpenInFiles: (FmLocationRequest) -> Unit)
                 }
             }
             if (st.enabled) NearbyCard {
-                Text("On this Wi-Fi", style = sectionStyle())
-                if (others.isEmpty()) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 10.dp)) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        if (paired.any { it.online }) "Looking for more…" else "Looking… Open BFE on the other device and turn on Nearby devices there.",
-                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("On this Wi-Fi", style = sectionStyle(), modifier = Modifier.weight(1f))
+                    if (st.scanning) {
+                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Text("Looking…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 14.dp))
+                    } else TextButton(onClick = { NearbyManager.scan() }) { Text("Scan Wi-Fi") }
                 }
+                if (others.isEmpty() && !st.scanning) Text(
+                    if (paired.any { it.online }) "No other devices found" else "No devices found. Open BFE on the other device and turn on Nearby devices there.",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 others.forEach { d ->
                     val ask = { NearbyManager.pair(d) { m -> if (m != null) AppSnackbar.show(context, m) } }
                     DeviceRow(d, "Not paired", enabled = true, onClick = ask) { TextButton(onClick = ask) { Text("Pair") } }

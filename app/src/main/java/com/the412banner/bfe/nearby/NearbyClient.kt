@@ -84,12 +84,26 @@ object NearbyClient {
         }
     }
 
+    /** The name a paired device calls itself now (asked over TLS, unlike the one in its broadcasts). */
+    @Throws(IOException::class)
+    fun nameOf(identity: NearbyIdentity, to: InetSocketAddress, peerId: String, token: String): String =
+        connect(identity, to, peerId).use { s ->
+            s.outputStream.write("GET ${NearbyServer.NAME_PATH} HTTP/1.1\r\nAuthorization: Bearer $token\r\nConnection: close\r\n\r\n".toByteArray())
+            s.outputStream.flush()
+            NearbyPairing.cleanName(readReply(BufferedInputStream(s.inputStream)).second.optString("name"))
+        }
+
     /** Null when the other side answered "busy". */
     private fun post(s: SSLSocket, input: InputStream, o: JSONObject, wantReply: Boolean = true): JSONObject? {
         val body = o.toString().toByteArray(Charsets.UTF_8)
         s.outputStream.write("POST ${NearbyServer.PAIR_PATH} HTTP/1.1\r\nContent-Length: ${body.size}\r\n\r\n".toByteArray() + body)
         s.outputStream.flush()
         if (!wantReply) return null
+        val (status, reply) = readReply(input)
+        return reply.takeIf { status != 429 }
+    }
+
+    private fun readReply(input: InputStream): Pair<Int, JSONObject> {
         val status = NearbyServer.readLine(input)?.split(' ')?.getOrNull(1)?.toIntOrNull() ?: throw IOException("The other device closed the connection")
         var length = 0
         while (true) {
@@ -100,9 +114,9 @@ object NearbyClient {
         val b = ByteArray(length)
         var n = 0
         while (n < length) { val r = input.read(b, n, length - n); if (r < 0) throw IOException("The other device closed the connection"); n += r }
-        if (status == 429) return null
+        if (status == 429) return status to JSONObject()
         if (status != 200) throw IOException("The other device refused ($status)")
-        return JSONObject(String(b, Charsets.UTF_8))
+        return status to JSONObject(String(b, Charsets.UTF_8))
     }
 }
 
@@ -116,6 +130,8 @@ class NearbyProxy(
     private val peerId: String,
     /** The device's current address, waiting a little for it to turn up; null when it isn't around. */
     private val locate: (String) -> InetSocketAddress?,
+    /** It didn't answer at that address; [locate] should look again. */
+    private val lost: (String) -> Unit = {},
 ) {
     private val listener = ServerSocket(0, 64, InetAddress.getByName("127.0.0.1"))
     private val open = ConcurrentHashMap.newKeySet<Socket>()
@@ -138,7 +154,13 @@ class NearbyProxy(
 
     private fun carry(c: Socket) {
         c.tcpNoDelay = true
-        val s = locate(peerId)?.let { runCatching { NearbyClient.connect(identity, it, peerId) }.getOrNull() }
+        var s: SSLSocket? = null
+        for (attempt in 1..2) {
+            val at = locate(peerId) ?: break
+            s = runCatching { NearbyClient.connect(identity, at, peerId) }.getOrNull()
+            if (s != null) break
+            lost(peerId)
+        }
         if (s == null) { offline(c); return }
         open += s
         try {

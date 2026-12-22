@@ -245,6 +245,7 @@ class NearbyServer(private val identity: NearbyIdentity, private val host: Host)
             text(out, 403, "nearby-unpaired", close = true); return false
         }
         host.seen(id)
+        if (req.path == NAME_PATH) { reply(out, JSONObject().put("name", host.deviceName())); return true }
         val fs = access.fs
         val path = decodePath(req.path) ?: run { text(out, 400, "Bad path"); return true }
         try {
@@ -444,6 +445,7 @@ class NearbyServer(private val identity: NearbyIdentity, private val host: Host)
 
     companion object {
         const val PAIR_PATH = "/.bfe-nearby/pair"
+        const val NAME_PATH = "/.bfe-nearby/name"
         const val CONFIRM_MS = 120_000
         private const val PART_PREFIX = ".bfe-nearby-"
         private const val HANDSHAKE_MS = 10_000

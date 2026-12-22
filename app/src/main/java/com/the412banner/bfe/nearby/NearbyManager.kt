@@ -48,6 +48,8 @@ data class NearbyState(
     val enabled: Boolean = false,
     val name: String = "",
     val onNetwork: Boolean = true,
+    /** Looking for devices right now ([NearbyManager.scan]). */
+    val scanning: Boolean = false,
     val error: String? = null,
     val devices: List<NearbyDevice> = emptyList(),
     val incoming: Incoming? = null,
@@ -134,7 +136,11 @@ object NearbyManager {
     fun setName(name: String) {
         prefs().edit().putString("name", name.trim()).apply()
         update { it.copy(name = deviceName()) }
+        scan()   // tells the others
     }
+
+    /** Looks for devices on this Wi-Fi for a few seconds. */
+    fun scan() { discovery?.scan() }
 
     private fun deviceName(): String = NearbyPairing.cleanName(
         prefs().getString("name", null)?.takeIf { it.isNotBlank() }
@@ -192,6 +198,24 @@ object NearbyManager {
         update { it.copy(devices = known.sortedWith(compareBy({ d -> !d.online }, { d -> d.name.lowercase() })) + others) }
     }
 
+    /** A paired device announces another name than the saved one: ask it over the paired connection and save that. */
+    private fun refreshNames(around: List<NearbyDiscovery.Seen>) {
+        around.filter { s -> paired.any { it.id == s.id && it.name != s.name } }.forEach { s ->
+            if (!asking.add(s.id)) return@forEach
+            Thread({
+                try {
+                    val name = NearbyClient.nameOf(me(), s.address, s.id, tokenOf(s.id) ?: return@Thread)
+                    if (paired.any { it.id == s.id && it.name != name }) change(s.id) { it.copy(name = name) }
+                } catch (e: Exception) {
+                    Log.i(TAG, "Couldn't ask a paired device its name: ${e.message}")
+                } finally {
+                    asking -= s.id
+                }
+            }, "bfe-nearby-name").apply { isDaemon = true; start() }
+        }
+    }
+    private val asking = ConcurrentHashMap.newKeySet<String>()
+
     private fun tokenEntry(id: String) = "nearby.token.$id"
     private fun tokenOf(id: String): String? = tokens[id]
         ?: runCatching { SecretVault.get(app, tokenEntry(id)) }.getOrNull()?.also { tokens[id] = it }
@@ -214,8 +238,10 @@ object NearbyManager {
         update { st -> st.copy(sending = sending.map { id -> paired.firstOrNull { it.id == id }?.name ?: "A device" }) }
         val receiving = CloudTransfers.items.value.any { it.isActive && (it.remote in NearbyRemotes.names || NearbyRemotes.isNearby(it.srcFs) || NearbyRemotes.isNearby(it.dstFs)) }
         if (!state.value.enabled || !(started > 0 || sending.isNotEmpty() || receiving)) { shutDown(); return }
+        val before = lan
         lan = LanAddresses.detect(app).map { it.ip }
         update { it.copy(onNetwork = lan.isNotEmpty()) }
+        if (lan != before) discovery?.networkChanged()
         if (server != null) return
         try {
             val id = me()
@@ -224,7 +250,7 @@ object NearbyManager {
             if (multicast == null) multicast = runCatching {
                 (app.getSystemService(Context.WIFI_SERVICE) as WifiManager).createMulticastLock("bfe:nearby").apply { setReferenceCounted(false); acquire() }
             }.getOrNull()
-            discovery = NearbyDiscovery(id.id, myName = { state.value.name }, sharePort = { s.port }, addresses = { lan }) { seen = it; publish() }.also { it.start() }
+            discovery = NearbyDiscovery(id.id, myName = { state.value.name }, sharePort = { s.port }, addresses = { lan }, onChange = { seen = it; publish(); refreshNames(it) }, onScan = { on -> update { it.copy(scanning = on) } }).also { it.start() }
             update { it.copy(error = null) }
         } catch (e: Exception) {
             Log.w(TAG, "Couldn't start", e)
@@ -370,13 +396,14 @@ object NearbyManager {
     private fun targetFor(remote: String): NearbyRemotes.Target? {
         val d = paired.firstOrNull { it.remote == remote } ?: return null
         val token = tokenOf(d.id) ?: throw IOException("nearby-unpaired")
-        val p = synchronized(proxies) { proxies.getOrPut(d.id) { NearbyProxy(me(), d.id, ::locate) } }
+        val p = synchronized(proxies) { proxies.getOrPut(d.id) { NearbyProxy(me(), d.id, ::locate) { id -> discovery?.lost(id) } } }
         return NearbyRemotes.Target(p.port, token)
     }
 
     /** Where [id] is now; gives a device that just dropped off the Wi-Fi a few seconds to come back. */
     private fun locate(id: String): InetSocketAddress? {
         val until = System.currentTimeMillis() + 5_000
+        if (discovery?.find(id) == null) scan()
         while (state.value.enabled) {
             discovery?.find(id)?.let { return it }
             if (System.currentTimeMillis() > until) return null
