@@ -24,6 +24,8 @@ start, Wi-Fi Direct. **Device (12-22 08:2x–08:3x EST):** 48c2ea8 installed on 
 **Round 2 (user: "15 second looking then stop, add a scan wifi button"):** a scan broadcasts for 15 s (BFE opened, screen opened,
 Scan Wi-Fi button, network changed, a paired device stopped answering), then silence; a quiet device still answers others'
 scans. Paired devices' names update by themselves (asked over the paired TLS connection). Local tests all pass.
+**Device round 2 (12-22 10:15 EST, Odin screenshot, user "works"):** 83ba133 on both (CI 51071236818 green): scan stops, Scan Wi-Fi
+button shown, Red Magic paired + "Tap to open". Big copy, screen-off copy and rename not confirmed yet.
 **Next:** user OK → install on Odin + Red Magic → pair, open, copy, view-only refusal, full access.
 
 ## 2026-11-22 — Store screenshots for Orion Store (`feat/store-screenshots`, MERGED main e6259987, SUBMITTED via the Orion app = Orion-Data #3287)
