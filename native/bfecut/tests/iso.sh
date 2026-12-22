@@ -7,7 +7,7 @@ B=$(realpath "$1"); W=$(mktemp -d); trap 'rm -rf "$W"' EXIT; export B W
 S="$W/src"; mkdir -p "$S/a/b/c/d/e/f/g/h/i" "$S/empty folder" "$W/i"
 head -c 6000000 /dev/urandom > "$S/big.bin"; seq 1 300000 > "$S/a/text with spaces.txt"
 for i in $(seq 1 40); do head -c $((i * 777)) /dev/urandom > "$S/a/b/n$i.dat"; done
-echo deep > "$S/a/b/c/d/e/f/g/h/i/deep file.txt"; : > "$S/a/none.txt"; ln "$S/big.bin" "$S/a/same.bin"
+echo deep > "$S/a/b/c/d/e/f/g/h/i/deep file.txt"; : > "$S/a/none.txt"; : > "$S/zzz empty.txt"; ln "$S/big.bin" "$S/a/same.bin"
 sums() { (cd "$1" && find . -type f ! -path './.bfe-inplace/*' -print0 | sort -z | xargs -0 sha256sum; find . -type d ! -path './.bfe-inplace*' | sort) | sha256sum; }
 export -f sums
 sums "$S" > "$W/want"
@@ -36,7 +36,7 @@ one() {
   [ $r = 99 ] || { echo "FAIL $a put back: not stopped"; return 1; }
   "$B" abandon "$d/p.iso" --dest "$d/p" > "$d/log"
   [ "$(stat -c %s "$d/p.iso")" -lt "$(stat -c %s "$W/i/$a")" ] || { echo "FAIL $a put back: not smaller"; return 1; }
-  7z t "$d/p.iso" > "$d/7z" 2>&1 || { echo "FAIL $a put back: 7-Zip can't read it"; tail -12 "$d/7z"; return 1; }
+  7z t "$d/p.iso" > "$d/7z" 2>&1 || { echo "FAIL $a put back: 7-Zip can't read it"; grep -v "^$" "$d/7z" | tail -25; return 1; }
   "$B" run "$d/p.iso" --dest "$d/rest" --keep-free 0 > "$d/log" || { echo "FAIL $a put back: rest: $(tail -1 "$d/log")"; return 1; }
   # Files that were already out come back empty from the rest: take the real ones.
   (cd "$d/p" && find . -type f -size +0 -print0 | xargs -0 -I{} cp --parents {} ../rest/)

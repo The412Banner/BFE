@@ -39,6 +39,8 @@ pub struct Iso {
     /// Offsets of the volume descriptors, and of the ones that announce a UDF tree.
     volumes: Vec<u64>,
     udf: Vec<u64>,
+    /// Records without data (empty files, links): their disc address may lie behind a cut.
+    blank: Vec<u64>,
     /// Pieces from here on are already marked empty in the folder records.
     marked: Cell<usize>,
 }
@@ -223,6 +225,7 @@ struct Tree {
     files: Vec<Found>,
     dirs: Vec<String>,
     links: Vec<(String, String)>,
+    blank: Vec<u64>,
     /// First byte after the folders.
     end: u64,
 }
@@ -245,6 +248,9 @@ fn walk(store: &Store, root: (u64, u64), joliet: bool, rock: bool, skip: usize) 
             continue;
         }
         for r in recs {
+            if !r.dir && (r.size == 0 || r.link.is_some() || r.child.is_some()) {
+                t.blank.push(r.at);
+            }
             let name = if path.is_empty() { r.name.clone() } else { format!("{path}/{}", r.name) };
             if let Some(l) = r.link {
                 t.links.push((name, l));
@@ -345,6 +351,8 @@ impl Iso {
             None => None,
         };
         end = end.max(tree.end).max(other.as_ref().map(|t| t.end).unwrap_or(0));
+        let mut blank = tree.blank.clone();
+        blank.extend(other.iter().flat_map(|t| &t.blank));
         let (main, second) = match other {
             Some(o) if !rock => (o, Some(tree)),
             o => (tree, o),
@@ -442,7 +450,7 @@ impl Iso {
             }
         }
         let marked = Cell::new(pieces.len());
-        let iso = Iso { pieces, items, dirs: main.dirs, empty, links: main.links, volumes, udf, marked };
+        let iso = Iso { pieces, items, dirs: main.dirs, empty, links: main.links, volumes, udf, blank, marked };
         // Unsafe names are refused before anything is unpacked.
         for p in iso.items.iter().flat_map(|i| &i.paths).chain(&iso.dirs).chain(iso.empty.iter().map(|e| &e.0)).chain(iso.links.iter().map(|l| &l.0)) {
             member_rel(p)?;
@@ -475,6 +483,7 @@ impl Iso {
             links: list(&mut r, |r| Ok((r.str()?, r.str()?)))?,
             volumes: list(&mut r, |r| r.u64())?,
             udf: list(&mut r, |r| r.u64())?,
+            blank: list(&mut r, |r| r.u64())?,
             marked,
         })
     }
@@ -528,6 +537,11 @@ impl Format for Iso {
             }
             for &r in &it.recs {
                 store.write_at(r + 2, &[0u8; 16])?; // where it is and its size, in both byte orders
+            }
+        }
+        if self.marked.get() == self.pieces.len() {
+            for &r in self.blank.iter().filter(|&&r| r + 18 <= end) {
+                store.write_at(r + 2, &[0u8; 16])?;
             }
         }
         let n = (end / S) as u32;
@@ -613,7 +627,7 @@ impl Format for Iso {
         for (p, t) in &self.links {
             w.str(p).str(t);
         }
-        for l in [&self.volumes, &self.udf] {
+        for l in [&self.volumes, &self.udf, &self.blank] {
             w.u64(l.len() as u64);
             for &v in l {
                 w.u64(v);
