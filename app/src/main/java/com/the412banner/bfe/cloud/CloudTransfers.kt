@@ -1,5 +1,6 @@
 package com.the412banner.bfe.cloud
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -75,15 +76,15 @@ data class TransferItem(
 
     /** "Downloading" / "Uploading" / "Copying" / "Moving", for the notification and the lists. */
     val verb: String get() = when (kind) {
-        TransferKind.DOWNLOAD -> "Downloading"
-        TransferKind.UPLOAD -> "Uploading"
-        TransferKind.COPY -> if (move) "Moving" else "Copying"
+        TransferKind.DOWNLOAD -> L("Downloading")
+        TransferKind.UPLOAD -> L("Uploading")
+        TransferKind.COPY -> if (move) L("Moving") else L("Copying")
     }
 
     /** Where it goes, in plain words ("From NAS", "To NAS", "NAS → Internal"). */
     val route: String get() = when (kind) {
-        TransferKind.DOWNLOAD -> "From $remote"
-        TransferKind.UPLOAD -> "To $remote"
+        TransferKind.DOWNLOAD -> L("From %1\$s", remote)
+        TransferKind.UPLOAD -> L("To %1\$s", remote)
         TransferKind.COPY -> "$fromLabel → $toLabel"
     }
 }

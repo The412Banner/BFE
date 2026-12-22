@@ -1,19 +1,20 @@
 package com.the412banner.bfe.media
 
+import com.the412banner.bfe.i18n.L
 import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sin
 
 /** One-tap colour looks, applied before the sliders. */
 enum class ColorPreset(val label: String) {
-    NORMAL("Normal"),
-    VIVID("Vivid"),
-    WARM("Warm"),
-    COOL("Cool"),
-    NIGHT("Night"),
-    GRAYSCALE("Grayscale"),
-    SEPIA("Sepia"),
-    INVERT("Invert"),
+    NORMAL(L("Normal")),
+    VIVID(L("Vivid")),
+    WARM(L("Warm")),
+    COOL(L("Cool")),
+    NIGHT(L("Night")),
+    GRAYSCALE(L("Grayscale")),
+    SEPIA(L("Sepia")),
+    INVERT(L("Invert")),
 }
 
 /**

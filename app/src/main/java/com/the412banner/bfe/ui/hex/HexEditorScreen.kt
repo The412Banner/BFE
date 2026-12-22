@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.hex
 
+import com.the412banner.bfe.i18n.L
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -117,7 +118,7 @@ internal fun HexEditorScreen(path: String?, uri: Uri?, name: String, allowWrite:
     LaunchedEffect(path, uri) {
         state = withContext<HexState>(Dispatchers.IO) {
             runCatching<HexState> { HexState.Ready(HexDoc.open(context, path, uri, allowWrite)) }
-                .getOrElse { HexState.Failed(it.message ?: "The file couldn't be read.") }
+                .getOrElse { HexState.Failed(it.message ?: L("The file couldn't be read.")) }
         }
     }
     val doc = (state as? HexState.Ready)?.doc
@@ -152,9 +153,9 @@ internal fun HexEditorScreen(path: String?, uri: Uri?, name: String, allowWrite:
             saving = false
             r.onSuccess { n ->
                 d.afterSave()
-                AppSnackbar.show(context, if (n == 1) "Saved 1 changed byte" else "Saved $n changed bytes")
+                AppSnackbar.show(context, if (n == 1) L("Saved 1 changed byte") else L("Saved %1\$s changed bytes", n))
                 then()
-            }.onFailure { AppSnackbar.show(context, "Couldn't save: ${it.message ?: it.javaClass.simpleName}") }
+            }.onFailure { AppSnackbar.show(context, L("Couldn't save: %1\$s", it.message ?: it.javaClass.simpleName)) }
         }
     }
 
@@ -180,18 +181,18 @@ internal fun HexEditorScreen(path: String?, uri: Uri?, name: String, allowWrite:
         val d = doc ?: return
         if (query.isEmpty()) return
         val pattern = if (textMode) query.toByteArray(Charsets.UTF_8) else parseHex(query)
-        if (pattern == null) { findStatus = "Use hex pairs, e.g. 4F 2A"; return }
+        if (pattern == null) { findStatus = L("Use hex pairs, e.g. 4F 2A"); return }
         val topOffset = listState.firstVisibleItemIndex.toLong() * bytesPerRow
         val here = match?.first ?: selected ?: (topOffset - 1)
         val from = if (forward) here + 1 else here - 1
         findJob?.cancel()
-        findStatus = "Searching…"
+        findStatus = L("Searching…")
         findJob = scope.launch {
             val ctx = coroutineContext
             val hit = withContext(Dispatchers.IO) { d.find(pattern, from, forward, textMode && !matchCase) { ctx.isActive } }
             if (!isActive) return@launch
             if (hit < 0) {
-                findStatus = "Not found"
+                findStatus = L("Not found")
             } else {
                 match = hit until hit + pattern.size
                 selected = hit
@@ -209,8 +210,8 @@ internal fun HexEditorScreen(path: String?, uri: Uri?, name: String, allowWrite:
             title = name,
             subtitle = when {
                 d == null -> null
-                changed > 0 -> "${StringUtils.formatBytes(d.length)} · $changed unsaved"
-                !d.writable -> "${StringUtils.formatBytes(d.length)} · read-only"
+                changed > 0 -> L("%1\$s · %2\$s unsaved", StringUtils.formatBytes(d.length), changed)
+                !d.writable -> L("%1\$s · read-only", StringUtils.formatBytes(d.length))
                 else -> StringUtils.formatBytes(d.length)
             },
             onBack = { leave() },
@@ -218,27 +219,27 @@ internal fun HexEditorScreen(path: String?, uri: Uri?, name: String, allowWrite:
             if (d != null) {
                 if (d.writable && d.undoDepth > 0) {
                     IconButton(onClick = { d.undoLast()?.let { selected = it; pendingNibble = null; reveal(it) } }) {
-                        Icon(Icons.AutoMirrored.Filled.Undo, "Undo")
+                        Icon(Icons.AutoMirrored.Filled.Undo, L("Undo"))
                     }
                 }
-                if (changed > 0) IconButton(onClick = { save() }, enabled = !saving) { Icon(Icons.Filled.Save, "Save") }
-                IconButton(onClick = { if (finding) closeFind() else finding = true }) { Icon(Icons.Filled.Search, "Find") }
+                if (changed > 0) IconButton(onClick = { save() }, enabled = !saving) { Icon(Icons.Filled.Save, L("Save")) }
+                IconButton(onClick = { if (finding) closeFind() else finding = true }) { Icon(Icons.Filled.Search, L("Find")) }
                 TextSizeButton((zoom * 100).toInt()) { zoom = it / 100f }
                 Box {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, L("More")) }
                     BfeDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(
-                            text = { Text("Go to offset…") },
+                            text = { Text(L("Go to offset…")) },
                             leadingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowForward, null) },
                             onClick = { menu = false; gotoOpen = true },
                         )
                         DropdownMenuItem(
-                            text = { Text("Go to start") },
+                            text = { Text(L("Go to start")) },
                             leadingIcon = { Icon(Icons.Filled.VerticalAlignTop, null) },
                             onClick = { menu = false; scope.launch { listState.scrollToItem(0) } },
                         )
                         DropdownMenuItem(
-                            text = { Text("Go to end") },
+                            text = { Text(L("Go to end")) },
                             leadingIcon = { Icon(Icons.Filled.VerticalAlignBottom, null) },
                             onClick = {
                                 menu = false
@@ -261,16 +262,16 @@ internal fun HexEditorScreen(path: String?, uri: Uri?, name: String, allowWrite:
         )
         if (finding) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 16.dp)) {
-                FilterChip(selected = !textMode, onClick = { textMode = false; findStatus = "" }, label = { Text("Hex") })
-                FilterChip(selected = textMode, onClick = { textMode = true; findStatus = "" }, label = { Text("Text") })
-                if (textMode) FilterChip(selected = matchCase, onClick = { matchCase = !matchCase }, label = { Text("Match case") })
+                FilterChip(selected = !textMode, onClick = { textMode = false; findStatus = "" }, label = { Text(L("Hex")) })
+                FilterChip(selected = textMode, onClick = { textMode = true; findStatus = "" }, label = { Text(L("Text")) })
+                if (textMode) FilterChip(selected = matchCase, onClick = { matchCase = !matchCase }, label = { Text(L("Match case")) })
             }
         }
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (val st = state) {
-                HexState.Loading -> DocNotice(Icons.Filled.Tag, "Opening…", null)
-                is HexState.Failed -> DocNotice(Icons.Filled.ErrorOutline, "Couldn't open the file", st.message)
+                HexState.Loading -> DocNotice(Icons.Filled.Tag, L("Opening…"), null)
+                is HexState.Failed -> DocNotice(Icons.Filled.ErrorOutline, L("Couldn't open the file"), st.message)
                 is HexState.Ready -> DocSurface {
                     HexGrid(
                         doc = st.doc,
@@ -331,13 +332,13 @@ internal fun HexEditorScreen(path: String?, uri: Uri?, name: String, allowWrite:
     if (leaveAsk && doc != null) {
         OutlinedAlertDialog(
             onDismissRequest = { leaveAsk = false },
-            title = { Text("Save changes?") },
-            text = { Text("${doc.edits.size} changed byte(s) in $name aren't saved yet.") },
-            confirmButton = { TextButton(onClick = { leaveAsk = false; save { onClose() } }) { Text("Save") } },
+            title = { Text(L("Save changes?")) },
+            text = { Text(L("%1\$s changed byte(s) in %2\$s aren't saved yet.", doc.edits.size, name)) },
+            confirmButton = { TextButton(onClick = { leaveAsk = false; save { onClose() } }) { Text(L("Save")) } },
             dismissButton = {
                 Row {
-                    TextButton(onClick = { leaveAsk = false; onClose() }) { Text("Discard") }
-                    TextButton(onClick = { leaveAsk = false }) { Text("Cancel") }
+                    TextButton(onClick = { leaveAsk = false; onClose() }) { Text(L("Discard")) }
+                    TextButton(onClick = { leaveAsk = false }) { Text(L("Cancel")) }
                 }
             },
         )
@@ -529,19 +530,19 @@ private fun ByteInfo(doc: HexDoc, offset: Long, pendingNibble: Int?) {
     val value = if (v < 0) "—" else "0x%02X · %d · %s · %s".format(v, v, v.toString(2).padStart(8, '0'), ch)
     Column(Modifier.padding(vertical = 4.dp)) {
         Text(
-            "Offset 0x${offset.toString(16).uppercase()} ($offset)",
+            L("Offset 0x%1\$s (%2\$s)", offset.toString(16).uppercase(), offset),
             fontFamily = FontFamily.Monospace,
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
             value + (if (orig >= 0 && orig != v) "   (was 0x%02X)".format(orig) else "") +
-                (if (pendingNibble != null) "   typing ${HEX_DIGITS[pendingNibble]}_" else ""),
+                (if (pendingNibble != null) "   " + L("typing %1\$s_", HEX_DIGITS[pendingNibble]) else ""),
             fontFamily = FontFamily.Monospace,
             fontSize = 13.sp,
         )
         if (!doc.writable) {
-            Text("Read-only: BFE can't write to this file.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(L("Read-only: BFE can't write to this file."), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -562,9 +563,9 @@ private fun HexKeypad(onDigit: (Int) -> Unit, onPrev: () -> Unit, onNext: () -> 
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            PadKey(null, Modifier.weight(1f), icon = { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Previous byte") }, onClick = onPrev)
-            PadKey(null, Modifier.weight(1f), icon = { Icon(Icons.AutoMirrored.Filled.ArrowForward, "Next byte") }, onClick = onNext)
-            PadKey("Done", Modifier.weight(2f), onClick = onDone)
+            PadKey(null, Modifier.weight(1f), icon = { Icon(Icons.AutoMirrored.Filled.ArrowBack, L("Previous byte")) }, onClick = onPrev)
+            PadKey(null, Modifier.weight(1f), icon = { Icon(Icons.AutoMirrored.Filled.ArrowForward, L("Next byte")) }, onClick = onNext)
+            PadKey(L("Done"), Modifier.weight(2f), onClick = onDone)
         }
     }
 }
@@ -602,12 +603,12 @@ private fun GotoOffsetDialog(length: Long, onDismiss: () -> Unit, onGo: (Long) -
     val valid = parsed != null && parsed in 0 until length
     OutlinedAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Go to offset") },
+        title = { Text(L("Go to offset")) },
         text = {
             Column {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = hex, onClick = { hex = true }, label = { Text("Hex") })
-                    FilterChip(selected = !hex, onClick = { hex = false }, label = { Text("Decimal") })
+                    FilterChip(selected = hex, onClick = { hex = true }, label = { Text(L("Hex")) })
+                    FilterChip(selected = !hex, onClick = { hex = false }, label = { Text(L("Decimal")) })
                 }
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
@@ -623,7 +624,7 @@ private fun GotoOffsetDialog(length: Long, onDismiss: () -> Unit, onGo: (Long) -
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { parsed?.let(onGo) }, enabled = valid) { Text("Go") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = { parsed?.let(onGo) }, enabled = valid) { Text(L("Go")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L("Cancel")) } },
     )
 }

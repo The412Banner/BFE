@@ -1,5 +1,6 @@
 package com.the412banner.bfe.unpack
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.util.Log
 import org.json.JSONObject
@@ -149,12 +150,12 @@ object SpaceSaver {
 
     /** Plain words for the engine's error codes. */
     fun explain(code: String?, msg: String?): String = when (code) {
-        "NO_SPACE" -> "Storage ran too low to go on safely. Free some space and tap Continue; nothing was lost."
-        "PAUSED" -> "Stopped. Tap Continue to pick up where it left off."
-        "DAMAGED" -> "The download is damaged: ${msg ?: ""}. Nothing more was deleted."
-        "PASSWORD" -> "Password-protected archives can't be unpacked this way. Use the normal unpack."
-        "UNSUPPORTED" -> msg ?: "This archive can't be unpacked this way. Use the normal unpack."
-        "UNSAFE" -> "The archive has unsafe paths: ${msg ?: ""}."
-        else -> msg ?: "Something went wrong; the progress is saved."
+        "NO_SPACE" -> L("Storage ran too low to go on safely. Free some space and tap Continue; nothing was lost.")
+        "PAUSED" -> L("Stopped. Tap Continue to pick up where it left off.")
+        "DAMAGED" -> L("The download is damaged: %1\$s. Nothing more was deleted.", msg ?: "")
+        "PASSWORD" -> L("Password-protected archives can't be unpacked this way. Use the normal unpack.")
+        "UNSUPPORTED" -> msg ?: L("This archive can't be unpacked this way. Use the normal unpack.")
+        "UNSAFE" -> L("The archive has unsafe paths: %1\$s.", msg ?: "")
+        else -> msg ?: L("Something went wrong; the progress is saved.")
     }
 }

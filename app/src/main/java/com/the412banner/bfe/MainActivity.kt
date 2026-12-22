@@ -1,5 +1,6 @@
 package com.the412banner.bfe
 
+import com.the412banner.bfe.i18n.L
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -330,24 +331,22 @@ private fun PermissionGate(content: @Composable () -> Unit) {
     ) {
         BfeIcon(FileIcons.FOLDER_OPEN, size = 80.dp)
         Spacer(Modifier.height(16.dp))
-        Text("Welcome to BFE", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
+        Text(L("Welcome to BFE"), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
         Spacer(Modifier.height(12.dp))
         Text(
-            "Browse and manage your files, and extract archives, disc images and GOG / Inno Setup " +
-                "installers with the built-in 7-Zip, innoextract and unarc engines.",
+            L("Browse and manage your files, and extract archives, disc images and GOG / Inno Setup installers with the built-in 7-Zip, innoextract and unarc engines."),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(12.dp))
         Text(
-            "The extraction engines write straight to storage, so BFE needs access to all files. " +
-                "Nothing leaves your device.",
+            L("The extraction engines write straight to storage, so BFE needs access to all files. Nothing leaves your device."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(24.dp))
-        Button(onClick = { requestAllFilesAccess() }) { Text("Allow access to all files") }
+        Button(onClick = { requestAllFilesAccess() }) { Text(L("Allow access to all files")) }
     }
 }

@@ -1,5 +1,6 @@
 package com.the412banner.bfe.nearby
 
+import com.the412banner.bfe.i18n.L
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -51,7 +52,7 @@ class NearbyService : Service() {
     override fun onCreate() {
         super.onCreate()
         (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Nearby devices", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
+            NotificationChannel(CHANNEL_ID, L("Nearby devices"), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
         )
         wifi = runCatching {
             (applicationContext.getSystemService(WIFI_SERVICE) as WifiManager)
@@ -85,11 +86,11 @@ class NearbyService : Service() {
         val who = NearbyManager.state.value.sending
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_server)
-            .setContentTitle("Nearby devices")
-            .setContentText(if (who.isEmpty()) "Copying files" else "Copying files with ${who.joinToString()}")
+            .setContentTitle(L("Nearby devices"))
+            .setContentText(if (who.isEmpty()) L("Copying files") else L("Copying files with %1\$s", who.joinToString()))
             .setOngoing(true).setOnlyAlertOnce(true)
             .apply { if (open != null) setContentIntent(open) }
-            .addAction(Notification.Action.Builder(null, "Turn off", stop).build())
+            .addAction(Notification.Action.Builder(null, L("Turn off"), stop).build())
             .build()
     }
 }

@@ -1,40 +1,42 @@
 package com.the412banner.bfe.media
 
+import com.the412banner.bfe.i18n.L
+
 /** VLC's deinterlacers. AUTO leaves VLC's own default (deinterlace only what is flagged interlaced). */
 enum class Deinterlace(val label: String, val mode: String?) {
-    AUTO("Auto", null),
-    OFF("Off", null),
-    YADIF("Yadif", "yadif"),
-    YADIF2X("Yadif 2×", "yadif2x"),
-    BLEND("Blend", "blend"),
-    BOB("Bob", "bob"),
-    LINEAR("Linear", "linear"),
-    MEAN("Mean", "mean"),
-    DISCARD("Discard", "discard"),
+    AUTO(L("Auto"), null),
+    OFF(L("Off"), null),
+    YADIF(L("Yadif"), "yadif"),
+    YADIF2X(L("Yadif 2×"), "yadif2x"),
+    BLEND(L("Blend"), "blend"),
+    BOB(L("Bob"), "bob"),
+    LINEAR(L("Linear"), "linear"),
+    MEAN(L("Mean"), "mean"),
+    DISCARD(L("Discard"), "discard"),
     X("X", "x"),
-    PHOSPHOR("Phosphor", "phosphor"),
-    IVTC("Film (IVTC)", "ivtc"),
+    PHOSPHOR(L("Phosphor"), "phosphor"),
+    IVTC(L("Film (IVTC)"), "ivtc"),
 }
 
-enum class Strength(val label: String) { OFF("Off"), LOW("Low"), MEDIUM("Medium"), HIGH("High") }
+enum class Strength(val label: String) { OFF(L("Off")), LOW(L("Low")), MEDIUM(L("Medium")), HIGH(L("High")) }
 
 /** VLC video filters that are compiled into libVLC for Android 3.6 and make sense on a phone. */
 enum class VideoLook(val label: String, val filter: String) {
-    OLD_MOVIE("Old film", "oldmovie"),
-    VHS("VHS", "vhs"),
-    WAVE("Waves", "wave"),
-    EDGES("Edges", "edgedetection"),
-    BLUR("Soft blur", "gaussianblur"),
-    ANTIFLICKER("Anti-flicker", "antiflicker"),
+    OLD_MOVIE(L("Old film"), "oldmovie"),
+    VHS(L("VHS"), "vhs"),
+    WAVE(L("Waves"), "wave"),
+    EDGES(L("Edges"), "edgedetection"),
+    BLUR(L("Soft blur"), "gaussianblur"),
+    ANTIFLICKER(L("Anti-flicker"), "antiflicker"),
 }
 
 /** Volume levelling from the ReplayGain tags in music files. */
-enum class ReplayGain(val label: String, val vlc: String) { OFF("Off", "none"), TRACK("Track", "track"), ALBUM("Album", "album") }
+enum class ReplayGain(val label: String, val vlc: String) { OFF(L("Off"), "none"), TRACK(L("Track"), "track"), ALBUM(L("Album"), "album") }
 
 /** Subtitle text size: VLC's relative font size, where a SMALLER number means BIGGER text. */
-enum class SubSize(val label: String, val rel: Int) { SMALL("Small", 20), NORMAL("Normal", 16), LARGE("Large", 12), HUGE("Huge", 8) }
+enum class SubSize(val label: String, val rel: Int) { SMALL(L("Small"), 20), NORMAL(L("Normal"), 16), LARGE(L("Large"), 12), HUGE(L("Huge"), 8) }
 
-enum class SubColor(val label: String, val rgb: Int) { WHITE("White", 0xFFFFFF), YELLOW("Yellow", 0xFFFF00), CYAN("Cyan", 0x7FFFFF) }
+enum class SubColor(val label: String, val rgb: Int) { WHITE(L("White"), 0xFFFFFF), YELLOW(L("Yellow"), 0xFFFF00), CYAN(L("Cyan"), 0x7FFFFF) }
 
 /**
  * Everything the player's effects sheet adjusts. Picture, geometry, sharpen, grain, equalizer,

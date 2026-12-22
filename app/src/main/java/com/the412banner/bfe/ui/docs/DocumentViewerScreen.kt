@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.docs
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -146,7 +147,7 @@ internal fun DocumentViewerScreen(uri: Uri?, explicitPath: String?, nameHint: St
     var source by remember { mutableStateOf<DocSource?>(null) }
     var kind by remember { mutableStateOf<DocKind?>(null) }
     var forceText by rememberSaveable { mutableStateOf(startAsText) }
-    var state by remember { mutableStateOf<DocState>(DocState.Loading("Opening…")) }
+    var state by remember { mutableStateOf<DocState>(DocState.Loading(L("Opening…"))) }
 
     var textZoom by remember { mutableIntStateOf(DocPrefs.textZoom(context)) }
     var wrap by remember { mutableStateOf(DocPrefs.wrap(context)) }
@@ -182,7 +183,7 @@ internal fun DocumentViewerScreen(uri: Uri?, explicitPath: String?, nameHint: St
             kind = k
             source = s
         }.onFailure {
-            state = DocState.Failed("Couldn't open the file", it.message ?: "The file couldn't be read.", false)
+            state = DocState.Failed(L("Couldn't open the file"), it.message ?: L("The file couldn't be read."), false)
         }
     }
 
@@ -191,7 +192,7 @@ internal fun DocumentViewerScreen(uri: Uri?, explicitPath: String?, nameHint: St
         val s = source ?: return@LaunchedEffect
         val k = kind
         written = null
-        state = DocState.Loading(if (k == DocKind.PDF || k == null || forceText) "Opening…" else "Converting…")
+        state = DocState.Loading(if (k == DocKind.PDF || k == null || forceText) L("Opening…") else L("Converting…"))
         state = withContext(Dispatchers.IO) { load(context, s, k, forceText) }
         if (state is DocState.Web) {
             val r = (state as DocState.Web).result
@@ -238,13 +239,13 @@ internal fun DocumentViewerScreen(uri: Uri?, explicitPath: String?, nameHint: St
         val s = source ?: return
         val st = state as? DocState.Text ?: return
         when {
-            st.doc.binary -> { AppSnackbar.show(context, "This looks like a binary file, so it opens read-only"); return }
-            st.doc.truncated -> { AppSnackbar.show(context, "This file is too big to edit in BFE"); return }
+            st.doc.binary -> { AppSnackbar.show(context, L("This looks like a binary file, so it opens read-only")); return }
+            st.doc.truncated -> { AppSnackbar.show(context, L("This file is too big to edit in BFE")); return }
         }
         scope.launch {
             withContext(Dispatchers.IO) { runCatching { EditorState.open(s.file, st.doc.encoding) } }
                 .onSuccess { closeFind(); editor = it }
-                .onFailure { AppSnackbar.show(context, it.message ?: "Couldn't open the file for editing") }
+                .onFailure { AppSnackbar.show(context, it.message ?: L("Couldn't open the file for editing")) }
         }
     }
 
@@ -258,8 +259,8 @@ internal fun DocumentViewerScreen(uri: Uri?, explicitPath: String?, nameHint: St
                 runCatching { saveEdited(context, ed, s.file, s.originalUri, s.file.startsWith(cacheRoot(context))) }
             }
             saving = false
-            r.onSuccess { AppSnackbar.show(context, "Saved"); then() }
-                .onFailure { AppSnackbar.show(context, "Couldn't save: ${it.message ?: it.javaClass.simpleName}", long = true) }
+            r.onSuccess { AppSnackbar.show(context, L("Saved")); then() }
+                .onFailure { AppSnackbar.show(context, L("Couldn't save: %1\$s", it.message ?: it.javaClass.simpleName), long = true) }
         }
     }
 
@@ -280,7 +281,7 @@ internal fun DocumentViewerScreen(uri: Uri?, explicitPath: String?, nameHint: St
     }
 
     val s = source
-    val name = s?.name ?: nameHint ?: "Document"
+    val name = s?.name ?: nameHint ?: L("Document")
     val shareUri = remember(s) { s?.let { shareUriFor(context, it) } }
     val docMime = remember(name) { guessMime(name, mime) }
 
@@ -289,57 +290,57 @@ internal fun DocumentViewerScreen(uri: Uri?, explicitPath: String?, nameHint: St
             title = name,
             subtitle = editor?.let { ed ->
                 val (ln, col) = ed.cursor()
-                "Ln $ln, Col $col · ${ed.encoding.label}${if (ed.dirty) " · edited" else ""}"
+                (if (ed.dirty) L("Ln %1\$s, Col %2\$s · %3\$s · edited", ln, col, ed.encoding.label) else L("Ln %1\$s, Col %2\$s · %3\$s", ln, col, ed.encoding.label))
             } ?: subtitleOf(state, kind),
             onBack = { when { editor != null -> closeEditor(onClose); finding -> closeFind(); else -> onClose() } },
         ) {
             val ed = editor
             if (ed != null) {
-                IconButton(onClick = { ed.undo() }, enabled = ed.canUndo) { Icon(Icons.AutoMirrored.Filled.Undo, "Undo") }
-                IconButton(onClick = { ed.redo() }, enabled = ed.canRedo) { Icon(Icons.AutoMirrored.Filled.Redo, "Redo") }
-                IconButton(onClick = { save() }, enabled = ed.dirty && !saving) { Icon(Icons.Filled.Save, "Save") }
-                IconButton(onClick = { closeEditor() }) { Icon(Icons.Filled.Check, "Done editing") }
+                IconButton(onClick = { ed.undo() }, enabled = ed.canUndo) { Icon(Icons.AutoMirrored.Filled.Undo, L("Undo")) }
+                IconButton(onClick = { ed.redo() }, enabled = ed.canRedo) { Icon(Icons.AutoMirrored.Filled.Redo, L("Redo")) }
+                IconButton(onClick = { save() }, enabled = ed.dirty && !saving) { Icon(Icons.Filled.Save, L("Save")) }
+                IconButton(onClick = { closeEditor() }) { Icon(Icons.Filled.Check, L("Done editing")) }
                 return@DocTopBar
             }
-            if (state is DocState.Text) IconButton(onClick = { startEditing() }) { Icon(Icons.Filled.Edit, "Edit") }
+            if (state is DocState.Text) IconButton(onClick = { startEditing() }) { Icon(Icons.Filled.Edit, L("Edit")) }
             val canFind = state is DocState.Text || (state is DocState.Web && written != null)
-            if (canFind) IconButton(onClick = { if (finding) closeFind() else finding = true }) { Icon(Icons.Filled.Search, "Find") }
+            if (canFind) IconButton(onClick = { if (finding) closeFind() else finding = true }) { Icon(Icons.Filled.Search, L("Find")) }
             if (state is DocState.Text || state is DocState.Web) {
                 TextSizeButton(textZoom) { textZoom = it; DocPrefs.setTextZoom(context, it) }
             }
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, L("More")) }
                 BfeDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     val st = state
                     if (st is DocState.Web && st.result.kind == DocKind.EPUB) {
-                        MenuRow("Contents", Icons.Filled.Toc) { menu = false; contents = true }
+                        MenuRow(L("Contents"), Icons.Filled.Toc) { menu = false; contents = true }
                     }
                     if (st is DocState.Pdf) {
-                        MenuRow("Go to page…", Icons.AutoMirrored.Filled.ArrowForward) { menu = false; gotoPage = true }
-                        MenuRow("Night mode", Icons.Filled.DarkMode, checked = night) { menu = false; night = !night; DocPrefs.setPdfNight(context, night) }
+                        MenuRow(L("Go to page…"), Icons.AutoMirrored.Filled.ArrowForward) { menu = false; gotoPage = true }
+                        MenuRow(L("Night mode"), Icons.Filled.DarkMode, checked = night) { menu = false; night = !night; DocPrefs.setPdfNight(context, night) }
                     }
                     if (st is DocState.Text) {
-                        MenuRow("Wrap lines", Icons.Filled.WrapText, checked = wrap) { menu = false; wrap = !wrap; DocPrefs.setWrap(context, wrap) }
-                        MenuRow("Line numbers", Icons.Filled.FormatListNumbered, checked = lineNumbers) { menu = false; lineNumbers = !lineNumbers; DocPrefs.setLineNumbers(context, lineNumbers) }
+                        MenuRow(L("Wrap lines"), Icons.Filled.WrapText, checked = wrap) { menu = false; wrap = !wrap; DocPrefs.setWrap(context, wrap) }
+                        MenuRow(L("Line numbers"), Icons.Filled.FormatListNumbered, checked = lineNumbers) { menu = false; lineNumbers = !lineNumbers; DocPrefs.setLineNumbers(context, lineNumbers) }
                     }
                     val k = kind
                     if (k != null && k.hasSource) {
                         val label = when {
-                            !forceText -> if (k == DocKind.CSV || k == DocKind.TSV) "Open as text" else "View source"
-                            k == DocKind.CSV || k == DocKind.TSV -> "View as table"
-                            else -> "View document"
+                            !forceText -> if (k == DocKind.CSV || k == DocKind.TSV) L("Open as text") else L("View source")
+                            k == DocKind.CSV || k == DocKind.TSV -> L("View as table")
+                            else -> L("View document")
                         }
                         MenuRow(label, if (forceText) Icons.Filled.Description else Icons.Filled.TextSnippet) { menu = false; closeFind(); forceText = !forceText }
                     }
                     if (st is DocState.Pdf || (st is DocState.Web && written != null)) {
-                        MenuRow("Print…", Icons.Filled.Print) {
+                        MenuRow(L("Print…"), Icons.Filled.Print) {
                             menu = false
                             printDocument(context, name, st, webView, s?.file)
                         }
                     }
                     if (shareUri != null) {
-                        MenuRow("Share", Icons.Filled.Share) { menu = false; share(context, shareUri, docMime, name) }
-                        MenuRow("Open with…", Icons.AutoMirrored.Filled.OpenInNew) { menu = false; openWith = true }
+                        MenuRow(L("Share"), Icons.Filled.Share) { menu = false; share(context, shareUri, docMime, name) }
+                        MenuRow(L("Open with…"), Icons.AutoMirrored.Filled.OpenInNew) { menu = false; openWith = true }
                     }
                 }
             }
@@ -367,17 +368,16 @@ internal fun DocumentViewerScreen(uri: Uri?, explicitPath: String?, nameHint: St
                 is DocState.Loading -> DocNotice(Icons.Filled.Description, st.label, null)
                 is DocState.Failed -> DocNotice(
                     Icons.Filled.ErrorOutline, st.title, st.message,
-                    primary = if (shareUri != null) "Open with…" to { openWith = true } else null,
-                    secondary = if (st.textFallback) "Open as text" to { forceText = true } else null,
+                    primary = if (shareUri != null) L("Open with…") to { openWith = true } else null,
+                    secondary = if (st.textFallback) L("Open as text") to { forceText = true } else null,
                 )
                 DocState.Legacy -> {
                     val ext = name.substringAfterLast('.', "").lowercase()
                     DocNotice(
                         Icons.Filled.Description,
-                        "This older Office format can't be shown in BFE",
-                        "${if (ext.isNotEmpty()) ".$ext" else "This"} is the binary format of Office 97–2003, which BFE's viewer doesn't read. " +
-                            "Open it with another app, or save it as ${modernOf(ext)} to view it here.",
-                        primary = if (shareUri != null) "Open with…" to { openWith = true } else null,
+                        L("This older Office format can't be shown in BFE"),
+                        L("%1\$s is the binary format of Office 97–2003, which BFE's viewer doesn't read. Open it with another app, or save it as %2\$s to view it here.", if (ext.isNotEmpty()) ".$ext" else L("This"), modernOf(ext)),
+                        primary = if (shareUri != null) L("Open with…") to { openWith = true } else null,
                     )
                 }
                 is DocState.Pdf -> {
@@ -431,9 +431,9 @@ internal fun DocumentViewerScreen(uri: Uri?, explicitPath: String?, nameHint: St
             if (w.result.kind == DocKind.EPUB) {
                 val pages = w.result.pages
                 DocBottomBar {
-                    DocBarButton(null, Icons.AutoMirrored.Filled.ArrowBack, onClick = { closeFind(); request = PageRequest(request.page - 1, null, request.nonce + 1) }, enabled = request.page > 0, contentDescription = "Previous chapter")
+                    DocBarButton(null, Icons.AutoMirrored.Filled.ArrowBack, onClick = { closeFind(); request = PageRequest(request.page - 1, null, request.nonce + 1) }, enabled = request.page > 0, contentDescription = L("Previous chapter"))
                     DocBarButton("${request.page + 1} / ${pages.size} · ${pages[request.page.coerceIn(0, pages.size - 1)].title}", Icons.Filled.Toc, onClick = { contents = true })
-                    DocBarButton(null, Icons.AutoMirrored.Filled.ArrowForward, onClick = { closeFind(); request = PageRequest(request.page + 1, null, request.nonce + 1) }, enabled = request.page < pages.size - 1, contentDescription = "Next chapter")
+                    DocBarButton(null, Icons.AutoMirrored.Filled.ArrowForward, onClick = { closeFind(); request = PageRequest(request.page + 1, null, request.nonce + 1) }, enabled = request.page < pages.size - 1, contentDescription = L("Next chapter"))
                 }
             } else {
                 SheetTabs(w.result.pages.map { it.title }, request.page) { i -> closeFind(); request = PageRequest(i, null, request.nonce + 1) }
@@ -471,13 +471,13 @@ internal fun DocumentViewerScreen(uri: Uri?, explicitPath: String?, nameHint: St
     leaveEditor?.let { leave ->
         OutlinedAlertDialog(
             onDismissRequest = { leaveEditor = null },
-            title = { Text("Save changes?") },
-            text = { Text("$name has changes that aren't saved yet.") },
-            confirmButton = { TextButton(onClick = { leaveEditor = null; save(leave) }) { Text("Save") } },
+            title = { Text(L("Save changes?")) },
+            text = { Text(L("%1\$s has changes that aren't saved yet.", name)) },
+            confirmButton = { TextButton(onClick = { leaveEditor = null; save(leave) }) { Text(L("Save")) } },
             dismissButton = {
                 Row {
-                    TextButton(onClick = { leaveEditor = null; leave() }) { Text("Discard") }
-                    TextButton(onClick = { leaveEditor = null }) { Text("Keep editing") }
+                    TextButton(onClick = { leaveEditor = null; leave() }) { Text(L("Discard")) }
+                    TextButton(onClick = { leaveEditor = null }) { Text(L("Keep editing")) }
                 }
             },
         )
@@ -490,7 +490,7 @@ private fun MenuRow(label: String, icon: ImageVector, checked: Boolean? = null, 
     DropdownMenuItem(
         text = { Text(label) },
         leadingIcon = { Icon(icon, null) },
-        trailingIcon = if (checked == true) ({ Icon(Icons.Filled.Check, "On", tint = MaterialTheme.colorScheme.primary) }) else null,
+        trailingIcon = if (checked == true) ({ Icon(Icons.Filled.Check, L("On"), tint = MaterialTheme.colorScheme.primary) }) else null,
         onClick = onClick,
     )
 }
@@ -537,7 +537,7 @@ private fun SheetTabs(titles: List<String>, selected: Int, onSelect: (Int) -> Un
 @Composable
 private fun ContentsSheet(result: DocResult, current: Int, onDismiss: () -> Unit, onPick: (Int, String?) -> Unit) {
     DocSheet(onDismiss) {
-        Text("Contents", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 20.dp, top = 4.dp, bottom = 8.dp))
+        Text(L("Contents"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 20.dp, top = 4.dp, bottom = 8.dp))
         val entries = result.toc.ifEmpty { result.pages.mapIndexed { i, p -> com.the412banner.bfe.docs.TocEntry(p.title, i, null, 0) } }
         LazyColumn(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
             itemsIndexed(entries) { _, e ->
@@ -554,37 +554,37 @@ private fun GoToPageDialog(count: Int, current: Int, onDismiss: () -> Unit, onGo
     val ok = n != null && n in 1..count
     OutlinedAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Go to page") },
+        title = { Text(L("Go to page")) },
         text = {
             Column {
                 OutlinedTextField(
                     value = text,
                     onValueChange = { v -> text = v.filter { it.isDigit() }.take(6) },
                     singleLine = true,
-                    label = { Text("Page (1–$count)") },
+                    label = { Text(L("Page (1–%1\$s)", count)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
                 Spacer(Modifier.height(4.dp))
             }
         },
-        confirmButton = { TextButton(onClick = { n?.let(onGo) }, enabled = ok) { Text("Go") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = { n?.let(onGo) }, enabled = ok) { Text(L("Go")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L("Cancel")) } },
     )
 }
 
 private fun subtitleOf(state: DocState, kind: DocKind?): String? = when (state) {
-    is DocState.Pdf -> "PDF · ${state.doc.pageCount} page${if (state.doc.pageCount == 1) "" else "s"}"
+    is DocState.Pdf -> (if (state.doc.pageCount == 1) L("PDF · %1\$s page", state.doc.pageCount) else L("PDF · %1\$s pages", state.doc.pageCount))
     is DocState.Text -> buildString {
         append(state.doc.encoding.label).append(" · ").append("%,d".format(state.doc.lineCount)).append(if (state.doc.lineCount == 1) " line" else " lines")
-        if (state.doc.truncated) append(" · start of the file")
-        if (state.doc.binary) append(" · looks binary")
+        if (state.doc.truncated) append(" · " + L("start of the file"))
+        if (state.doc.binary) append(" · " + L("looks binary"))
     }
     is DocState.Web -> {
         val r = state.result
         val n = r.pages.size
         when (r.kind) {
-            DocKind.EPUB -> "EPUB · $n chapter${if (n == 1) "" else "s"}"
-            DocKind.XLSX, DocKind.ODS -> "${r.kind.label} · $n sheet${if (n == 1) "" else "s"}"
+            DocKind.EPUB -> (if (n == 1) L("EPUB · %1\$s chapter", n) else L("EPUB · %1\$s chapters", n))
+            DocKind.XLSX, DocKind.ODS -> (if (n == 1) L("%1\$s · %2\$s sheet", r.kind.label, n) else L("%1\$s · %2\$s sheets", r.kind.label, n))
             else -> r.kind.label
         }
     }
@@ -609,12 +609,12 @@ private fun cacheRoot(ctx: Context) = File(ctx.cacheDir, "docview")
 private fun resolveSource(ctx: Context, uri: Uri?, explicitPath: String?, nameHint: String?): DocSource {
     val path = explicitPath ?: uri?.let { runCatching { IncomingFile.resolvePath(ctx, it) }.getOrNull() }
     path?.let { File(it) }?.takeIf { it.isFile && it.canRead() }?.let { f -> return DocSource(f, nameHint ?: f.name, uri) }
-    val u = uri ?: throw DocException("The file couldn't be found.")
+    val u = uri ?: throw DocException(L("The file couldn't be found."))
     val meta = runCatching { IncomingFile.meta(ctx, u) }.getOrNull()
     val name = (nameHint ?: meta?.name ?: "document").replace('/', '_')
     val dir = File(cacheRoot(ctx), "incoming/" + sha1(u.toString()).take(16)).apply { mkdirs() }
     val out = File(dir, name)
-    val input = ctx.contentResolver.openInputStream(u) ?: throw DocException("The app that shared the file didn't provide it.")
+    val input = ctx.contentResolver.openInputStream(u) ?: throw DocException(L("The app that shared the file didn't provide it."))
     input.use { i -> out.outputStream().use { o -> i.copyTo(o, 256 * 1024) } }
     return DocSource(out, name, u)
 }
@@ -634,7 +634,7 @@ private fun load(ctx: Context, s: DocSource, kind: DocKind?, asText: Boolean): D
         kind == DocKind.LEGACY_OFFICE -> DocState.Legacy
         kind == null -> {
             val texty = runCatching { DocFormats.sniff(s.file) == DocKind.TEXT }.getOrDefault(false)
-            DocState.Failed("BFE can't show this kind of file", "Open it with another app.", texty)
+            DocState.Failed(L("BFE can't show this kind of file"), L("Open it with another app."), texty)
         }
         else -> {
             val root = cacheRoot(ctx)
@@ -644,11 +644,11 @@ private fun load(ctx: Context, s: DocSource, kind: DocKind?, asText: Boolean): D
         }
     }
 } catch (e: DocException) {
-    DocState.Failed("Couldn't show this document", e.message ?: "The document couldn't be read.", kind?.hasSource == true)
+    DocState.Failed(L("Couldn't show this document"), e.message ?: L("The document couldn't be read."), kind?.hasSource == true)
 } catch (e: OutOfMemoryError) {
-    DocState.Failed("Couldn't show this document", "It's too big for BFE's viewer.", kind?.hasSource == true)
+    DocState.Failed(L("Couldn't show this document"), L("It's too big for BFE's viewer."), kind?.hasSource == true)
 } catch (e: Exception) {
-    DocState.Failed("Couldn't show this document", e.message ?: e.javaClass.simpleName, kind?.hasSource == true)
+    DocState.Failed(L("Couldn't show this document"), e.message ?: e.javaClass.simpleName, kind?.hasSource == true)
 }
 
 private fun shareUriFor(ctx: Context, s: DocSource): Uri? =
@@ -661,18 +661,18 @@ private fun share(ctx: Context, uri: Uri, mime: String, name: String) {
             type = mime
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }, "Share $name"))
-    }.onFailure { AppSnackbar.show(ctx, "Couldn't share $name") }
+        }, L("Share %1\$s", name)))
+    }.onFailure { AppSnackbar.show(ctx, L("Couldn't share %1\$s", name)) }
 }
 
 /** A link to another local file: BFE's viewer when it reads it, else whatever app views it. */
 private fun openLocal(ctx: Context, f: File) {
-    if (!f.isFile) { AppSnackbar.show(ctx, "${f.name} isn't there"); return }
+    if (!f.isFile) { AppSnackbar.show(ctx, L("%1\$s isn't there", f.name)); return }
     if (DocFormats.isViewable(f.name)) { DocumentViewer.open(ctx, f.absolutePath, null, f.name); return }
     val uri = runCatching { FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", f) }.getOrNull() ?: return
     runCatching {
-        ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW).setDataAndType(uri, guessMime(f.name, null)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Open ${f.name}"))
-    }.onFailure { AppSnackbar.show(ctx, "No app opens ${f.name}") }
+        ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW).setDataAndType(uri, guessMime(f.name, null)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), L("Open %1\$s", f.name)))
+    }.onFailure { AppSnackbar.show(ctx, L("No app opens %1\$s", f.name)) }
 }
 
 private fun printDocument(ctx: Context, name: String, state: DocState, webView: WebView?, file: File?) {
@@ -683,7 +683,7 @@ private fun printDocument(ctx: Context, name: String, state: DocState, webView: 
         else -> return
     }
     runCatching { pm.print(name, adapter, PrintAttributes.Builder().build()) }
-        .onFailure { AppSnackbar.show(ctx, "Printing isn't available") }
+        .onFailure { AppSnackbar.show(ctx, L("Printing isn't available")) }
 }
 
 /** Hands the PDF itself to the print system (it paginates and previews it). */

@@ -1,5 +1,6 @@
 package com.the412banner.bfe
 
+import com.the412banner.bfe.i18n.L
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -84,7 +85,7 @@ object DocumentViewer {
 
     fun open(context: Context, path: String?, uri: Uri?, name: String, mime: String? = null, forceText: Boolean = false) {
         runCatching { context.startActivity(intent(context, path, uri, name, mime, forceText)) }
-            .onFailure { AppSnackbar.show(context, "Couldn't open $name") }
+            .onFailure { AppSnackbar.show(context, L("Couldn't open %1\$s", name)) }
     }
 
     fun component(context: Context): ComponentName = ComponentName(context, DocumentViewerActivity::class.java)

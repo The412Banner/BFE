@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.internals
 
+import com.the412banner.bfe.i18n.L
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
@@ -62,26 +63,26 @@ internal fun ApkInternalsScreen(tool: InternalsTool, path: String?, uri: Uri?, e
                 val real = path ?: uri?.let { runCatching { IncomingFile.resolvePath(context, it) }.getOrNull() }
                 val f = real?.let { File(it) }?.takeIf { it.isFile && it.canRead() }
                     ?: uri?.let { stageUri(context, it, name.replace('/', '_')) }
-                    ?: throw IOException("The file couldn't be read.")
+                    ?: throw IOException(L("The file couldn't be read."))
                 Resolved.Ready(f, ApkEntries.isZip(f))
-            }.getOrElse { Resolved.Failed(it.message ?: "The file couldn't be read.") }
+            }.getOrElse { Resolved.Failed(it.message ?: L("The file couldn't be read.")) }
         }
     }
     when (val r = resolved) {
         Resolved.Loading -> Column(Modifier.fillMaxSize()) {
             DocTopBar(name, null, onBack = onClose) {}
-            DocNotice(Icons.Filled.Android, "Opening…", null)
+            DocNotice(Icons.Filled.Android, L("Opening…"), null)
         }
         is Resolved.Failed -> Column(Modifier.fillMaxSize()) {
             BackHandler { onClose() }
             DocTopBar(name, null, onBack = onClose) {}
-            DocNotice(Icons.Filled.ErrorOutline, "Couldn't open $name", r.message)
+            DocNotice(Icons.Filled.ErrorOutline, L("Couldn't open %1\$s", name), r.message)
         }
         is Resolved.Ready -> {
             val f = r.file
             when (tool) {
                 InternalsTool.HUB ->
-                    if (r.isZip) ApkHubScreen(f, onClose) else NotThisKind(name, "This isn't an APK.", onClose)
+                    if (r.isZip) ApkHubScreen(f, onClose) else NotThisKind(name, L("This isn't an APK."), onClose)
                 InternalsTool.AXML -> {
                     val src = when {
                         entry != null -> InternalsSource(f, entry)
@@ -114,7 +115,7 @@ private fun NotThisKind(name: String, message: String, onClose: () -> Unit) {
     BackHandler { onClose() }
     Column(Modifier.fillMaxSize()) {
         DocTopBar(name, null, onBack = onClose) {}
-        DocNotice(Icons.Filled.ErrorOutline, "Couldn't open $name", message)
+        DocNotice(Icons.Filled.ErrorOutline, L("Couldn't open %1\$s", name), message)
     }
 }
 
@@ -142,7 +143,7 @@ internal fun ApkHubScreen(apk: File, onClose: () -> Unit) {
                         names.count { it.first.endsWith(".class") })
                 }
             }
-        }.onSuccess { info = it }.onFailure { error = it.message ?: "The APK couldn't be read." }
+        }.onSuccess { info = it }.onFailure { error = it.message ?: L("The APK couldn't be read.") }
     }
     fun open(tool: InternalsTool, entry: String?) {
         context.startActivity(ApkInternalsActivity.intent(context, tool, apk.absolutePath, null, entry?.substringAfterLast('/') ?: apk.name, entry))
@@ -151,42 +152,42 @@ internal fun ApkHubScreen(apk: File, onClose: () -> Unit) {
         val m = info?.meta
         DocTopBar(
             title = m?.label?.ifBlank { null } ?: apk.name,
-            subtitle = m?.let { listOf(it.packageName, "${it.versionName} (${it.versionCode})").joinToString(" · ") } ?: "APK internals",
+            subtitle = m?.let { listOf(it.packageName, "${it.versionName} (${it.versionCode})").joinToString(" · ") } ?: L("APK internals"),
             onBack = onClose,
         ) {}
         Box(Modifier.weight(1f).fillMaxWidth()) {
             val i = info
             when {
-                error != null -> DocNotice(Icons.Filled.ErrorOutline, "Couldn't read ${apk.name}", error)
-                i == null -> DocNotice(Icons.Filled.Android, "Reading ${apk.name}…", null)
+                error != null -> DocNotice(Icons.Filled.ErrorOutline, L("Couldn't read %1\$s", apk.name), error)
+                i == null -> DocNotice(Icons.Filled.Android, L("Reading %1\$s…", apk.name), null)
                 else -> DocSurface {
                     LazyColumn(Modifier.fillMaxSize()) {
-                        item { InternalsHeader("APK internals") }
+                        item { InternalsHeader(L("APK internals")) }
                         if (i.hasManifest) item {
-                            InternalsRow(Icons.Filled.Code, "AndroidManifest.xml", "Binary XML · view, edit, save into the APK", { open(InternalsTool.AXML, "AndroidManifest.xml") })
+                            InternalsRow(Icons.Filled.Code, "AndroidManifest.xml", L("Binary XML · view, edit, save into the APK"), { open(InternalsTool.AXML, "AndroidManifest.xml") })
                         }
                         if (i.hasArsc) item {
-                            InternalsRow(Icons.Filled.Inventory2, "Resources", "resources.arsc · strings, colours, sizes per language and screen", { open(InternalsTool.ARSC, "resources.arsc") })
+                            InternalsRow(Icons.Filled.Inventory2, L("Resources"), L("resources.arsc · strings, colours, sizes per language and screen"), { open(InternalsTool.ARSC, "resources.arsc") })
                         }
                         if (i.dex.isNotEmpty()) {
-                            item { InternalsHeader("Dex files (${i.dex.size})") }
+                            item { InternalsHeader(L("Dex files (%1\$s)", i.dex.size)) }
                             if (i.dex.size > 1) item {
-                                InternalsRow(Icons.Filled.Memory, "All dex files", "Browse every dex of this APK, one at a time", { open(InternalsTool.DEX, null) })
+                                InternalsRow(Icons.Filled.Memory, L("All dex files"), L("Browse every dex of this APK, one at a time"), { open(InternalsTool.DEX, null) })
                             }
                             items(i.dex, key = { it.first }) { (n, size) ->
-                                InternalsRow(Icons.Filled.Memory, n, "Classes, search, smali", { open(InternalsTool.DEX, n) }, end = StringUtils.formatBytes(size))
+                                InternalsRow(Icons.Filled.Memory, n, L("Classes, search, smali"), { open(InternalsTool.DEX, n) }, end = StringUtils.formatBytes(size))
                             }
                         }
                         if (i.classes > 0) item {
-                            InternalsHeader("Java classes")
-                            InternalsRow(Icons.Filled.Code, "${i.classes} .class files", "javap-style view", { open(InternalsTool.JAVA, null) })
+                            InternalsHeader(L("Java classes"))
+                            InternalsRow(Icons.Filled.Code, L("%1\$s .class files", i.classes), L("javap-style view"), { open(InternalsTool.JAVA, null) })
                         }
                         val meta = i.meta
                         if (meta != null) item {
-                            InternalsHeader("Package")
+                            InternalsHeader(L("Package"))
                             InternalsRow(null, meta.packageName, listOfNotNull(
-                                "version ${meta.versionName} (${meta.versionCode})",
-                                meta.minSdk?.let { "min SDK $it" }, meta.targetSdk?.let { "target SDK $it" },
+                                L("version %1\$s (%2\$s)", meta.versionName, meta.versionCode),
+                                meta.minSdk?.let { L("min SDK %1\$s", it) }, meta.targetSdk?.let { L("target SDK %1\$s", it) },
                             ).joinToString(" · "), null, divider = false)
                         }
                     }

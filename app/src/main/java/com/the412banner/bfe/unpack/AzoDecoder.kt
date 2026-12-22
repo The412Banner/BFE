@@ -1,5 +1,6 @@
 package com.the412banner.bfe.unpack
 
+import com.the412banner.bfe.i18n.L
 import java.io.DataInputStream
 import java.io.IOException
 import java.io.InputStream
@@ -68,7 +69,7 @@ class AzoDecoder {
     private fun readMainHeader(din: DataInputStream): Boolean {
         val version = din.readUnsignedByte()
         val filter = din.readUnsignedByte()
-        if (version != '1'.code || filter > 1) throw IOException("Not an AZO stream (version $version, filter $filter)")
+        if (version != '1'.code || filter > 1) throw IOException(L("Not an AZO stream (version %1\$s, filter %2\$s)", version, filter))
         return filter == 1
     }
 
@@ -78,7 +79,7 @@ class AzoDecoder {
         val comp = din.readInt().toLong() and 0xFFFFFFFFL
         val check = din.readInt()
         if (uncomp == 0L && comp == 0L && check == 0) return null
-        if (uncomp > Int.MAX_VALUE - 16 || comp > Int.MAX_VALUE - 16) throw IOException("AZO block too large")
+        if (uncomp > Int.MAX_VALUE - 16 || comp > Int.MAX_VALUE - 16) throw IOException(L("AZO block too large"))
         val out: ByteArray
         if (comp == uncomp) {
             out = ByteArray(comp.toInt())
@@ -167,11 +168,11 @@ class AzoDecoder {
     private fun peek(distance: Long): Int {
         if (writePos > distance) return out[(writePos - distance - 1).toInt()].toInt() and 0xFF
         if (writePos == 0 && distance == 0L) return 0
-        throw IOException("Corrupt AZO data (match before start of block)")
+        throw IOException(L("Corrupt AZO data (match before start of block)"))
     }
 
     private fun write(c: Int) {
-        if (writePos >= out.size) throw IOException("Corrupt AZO data (block overrun)")
+        if (writePos >= out.size) throw IOException(L("Corrupt AZO data (block overrun)"))
         out[writePos++] = c.toByte()
     }
 
@@ -249,7 +250,7 @@ class AzoDecoder {
             historyShortLen.addRecent(long)
             long
         }
-        if (historyIndex !in 0 until 128) throw IOException("Corrupt AZO data (history index)")
+        if (historyIndex !in 0 until 128) throw IOException(L("Corrupt AZO data (history index)"))
         val len = historyLen.getAndUpdate(historyIndex).toLong() and 0xFFFFFFFFL
         val pos = historyPos.getAndUpdate(historyIndex).toLong() and 0xFFFFFFFFL
         val dist = writePos - pos
@@ -264,7 +265,7 @@ class AzoDecoder {
         var temp = ((dist - 1 - 16) / 4 + 1) ushr 1
         while (temp != 0L) { temp = temp ushr 1; shift++ }
         val index = 16 + shift * 4 + ((dist - 1 - 16) - ((1L shl shift) - 1) * 4) / (1L shl shift)
-        if (index !in 0..127) throw IOException("Corrupt AZO data (distance)")
+        if (index !in 0..127) throw IOException(L("Corrupt AZO data (distance)"))
         return index.toInt()
     }
 
@@ -279,7 +280,7 @@ class AzoDecoder {
     private class History(size: Int) {
         val data = IntArray(size)
         fun getAndUpdate(index: Int): Int {
-            if (index !in data.indices) throw IOException("Corrupt AZO data (history)")
+            if (index !in data.indices) throw IOException(L("Corrupt AZO data (history)"))
             val v = data[index]
             for (i in index downTo 1) data[i] = data[i - 1]
             data[0] = v
@@ -364,7 +365,7 @@ class AzoDecoder {
                 probs[idx] = p - p / (1 shl moveBits)
             }
             update()
-            if (readError) throw IOException("Corrupt AZO data (input exhausted)")
+            if (readError) throw IOException(L("Corrupt AZO data (input exhausted)"))
             return bit
         }
 

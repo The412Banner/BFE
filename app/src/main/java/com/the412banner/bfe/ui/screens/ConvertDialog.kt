@@ -3,6 +3,7 @@
 
 package com.the412banner.bfe.ui.screens
 
+import com.the412banner.bfe.i18n.L
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -62,11 +63,11 @@ internal fun ConvertDialog(
 
     OutlinedAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Convert to MP4") },
+        title = { Text(L("Convert to MP4")) },
         text = {
             Column(modifier = Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState())) {
                 if (ffmpegMissing) {
-                    Text("The bundled ffmpeg isn't available on this install.", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                    Text(L("The bundled ffmpeg isn't available on this install."), color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                     Spacer(Modifier.height(6.dp))
                 }
                 if (skippedBink2.isNotEmpty()) {
@@ -76,20 +77,20 @@ internal fun ConvertDialog(
                     )
                     Spacer(Modifier.height(6.dp))
                 }
-                Text("H.264 + AAC in an MP4 container (streaming-friendly).", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                Text(L("H.264 + AAC in an MP4 container (streaming-friendly)."), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                 Spacer(Modifier.height(6.dp))
                 if (inputNames.size == 1) {
                     OutlinedTextField(
                         value = names[0], onValueChange = { v -> names = listOf(v) },
-                        label = { Text("Output name") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                        label = { Text(L("Output name")) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                     )
                 } else {
-                    Text("${inputNames.size} videos → <name>.mp4 next to each other:", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(L("%1\$s videos → <name>.mp4 next to each other:", inputNames.size), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     inputNames.take(6).forEachIndexed { i, n -> Text("• $n → ${names[i]}", fontSize = 11.sp) }
-                    if (inputNames.size > 6) Text("…and ${inputNames.size - 6} more", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (inputNames.size > 6) Text(L("…and %1\$s more", inputNames.size - 6), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("Quality", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(L("Quality"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                     ConvertQuality.values().forEachIndexed { i, q ->
                         SegmentedButton(selected = quality == q, onClick = { quality = q }, shape = SegmentedButtonDefaults.itemShape(i, ConvertQuality.values().size)) {
@@ -98,15 +99,15 @@ internal fun ConvertDialog(
                     }
                 }
                 Text(
-                    "x264 ${quality.preset}, CRF ${quality.crf} — " + when (quality) {
-                        ConvertQuality.FAST -> "quickest, larger files"
-                        ConvertQuality.BALANCED -> "good default"
-                        ConvertQuality.HIGH -> "slowest, best quality per MB"
+                    L("x264 %1\$s, CRF %2\$s —", quality.preset, quality.crf) + " " + when (quality) {
+                        ConvertQuality.FAST -> L("quickest, larger files")
+                        ConvertQuality.BALANCED -> L("good default")
+                        ConvertQuality.HIGH -> L("slowest, best quality per MB")
                     },
                     fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(8.dp))
-                Text("Resolution", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(L("Resolution"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                     ConvertResolution.values().forEachIndexed { i, r ->
                         SegmentedButton(selected = resolution == r, onClick = { resolution = r }, shape = SegmentedButtonDefaults.itemShape(i, ConvertResolution.values().size)) {
@@ -115,17 +116,17 @@ internal fun ConvertDialog(
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("Audio", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(L("Audio"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    SegmentedButton(selected = keepAudio, onClick = { keepAudio = true }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text("Keep (AAC 160k)", fontSize = 11.sp) }
-                    SegmentedButton(selected = !keepAudio, onClick = { keepAudio = false }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text("None", fontSize = 11.sp) }
+                    SegmentedButton(selected = keepAudio, onClick = { keepAudio = true }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text(L("Keep (AAC 160k)"), fontSize = 11.sp) }
+                    SegmentedButton(selected = !keepAudio, onClick = { keepAudio = false }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text(L("None"), fontSize = 11.sp) }
                 }
                 if (otherPaneName != null) {
                     Spacer(Modifier.height(8.dp))
-                    Text("Save to", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(L("Save to"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        SegmentedButton(selected = !toOther, onClick = { toOther = false }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text("This folder", fontSize = 11.sp) }
-                        SegmentedButton(selected = toOther, onClick = { toOther = true }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text("Other pane: $otherPaneName", fontSize = 11.sp, maxLines = 1) }
+                        SegmentedButton(selected = !toOther, onClick = { toOther = false }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text(L("This folder"), fontSize = 11.sp) }
+                        SegmentedButton(selected = toOther, onClick = { toOther = true }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text(L("Other pane: %1\$s", otherPaneName), fontSize = 11.sp, maxLines = 1) }
                     }
                 }
             }
@@ -133,8 +134,8 @@ internal fun ConvertDialog(
         confirmButton = {
             TextButton(enabled = canConfirm, onClick = {
                 onConfirm(ConvertChoice(names.map { if (it.lowercase().endsWith(".mp4")) it else "$it.mp4" }, quality, resolution, keepAudio, toOther && otherPaneName != null))
-            }) { Text("Convert") }
+            }) { Text(L("Convert")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L("Cancel")) } },
     )
 }

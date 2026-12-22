@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.screens.server
 
+import com.the412banner.bfe.i18n.L
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
@@ -32,7 +33,7 @@ fun QrCodeImage(text: String, size: Dp = 176.dp, modifier: Modifier = Modifier) 
             .clip(RoundedCornerShape(10.dp))
             .background(Color.White)
             .padding(10.dp)
-            .semantics { contentDescription = "QR code for $text" },
+            .semantics { contentDescription = L("QR code for %1\$s", text) },
     ) {
         val n = qr.size
         // Whole-pixel modules, centred: fractional cells leave hairline seams some scanners trip on.

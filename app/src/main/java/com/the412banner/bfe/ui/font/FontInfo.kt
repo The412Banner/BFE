@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.font
 
+import com.the412banner.bfe.i18n.L
 import java.io.File
 import java.io.RandomAccessFile
 
@@ -27,15 +28,15 @@ internal object FontInfoReader {
         val tag = raf.readInt()
         when (tag) {
             0x00010000, TRUE -> sfnt(raf, 0, "TrueType", 1)
-            OTTO -> sfnt(raf, 0, "OpenType (CFF)", 1)
+            OTTO -> sfnt(raf, 0, L("OpenType (CFF)"), 1)
             TTCF -> {
                 raf.seek(8)
                 val count = raf.readInt()
                 val first = raf.readInt().toLong() and 0xFFFFFFFFL
-                sfnt(raf, first, "TrueType collection", count.coerceAtLeast(1))
+                sfnt(raf, first, L("TrueType collection"), count.coerceAtLeast(1))
             }
-            WOFF -> FontInfo("WOFF web font", null, null, null, null, 1)
-            WOF2 -> FontInfo("WOFF2 web font", null, null, null, null, 1)
+            WOFF -> FontInfo(L("WOFF web font"), null, null, null, null, 1)
+            WOF2 -> FontInfo(L("WOFF2 web font"), null, null, null, null, 1)
             else -> null
         }
     }

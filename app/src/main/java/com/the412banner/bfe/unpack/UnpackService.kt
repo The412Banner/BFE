@@ -1,5 +1,6 @@
 package com.the412banner.bfe.unpack
 
+import com.the412banner.bfe.i18n.L
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -451,11 +452,11 @@ class UnpackService : Service() {
             it.copy(
                 phase = UnpackPhase.EXTRACTING,
                 archiveType = when {
-                    engine == Unarc.ENGINE -> "FreeArc repack"
-                    engine == Unarc.ENGINE_LAYERS -> "FreeArc repack (with extra layers)"
-                    isInno -> "InnoSetup installer"
+                    engine == Unarc.ENGINE -> L("FreeArc repack")
+                    engine == Unarc.ENGINE_LAYERS -> L("FreeArc repack (with extra layers)")
+                    isInno -> L("InnoSetup installer")
                     isExtra -> extraProbe?.typeLabel
-                    isInplace -> "Space-saving unpack"
+                    isInplace -> L("Space-saving unpack")
                     else -> info?.type
                 },
             )
@@ -569,7 +570,7 @@ class UnpackService : Service() {
                 // Unpacks and frees the download as it goes. Progress = bytes written against the
                 // unpacked total (or the download freed, when the total isn't known up front).
                 val (baseCount, _) = measureDir(destDir)
-                update { it.copy(currentFile = "Checking the download before anything is deleted…") }
+                update { it.copy(currentFile = L("Checking the download before anything is deleted…")) }
                 refresh()
                 val r = SpaceSaver.run(
                     ctx, archive, destDir, verify = true, eager = spec.spaceEager,
@@ -634,7 +635,7 @@ class UnpackService : Service() {
                     update {
                         it.copy(
                             batchIndex = idx + 1,
-                            currentFile = if (batchTotal > 1) "Installer ${idx + 1}/$batchTotal — ${installer.name}" else it.currentFile,
+                            currentFile = if (batchTotal > 1) L("Installer %1\$s/%2\$s — %3\$s", idx + 1, batchTotal, installer.name) else it.currentFile,
                         )
                     }
                     refresh()
@@ -673,12 +674,12 @@ class UnpackService : Service() {
                     onProcess = { started(job, it) },
                 )
             }
-        }.getOrElse { SevenZip.Result(-1, it.message ?: "exec failed") }
+        }.getOrElse { SevenZip.Result(-1, it.message ?: L("exec failed")) }
 
         // Unwrap a single inner .tar (a .wcp/.tzst/.tar.gz decompresses to just its .tar) so one
         // action lands the real files. 7-Zip path only; best-effort; only when the first pass won.
         if (!isInno && !isInplace && !job.cancelled && result.exitCode <= 1) {
-            update { it.copy(currentFile = "Unpacking inner archive…", percent = 0) }
+            update { it.copy(currentFile = L("Unpacking inner archive…"), percent = 0) }
             refresh()
             runCatching {
                 SevenZip.unwrapSingleTar(
@@ -714,7 +715,7 @@ class UnpackService : Service() {
             )
             else -> last.copy(
                 phase = UnpackPhase.ERROR, elapsedMs = elapsed, filesExtracted = files,
-                errorTail = result.stderrTail.takeIf { it.isNotBlank() } ?: "7-Zip exit code ${result.exitCode}",
+                errorTail = result.stderrTail.takeIf { it.isNotBlank() } ?: L("7-Zip exit code %1\$s", result.exitCode),
             )
         }
         UnpackManager.put(terminal)
@@ -770,7 +771,7 @@ class UnpackService : Service() {
                 val free = IncomingFile.freeBytes(IncomingFile.incomingDir(this))
                 if (meta.size > 0 && meta.size > free) {
                     throw IllegalStateException(
-                        "${meta.name} is ${StringUtils.formatBytes(meta.size)} but only ${StringUtils.formatBytes(free)} is free.",
+                        L("%1\$s is %2\$s but only %3\$s is free.", meta.name, StringUtils.formatBytes(meta.size), StringUtils.formatBytes(free)),
                     )
                 }
                 file = IncomingFile.copyInBlocking(this, job.uri, meta, isCancelled = {
@@ -783,7 +784,7 @@ class UnpackService : Service() {
                 }
                 destBase = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
             }
-            val f = file ?: throw IllegalStateException("${job.name} couldn't be read.")
+            val f = file ?: throw IllegalStateException(L("%1\$s couldn't be read.", job.name))
             QuickExtract.plan(this, f, destBase)
         } catch (c: java.util.concurrent.CancellationException) {
             null
@@ -803,11 +804,11 @@ class UnpackService : Service() {
                 ErrorLog.record(this, "Extraction (couldn't start)", decided.reason,
                     details = listOf(ErrorLog.archiveFacts(job.name, file?.length() ?: -1L) + if (job.path == null) " (shared from another app)" else ""))
                 UnpackManager.update(job.id) { it.copy(phase = UnpackPhase.ERROR, errorTail = decided.reason) }
-                postNotice("Can't extract ${job.name}", decided.reason, file?.absolutePath)
+                postNotice(L("Can't extract %1\$s", job.name), decided.reason, file?.absolutePath)
             }
             null -> {
                 UnpackManager.update(job.id) { it.copy(phase = UnpackPhase.CANCELLED) }
-                postNotice("Extraction cancelled", job.name, null)
+                postNotice(L("Extraction cancelled"), job.name, null)
             }
         }
         return false
@@ -873,8 +874,8 @@ class UnpackService : Service() {
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         if (nm.getNotificationChannel(CHANNEL_ID) != null) return
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Unpacking", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Shows archive extraction progress and keeps it running in the background"
+            NotificationChannel(CHANNEL_ID, L("Unpacking"), NotificationManager.IMPORTANCE_LOW).apply {
+                description = L("Shows archive extraction progress and keeps it running in the background")
                 setShowBadge(false)
             }
         )
@@ -902,30 +903,30 @@ class UnpackService : Service() {
         val (others, next) = if (!lead) 0 to emptyList() else synchronized(lock) { (running.size - 1).coerceAtLeast(0) to waiting.map { it.name } }
         val paused = s.paused
         val body = when {
-            s.phase == UnpackPhase.WAITING -> "Waiting for its turn"
+            s.phase == UnpackPhase.WAITING -> L("Waiting for its turn")
             s.phase == UnpackPhase.LISTING && s.currentFile == COPYING -> "$COPYING ${s.percent}%"
-            s.phase == UnpackPhase.LISTING -> "Reading ${s.archiveName}…"
+            s.phase == UnpackPhase.LISTING -> L("Reading %1\$s…", s.archiveName)
             else -> buildString {
                 append("${s.percent}%")
                 if (!paused && s.speedBps > 0) append("  •  ${StringUtils.formatBytes(s.speedBps)}/s")
-                if (!paused && s.etaSeconds >= 0) append("  •  ETA ${formatDuration(s.etaSeconds * 1000)}")
-                if (s.engine == SpaceSaver.ENGINE && s.freedBytes > 0) append("  •  ${StringUtils.formatBytes(s.freedBytes)} freed")
+                if (!paused && s.etaSeconds >= 0) append("  •  " + L("ETA %1\$s", formatDuration(s.etaSeconds * 1000)))
+                if (s.engine == SpaceSaver.ENGINE && s.freedBytes > 0) append("  •  " + L("%1\$s freed", StringUtils.formatBytes(s.freedBytes)))
             }
         }
         val big = if (next.isEmpty()) body else body + "\nNext: " + next.joinToString(", ")
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(if (paused) android.R.drawable.ic_media_pause else android.R.drawable.stat_sys_download)
-            .setContentTitle(if (paused) "Paused · ${s.archiveName}" else "Extracting ${s.archiveName}")
+            .setContentTitle(if (paused) L("Paused · %1\$s", s.archiveName) else L("Extracting %1\$s", s.archiveName))
             .setContentText(body)
             .setStyle(Notification.BigTextStyle().bigText(big))
-            .apply { if (next.isNotEmpty()) setSubText("${next.size} queued") }
+            .apply { if (next.isNotEmpty()) setSubText(L("%1\$s queued", next.size)) }
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setProgress(100, s.percent, s.phase != UnpackPhase.EXTRACTING && s.currentFile != COPYING)
             .setContentIntent(tap)
-            .apply { if (s.phase != UnpackPhase.WAITING) addAction(if (paused) action(2, "Resume", ACTION_RESUME) else action(2, "Pause", ACTION_PAUSE)) }
-            .addAction(action(1, "Cancel", ACTION_CANCEL))
-            .apply { if (next.isNotEmpty() || others > 0) addAction(action(3, "Cancel all", ACTION_CANCEL_ALL, job = 0L)) }
+            .apply { if (s.phase != UnpackPhase.WAITING) addAction(if (paused) action(2, L("Resume"), ACTION_RESUME) else action(2, L("Pause"), ACTION_PAUSE)) }
+            .addAction(action(1, L("Cancel"), ACTION_CANCEL))
+            .apply { if (next.isNotEmpty() || others > 0) addAction(action(3, L("Cancel all"), ACTION_CANCEL_ALL, job = 0L)) }
             .build()
     }
 
@@ -967,15 +968,15 @@ class UnpackService : Service() {
             UnpackPhase.DONE -> {
                 // For a GOG DLC batch, say how many installers landed (and flag any DLC that failed).
                 val dlcCount = (s.batchTotal - 1).coerceAtLeast(0)
-                val doneTitle = if (dlcCount > 0) "Unpacked ${s.archiveName} + $dlcCount DLC" else "Unpacked ${s.archiveName}"
+                val doneTitle = if (dlcCount > 0) L("Unpacked %1\$s + %2\$s DLC", s.archiveName, dlcCount) else L("Unpacked %1\$s", s.archiveName)
                 val doneText = buildString {
-                    append("${s.filesExtracted} files • ${StringUtils.formatBytes(s.archiveSize)} in ${formatDuration(s.elapsedMs)}")
-                    if (s.batchFailed > 0) append(" • ${s.batchFailed} DLC skipped (couldn't be read)")
+                    append(L("%1\$s files • %2\$s in %3\$s", s.filesExtracted, StringUtils.formatBytes(s.archiveSize), formatDuration(s.elapsedMs)))
+                    if (s.batchFailed > 0) append(" • " + L("%1\$s DLC skipped (couldn't be read)", s.batchFailed))
                 }
                 doneTitle to doneText
             }
-            UnpackPhase.CANCELLED -> "Unpack cancelled" to s.archiveName
-            else -> "Unpack failed" to (s.errorTail?.lineSequence()?.lastOrNull { it.isNotBlank() } ?: s.archiveName)
+            UnpackPhase.CANCELLED -> L("Unpack cancelled") to s.archiveName
+            else -> L("Unpack failed") to (s.errorTail?.lineSequence()?.lastOrNull { it.isNotBlank() } ?: s.archiveName)
         }
         val n = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
@@ -997,7 +998,7 @@ class UnpackService : Service() {
         val pi = PendingIntent.getActivity(
             this, id or 0x10000, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        return Notification.Action.Builder(null, "Open folder", pi).build()
+        return Notification.Action.Builder(null, L("Open folder"), pi).build()
     }
 
     /** A dismissible one-off notice (a request that couldn't run); tapping opens the Unpack screen for [path]. */

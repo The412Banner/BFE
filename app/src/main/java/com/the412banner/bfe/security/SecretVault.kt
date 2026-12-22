@@ -1,5 +1,6 @@
 package com.the412banner.bfe.security
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
@@ -37,7 +38,7 @@ enum class VaultProtection {
 
 /** The keystore couldn't be used just now. Nothing was cleared, so trying again later is safe. */
 class VaultUnavailableException(cause: Throwable) :
-    IOException("The credential vault isn't available right now (${cause.javaClass.simpleName})", cause)
+    IOException(L("The credential vault isn't available right now (%1\$s)", cause.javaClass.simpleName), cause)
 
 /**
  * BFE's credential vault. Every secret BFE keeps — the rclone config password (which in turn encrypts
@@ -112,7 +113,7 @@ object SecretVault {
                 try { sealLocked(ctx, name, value) } catch (e2: GeneralSecurityException) { throw VaultUnavailableException(e2) }
             }
             // commit, not apply: a password has to be on disk before anything is encrypted with it.
-            if (!prefs(ctx).edit().putString(ENTRY + name, blob).commit()) throw IOException("Couldn't save to the credential vault")
+            if (!prefs(ctx).edit().putString(ENTRY + name, blob).commit()) throw IOException(L("Couldn't save to the credential vault"))
             opened[name] = value
         }
     }

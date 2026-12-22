@@ -1,5 +1,6 @@
 package com.the412banner.bfe.pack
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import com.the412banner.bfe.unpack.SevenZip
 import java.io.File
@@ -44,7 +45,7 @@ object SevenZipPack {
         return when (format.engine) {
             PackEngine.SEVENZIP -> single(context, format, out, inputArgs, level, password, mmt, bufferBytes, listener, onHandle)
             PackEngine.SEVENZIP_PIPE -> piped(context, format, out, inputArgs, level, mmt, bufferBytes, listener, onHandle)
-            PackEngine.JAVA_TAR_ZSTD -> throw IllegalArgumentException("${format.name} is built by TarZstPack, not 7zz")
+            PackEngine.JAVA_TAR_ZSTD -> throw IllegalArgumentException(L("%1\$s is built by TarZstPack, not 7zz", format.name))
         }
     }
 
@@ -141,7 +142,7 @@ object SevenZipPack {
             val c = synchronized(compErr) { compErr.toString().trim() }
             if (c.isNotEmpty()) append(c)
             pumpError[0]?.let { if (isNotEmpty()) append('\n'); append("pipe: ${it.message}") }
-            if (isEmpty() && exit > 1) append("7-Zip exit code $exit (tar=$tarExit, ${format.sevenZipType}=$compExit)")
+            if (isEmpty() && exit > 1) append(L("7-Zip exit code %1\$s (tar=%2\$s, %3\$s=%4\$s)", exit, tarExit, format.sevenZipType, compExit))
         }
         return SevenZip.Result(exit, tail)
     }

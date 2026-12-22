@@ -1,5 +1,6 @@
 package com.the412banner.bfe.apk
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.util.Log
 import com.the412banner.bfe.security.SecretVault
@@ -65,7 +66,7 @@ object SigningKeys {
         if (key.isBuiltIn) return builtIn(ctx)
         migrateToVault(ctx)
         val k = stored(ctx).firstOrNull { it.storePath == key.storePath && File(it.storePath).isFile }
-            ?: throw IOException("The signing key \"${key.displayName}\" is no longer in BFE")
+            ?: throw IOException(L("The signing key \"%1\$s\" is no longer in BFE", key.displayName))
         return withPasswords(ctx, k, strict = true)
     }
 
@@ -152,12 +153,12 @@ object SigningKeys {
         val ks = try {
             KeyStore.getInstance(storeType)
         } catch (e: java.security.KeyStoreException) {
-            throw IOException("$storeType keystores aren't supported on this device — convert it to PKCS12 (keytool -importkeystore -deststoretype PKCS12) and import the .p12")
+            throw IOException(L("%1\$s keystores aren't supported on this device — convert it to PKCS12 (keytool -importkeystore -deststoretype PKCS12) and import the .p12", storeType))
         }
         try {
             FileInputStream(source).use { ks.load(it, storePassword.toCharArray()) }
         } catch (e: IOException) {
-            throw IOException("Couldn't open ${source.name} as $storeType: ${e.message ?: "wrong password or format"}")
+            throw IOException(L("Couldn't open %1\$s as %2\$s: %3\$s", source.name, storeType, e.message ?: "wrong password or format"))
         }
         return ks
     }
@@ -203,10 +204,10 @@ object SigningKeys {
         val pk = try {
             ks.getKey(key.alias, key.keyPassword.toCharArray()) as? PrivateKey
         } catch (e: Exception) {
-            throw IOException("Couldn't unlock key \"${key.alias}\": ${e.message ?: "wrong key password"}")
-        } ?: throw IOException("\"${key.alias}\" isn't a private-key entry")
+            throw IOException(L("Couldn't unlock key \"%1\$s\": %2\$s", key.alias, e.message ?: L("wrong key password")))
+        } ?: throw IOException(L("\"%1\$s\" isn't a private-key entry", key.alias))
         val chain = ks.getCertificateChain(key.alias)?.mapNotNull { it as? X509Certificate }.orEmpty()
-        if (chain.isEmpty()) throw IOException("\"${key.alias}\" has no certificate")
+        if (chain.isEmpty()) throw IOException(L("\"%1\$s\" has no certificate", key.alias))
         return Loaded(pk, chain)
     }
 

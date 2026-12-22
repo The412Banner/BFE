@@ -2,6 +2,7 @@
 
 package com.the412banner.bfe.ui.screens.home
 
+import com.the412banner.bfe.i18n.L
 import com.the412banner.bfe.ui.screens.PullRefreshBox
 import android.content.res.Configuration
 import android.text.format.Formatter
@@ -208,7 +209,7 @@ fun HomeScreen(
                 if (RootAccess.available == false) null
                 else if (RootAccess.ensure()) RootBackend.stat("/") else null
             }
-            if (root != null && root.isDir) onOpenFolder(FmLocationRequest.alt(root, "System"))
+            if (root != null && root.isDir) onOpenFolder(FmLocationRequest.alt(root, L("System")))
             else onOpenFolder(FmLocationRequest.folder(File("/"), File("/")))
         }
     }
@@ -223,37 +224,37 @@ fun HomeScreen(
 
     val tiles = buildList {
         val main = stats.main
-        add(HomeTile("main", "Main storage", HomeTileStyles.Main, main?.let { capacity(it.used, it.total) }, main?.fraction, hasBar = true) {
+        add(HomeTile("main", L("Main storage"), HomeTileStyles.Main, main?.let { capacity(it.used, it.total) }, main?.fraction, hasBar = true) {
             onOpenFolder(FmLocationRequest.folder(main?.dir ?: File("/storage/emulated/0")))
         })
         stats.removable.forEach { v ->
             add(HomeTile("vol:${v.dir.path}", v.label, HomeTileStyles.Sd,
-                if (v.total > 0) capacity(v.used, v.total) else if (!v.readable) "Not readable" else null,
+                if (v.total > 0) capacity(v.used, v.total) else if (!v.readable) L("Not readable") else null,
                 v.fraction.takeIf { v.total > 0 }) {
                 if (v.readable) onOpenFolder(FmLocationRequest.folder(v.dir, v.dir))
-                else AppSnackbar.show(context, "${v.label} is mounted but not readable right now")
+                else AppSnackbar.show(context, L("%1\$s is mounted but not readable right now", v.label))
             })
         }
-        add(HomeTile("system", "System", HomeTileStyles.System, if (stats.root == true) "Root access" else "Read-only") { openSystem() })
-        add(HomeTile("downloads", "Downloads", HomeTileStyles.Downloads,
-            stats.downloads?.let { "${StringUtils.formatBytes(it.bytes)}\n${counts.format(it.count)} item${if (it.count == 1) "" else "s"}" }) {
+        add(HomeTile("system", L("System"), HomeTileStyles.System, if (stats.root == true) L("Root access") else L("Read-only")) { openSystem() })
+        add(HomeTile("downloads", L("Downloads"), HomeTileStyles.Downloads,
+            stats.downloads?.let { (if (it.count == 1) L("%1\$s\n%2\$s item", StringUtils.formatBytes(it.bytes), counts.format(it.count)) else L("%1\$s\n%2\$s items", StringUtils.formatBytes(it.bytes), counts.format(it.count))) }) {
             onOpenFolder(FmLocationRequest.folder(HomeStatsStore.downloadsDir()))
         })
         listOf(MediaCategory.IMAGES, MediaCategory.AUDIO, MediaCategory.VIDEOS, MediaCategory.DOCUMENTS).forEach { cat ->
             add(HomeTile(cat.name, cat.title, HomeTileStyles.of(cat), mediaStats(stats, cat) { sizeAndCount(it, "file") }) { onOpenCategory(cat) })
         }
         val apps = stats.apps
-        add(HomeTile("apps", "Apps", HomeTileStyles.Apps, apps?.let {
-            val n = "${counts.format(it.count)} app${if (it.count == 1) "" else "s"}"
+        add(HomeTile("apps", L("Apps"), HomeTileStyles.Apps, apps?.let {
+            val n = (if (it.count == 1) L("%1\$s app", counts.format(it.count)) else L("%1\$s apps", counts.format(it.count)))
             if (it.bytes != null) "${StringUtils.formatBytes(it.bytes)}\n$n" else n
         }) { onOpenApps() })
         add(HomeTile(MediaCategory.RECENT.name, MediaCategory.RECENT.title, HomeTileStyles.Recent,
             mediaStats(stats, MediaCategory.RECENT) { sizeAndCount(it, "file") }) { onOpenCategory(MediaCategory.RECENT) })
-        add(HomeTile("cloud", "Cloud", HomeTileStyles.Cloud, "Cloud storage") { onOpenCloud() })
-        add(HomeTile("remote", "Remote", HomeTileStyles.Remote, "SFTP · SMB · WebDAV") { onOpenRemote() })
+        add(HomeTile("cloud", L("Cloud"), HomeTileStyles.Cloud, L("Cloud storage")) { onOpenCloud() })
+        add(HomeTile("remote", L("Remote"), HomeTileStyles.Remote, L("SFTP · SMB · WebDAV")) { onOpenRemote() })
         val around = nearby.devices.count { it.online }
-        add(HomeTile("nearby", "Nearby devices", HomeTileStyles.Nearby, if (!nearby.enabled) "Off" else if (around == 0) "None found" else "$around found") { onOpenNearby() })
-        add(HomeTile("network", "Access from network", HomeTileStyles.Network, "HTTP · FTP") { onOpenServer() })
+        add(HomeTile("nearby", L("Nearby devices"), HomeTileStyles.Nearby, if (!nearby.enabled) L("Off") else if (around == 0) L("None found") else L("%1\$s found", around)) { onOpenNearby() })
+        add(HomeTile("network", L("Access from network"), HomeTileStyles.Network, L("HTTP · FTP")) { onOpenServer() })
     }
 
     // Other apps' storage pinned to Home (tiles + the ＋ tile), shared by both looks.
@@ -300,7 +301,7 @@ fun HomeScreen(
                     // Other apps' storage pinned to Home, then a ＋ tile to add another.
                     item(key = "appstorage-header", span = { GridItemSpan(maxLineSpan) }) {
                         Text(
-                            "App storage",
+                            L("App storage"),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -322,7 +323,7 @@ fun HomeScreen(
 }
 
 private fun mediaStats(stats: HomeStats, cat: MediaCategory, fmt: (CountSize?) -> String?): String? =
-    if (!stats.media.containsKey(cat)) null else stats.media[cat]?.let { fmt(it) } ?: "Unavailable"
+    if (!stats.media.containsKey(cat)) null else stats.media[cat]?.let { fmt(it) } ?: L("Unavailable")
 
 @Composable
 private fun HomeTopBar(onOpenFiles: () -> Unit, onAddAppStorage: () -> Unit, onOpenSettings: () -> Unit, onRefresh: () -> Unit) {
@@ -335,37 +336,37 @@ private fun HomeTopBar(onOpenFiles: () -> Unit, onAddAppStorage: () -> Unit, onO
         title = { BrandWordmark() },
         actions = {
             IconButton(onClick = onAddAppStorage) {
-                Icon(Icons.Filled.Add, "Add app storage", tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Filled.Add, L("Add app storage"), tint = MaterialTheme.colorScheme.primary)
             }
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, L("More")) }
                 BfeDropdownMenu(expanded = menu, onDismissRequest = { menu = false }, modifier = Modifier.outlinedMenuCard()) {
                     DropdownMenuItem(
-                        text = { Text("Open file manager") },
+                        text = { Text(L("Open file manager")) },
                         leadingIcon = { Icon(Icons.Filled.FolderOpen, null, tint = MaterialTheme.colorScheme.primary) },
                         onClick = { menu = false; onOpenFiles() },
                     )
                     MenuItemDivider()
                     DropdownMenuItem(
-                        text = { Text("Refresh") },
+                        text = { Text(L("Refresh")) },
                         leadingIcon = { Icon(Icons.Filled.Refresh, null, tint = MaterialTheme.colorScheme.primary) },
                         onClick = { menu = false; onRefresh() },
                     )
                     MenuItemDivider()
                     DropdownMenuItem(
-                        text = { Text("Settings") },
+                        text = { Text(L("Settings")) },
                         leadingIcon = { Icon(Icons.Filled.Settings, null, tint = MaterialTheme.colorScheme.primary) },
                         onClick = { menu = false; onOpenSettings() },
                     )
                     MenuItemDivider()
                     DropdownMenuItem(
-                        text = { Text("Check for updates") },
+                        text = { Text(L("Check for updates")) },
                         leadingIcon = { Icon(Icons.Filled.SystemUpdate, null, tint = MaterialTheme.colorScheme.primary) },
                         onClick = { menu = false; checkForUpdates() },
                     )
                     MenuItemDivider()
                     DropdownMenuItem(
-                        text = { Text("About") },
+                        text = { Text(L("About")) },
                         leadingIcon = { Icon(Icons.Filled.Info, null, tint = MaterialTheme.colorScheme.primary) },
                         onClick = { menu = false; showAbout = true },
                     )
@@ -390,8 +391,8 @@ internal fun rememberUpdateCheck(): () -> Unit {
     LaunchedEffect(check, checkAsked) {
         if (!checkAsked) return@LaunchedEffect
         when (check) {
-            is UpdateManager.CheckState.UpToDate -> { checkAsked = false; AppSnackbar.show(context, "$BRAND_NAME ${BuildConfig.VERSION_NAME} is the latest version") }
-            UpdateManager.CheckState.Failed -> { checkAsked = false; AppSnackbar.show(context, "Couldn't reach GitHub. Check your connection.") }
+            is UpdateManager.CheckState.UpToDate -> { checkAsked = false; AppSnackbar.show(context, L("%1\$s %2\$s is the latest version", BRAND_NAME, BuildConfig.VERSION_NAME)) }
+            UpdateManager.CheckState.Failed -> { checkAsked = false; AppSnackbar.show(context, L("Couldn't reach GitHub. Check your connection.")) }
             is UpdateManager.CheckState.Available -> checkAsked = false
             else -> Unit
         }
@@ -409,17 +410,15 @@ internal fun HomeAboutDialog(onDismiss: () -> Unit, onOpenSettings: () -> Unit) 
         title = { Text("$BRAND_NAME ${BuildConfig.VERSION_NAME}") },
         text = {
             Text(
-                "A file manager and archive tool for Android. Free software under the GPL-3.0.\n\n" +
-                    "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}). Licenses, release notes and " +
-                    "update options are in Settings.",
+                L("A file manager and archive tool for Android. Free software under the GPL-3.0.\n\nVersion %1\$s (%2\$s). Licenses, release notes and update options are in Settings.", BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
                 style = MaterialTheme.typography.bodyMedium,
             )
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(L("Close")) } },
         dismissButton = {
             Row {
-                TextButton(onClick = { UpdateManager.openUrl(context, UpdateManager.REPO_PAGE) }) { Text("Source code") }
-                TextButton(onClick = { onDismiss(); onOpenSettings() }) { Text("Settings") }
+                TextButton(onClick = { UpdateManager.openUrl(context, UpdateManager.REPO_PAGE) }) { Text(L("Source code")) }
+                TextButton(onClick = { onDismiss(); onOpenSettings() }) { Text(L("Settings")) }
             }
         },
     )
@@ -558,11 +557,11 @@ private fun FavoritesRow(favorites: List<File>, onOpen: (File) -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
             Icon(Icons.Filled.Star, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Favorites", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onBackground)
+            Text(L("Favorites"), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onBackground)
         }
         if (favorites.isEmpty()) {
             Text(
-                "Add a folder with its ⋮ menu → Add to Favorites in the file manager to pin it here.",
+                L("Add a folder with its ⋮ menu → Add to Favorites in the file manager to pin it here."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),

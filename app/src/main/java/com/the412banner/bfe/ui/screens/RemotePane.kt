@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.screens
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -146,23 +147,23 @@ internal fun RemotePropertiesDialog(loc: Loc.RemoteLoc, onDismiss: () -> Unit) {
     val context = LocalContext.current
     OutlinedAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Properties") },
+        title = { Text(L("Properties")) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(loc.name, color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(6.dp))
-                RemotePropRow("On", loc.remote)
-                RemotePropRow("Folder", "/" + RcloneApi.parentOf(loc.path))
+                RemotePropRow(L("On"), loc.remote)
+                RemotePropRow(L("Folder"), "/" + RcloneApi.parentOf(loc.path))
                 RemotePropRow(
-                    "Type",
-                    if (loc.isDir) "Folder" else loc.name.substringAfterLast('.', "").uppercase().let { if (it.isBlank() || !loc.name.contains('.')) "File" else "$it file" },
+                    L("Type"),
+                    if (loc.isDir) L("Folder") else loc.name.substringAfterLast('.', "").uppercase().let { if (it.isBlank() || !loc.name.contains('.')) L("File") else L("%1\$s file", it) },
                 )
-                if (!loc.isDir) RemotePropRow("Size", StringUtils.formatBytes(loc.size))
+                if (!loc.isDir) RemotePropRow(L("Size"), StringUtils.formatBytes(loc.size))
                 // Some servers (SMB share roots, FTP folders) don't report a date at all.
-                RemotePropRow("Modified", if (loc.lastModified > 0) DateText.dateTime(context, loc.lastModified) else "—")
+                RemotePropRow(L("Modified"), if (loc.lastModified > 0) DateText.dateTime(context, loc.lastModified) else "—")
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(L("Done")) } },
     )
 }
 

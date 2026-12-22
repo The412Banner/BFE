@@ -2,6 +2,7 @@
 
 package com.the412banner.bfe.ui.screens.cloud
 
+import com.the412banner.bfe.i18n.L
 import com.the412banner.bfe.ui.screens.PullRefreshBox
 import com.the412banner.bfe.ui.components.bfeTopBarColors
 import com.the412banner.bfe.ui.components.bfeCardColors
@@ -119,7 +120,7 @@ fun CloudScreen(onBack: () -> Unit, onOpenInFiles: ((FmLocationRequest) -> Unit)
 fun RemoteScreen(onBack: () -> Unit, onOpenInFiles: ((FmLocationRequest) -> Unit)? = null) =
     RcloneSection(CloudSection.REMOTE, onBack, onOpenInFiles)
 
-internal fun sectionTitle(section: CloudSection) = if (section == CloudSection.CLOUD) "Cloud storage" else "Remote connections"
+internal fun sectionTitle(section: CloudSection) = if (section == CloudSection.CLOUD) L("Cloud storage") else L("Remote connections")
 
 /** In-memory caches shared by the screens: quota per remote, and rclone's backend list (~340 KB of JSON). */
 internal object CloudCache {
@@ -145,9 +146,9 @@ private val REMOTE_NAME = Regex("^[\\w\\p{L}\\p{N}.+@]+(?:[ -]+[\\w\\p{L}\\p{N}.
 
 /** Why [name] can't be used as a remote name, or null if it can. */
 internal fun nameProblem(name: String, taken: Collection<String>): String? = when {
-    name.isBlank() -> "Give it a name"
-    !REMOTE_NAME.matches(name) -> "Letters, numbers, spaces and . _ - + @ only"
-    taken.any { it.equals(name, ignoreCase = true) } -> "You already have one called that"
+    name.isBlank() -> L("Give it a name")
+    !REMOTE_NAME.matches(name) -> L("Letters, numbers, spaces and . _ - + @ only")
+    taken.any { it.equals(name, ignoreCase = true) } -> L("You already have one called that")
     else -> null
 }
 
@@ -183,7 +184,7 @@ private fun RcloneSection(section: CloudSection, onBack: () -> Unit, onOpenInFil
     LaunchedEffect(session?.phase) {
         val s = session ?: return@LaunchedEffect
         if (s.phase is CloudSetup.Phase.Done) {
-            AppSnackbar.show(context, if (s.isNew) "Connected ${s.name}" else if (s.editing) "Saved ${s.name}" else "Signed in to ${s.name} again")
+            AppSnackbar.show(context, if (s.isNew) L("Connected %1\$s", s.name) else if (s.editing) L("Saved %1\$s", s.name) else L("Signed in to %1\$s again", s.name))
             CloudSetup.dismiss()
             adding = false
             prefill = null
@@ -253,7 +254,7 @@ internal fun InstallGate(section: CloudSection, state: RcloneManager.State, onBa
             TopAppBar(
                 colors = bfeTopBarColors(TopAppBarDefaults.topAppBarColors()),
                 title = { Text(sectionTitle(section)) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "Back") } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, L("Back")) } },
             )
         },
     ) { pad ->
@@ -271,11 +272,9 @@ internal fun InstallGate(section: CloudSection, state: RcloneManager.State, onBa
             Spacer(Modifier.height(8.dp))
             Text(
                 if (section == CloudSection.CLOUD)
-                    "Browse, download and upload files on Google Drive, OneDrive, Dropbox, Box, pCloud, MEGA, Proton Drive, " +
-                        "Yandex Disk, Nextcloud, ownCloud and S3 storage (Amazon, Backblaze B2, Wasabi, Cloudflare R2, MinIO)."
+                    L("Browse, download and upload files on Google Drive, OneDrive, Dropbox, Box, pCloud, MEGA, Proton Drive, Yandex Disk, Nextcloud, ownCloud and S3 storage (Amazon, Backblaze B2, Wasabi, Cloudflare R2, MinIO).")
                 else
-                    "Browse, download and upload files on your own servers and network shares: SFTP, FTP/FTPS, SMB " +
-                        "(Windows shares, NAS) and WebDAV.",
+                    L("Browse, download and upload files on your own servers and network shares: SFTP, FTP/FTPS, SMB (Windows shares, NAS) and WebDAV."),
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
             )
@@ -285,18 +284,15 @@ internal fun InstallGate(section: CloudSection, state: RcloneManager.State, onBa
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("One-time download", style = MaterialTheme.typography.titleSmall)
+                    Text(L("One-time download"), style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "BFE connects through rclone, a free open-source (MIT) sync engine. It isn't built into BFE, " +
-                            "to keep the app small: it's downloaded once (${mb(RcloneManager.GZ_SIZE)} MB, " +
-                            "${mb(RcloneManager.BIN_SIZE)} MB installed) from BFE's GitHub releases and checked " +
-                            "against a pinned SHA-256 before it ever runs.",
+                        L("BFE connects through rclone, a free open-source (MIT) sync engine. It isn't built into BFE, to keep the app small: it's downloaded once (%1\$s MB, %2\$s MB installed) from BFE's GitHub releases and checked against a pinned SHA-256 before it ever runs.", mb(RcloneManager.GZ_SIZE), mb(RcloneManager.BIN_SIZE)),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "Your sign-ins are stored only on this device, and files go straight between this device and the service.",
+                        L("Your sign-ins are stored only on this device, and files go straight between this device and the service."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -309,16 +305,16 @@ internal fun InstallGate(section: CloudSection, state: RcloneManager.State, onBa
                     LinearProgressIndicator(progress = { frac }, modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        (if (state.fromLocal) "Copying " else "Downloading ") + "${mb(state.bytes)} of ${mb(state.total)} MB",
+                        (if (state.fromLocal) "Copying " else "Downloading ") + L("%1\$s of %2\$s MB", mb(state.bytes), mb(state.total)),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Spacer(Modifier.height(8.dp))
-                    TextButton(onClick = { RcloneManager.cancel() }) { Text("Cancel") }
+                    TextButton(onClick = { RcloneManager.cancel() }) { Text(L("Cancel")) }
                 }
                 RcloneManager.State.Verifying -> {
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(8.dp))
-                    Text("Checking and installing…", style = MaterialTheme.typography.bodySmall)
+                    Text(L("Checking and installing…"), style = MaterialTheme.typography.bodySmall)
                 }
                 else -> {
                     if (state is RcloneManager.State.Failed) {
@@ -326,11 +322,11 @@ internal fun InstallGate(section: CloudSection, state: RcloneManager.State, onBa
                         Spacer(Modifier.height(12.dp))
                     }
                     Button(onClick = { RcloneManager.install(context) }) {
-                        Text(if (state is RcloneManager.State.Failed) "Try again" else "Download rclone (${mb(RcloneManager.GZ_SIZE)} MB)")
+                        Text(if (state is RcloneManager.State.Failed) L("Try again") else L("Download rclone (%1\$s MB)", mb(RcloneManager.GZ_SIZE)))
                     }
                     if (local != null) {
                         Spacer(Modifier.height(8.dp))
-                        OutlinedButton(onClick = { RcloneManager.install(context, local) }) { Text("Install from the Download folder") }
+                        OutlinedButton(onClick = { RcloneManager.install(context, local) }) { Text(L("Install from the Download folder")) }
                     }
                 }
             }
@@ -391,20 +387,20 @@ private fun AccountsPage(
             TopAppBar(
                 colors = bfeTopBarColors(TopAppBarDefaults.topAppBarColors()),
                 title = { Text(sectionTitle(section)) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "Back") } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, L("Back")) } },
                 actions = {
                     TransfersButton(onTransfers)
-                    IconButton(onClick = { tick++ }) { Icon(Icons.Filled.Refresh, "Refresh") }
+                    IconButton(onClick = { tick++ }) { Icon(Icons.Filled.Refresh, L("Refresh")) }
                     Box {
-                        IconButton(onClick = { showMenu = true }) { Icon(Icons.Filled.MoreVert, "More") }
+                        IconButton(onClick = { showMenu = true }) { Icon(Icons.Filled.MoreVert, L("More")) }
                         BfeDropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }, modifier = Modifier.outlinedMenuCard()) {
                             DropdownMenuItem(
-                                text = { Text("About rclone") },
+                                text = { Text(L("About rclone")) },
                                 leadingIcon = { Icon(Icons.Filled.Info, null) },
                                 onClick = { showMenu = false; showAbout = true },
                             )
                             DropdownMenuItem(
-                                text = { Text("Remove the rclone engine") },
+                                text = { Text(L("Remove the rclone engine")) },
                                 leadingIcon = { Icon(Icons.Filled.CloudOff, null) },
                                 onClick = { showMenu = false; confirmUninstall = true },
                             )
@@ -417,7 +413,7 @@ private fun AccountsPage(
             ExtendedFloatingActionButton(
                 onClick = onAdd,
                 icon = { Icon(Icons.Filled.Add, null) },
-                text = { Text(if (section == CloudSection.CLOUD) "Add account" else "Add connection") },
+                text = { Text(if (section == CloudSection.CLOUD) L("Add account") else L("Add connection")) },
             )
         },
         bottomBar = { CloudTransferPill(onClick = onTransfers) },
@@ -428,21 +424,21 @@ private fun AccountsPage(
                 list == null -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator()
                     Spacer(Modifier.height(12.dp))
-                    Text("Starting rclone…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(L("Starting rclone…"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 list.isEmpty() && error != null -> EmptyState(
                     icon = Icons.Filled.CloudOff,
-                    title = "rclone isn't responding",
+                    title = L("rclone isn't responding"),
                     text = error.orEmpty(),
-                    action = "Retry",
+                    action = L("Retry"),
                     onAction = { RcloneDaemon.stopNow(); tick++ },
                 )
                 list.isEmpty() -> EmptyState(
                     icon = if (section == CloudSection.CLOUD) Icons.Filled.Cloud else Icons.Filled.Lan,
-                    title = if (section == CloudSection.CLOUD) "No cloud accounts yet" else "No connections yet",
-                    text = if (section == CloudSection.CLOUD) "Add Google Drive, OneDrive, Dropbox, MEGA, S3 and more."
-                    else "Add an SFTP, FTP, SMB or WebDAV server.",
-                    action = if (section == CloudSection.CLOUD) "Add account" else "Add connection",
+                    title = if (section == CloudSection.CLOUD) L("No cloud accounts yet") else L("No connections yet"),
+                    text = if (section == CloudSection.CLOUD) L("Add Google Drive, OneDrive, Dropbox, MEGA, S3 and more.")
+                    else L("Add an SFTP, FTP, SMB or WebDAV server."),
+                    action = if (section == CloudSection.CLOUD) L("Add account") else L("Add connection"),
                     onAction = onAdd,
                 )
                 else -> LazyColumn(
@@ -479,13 +475,13 @@ private fun AccountsPage(
         val problem = if (name.trim() == r.name) null else nameProblem(name.trim(), allNames)
         OutlinedAlertDialog(
             onDismissRequest = { renameTarget = null },
-            title = { Text("Rename") },
+            title = { Text(L("Rename")) },
             text = {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
                     singleLine = true,
-                    label = { Text("Name") },
+                    label = { Text(L("Name")) },
                     isError = problem != null,
                     supportingText = if (problem != null) { { Text(problem) } } else null,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -503,21 +499,21 @@ private fun AccountsPage(
                                 CloudSetup.renameStartPath(context, r.name, new)
                             }
                         }
-                        res.exceptionOrNull()?.let { AppSnackbar.show(context, "Couldn't rename: ${it.message}") }
+                        res.exceptionOrNull()?.let { AppSnackbar.show(context, L("Couldn't rename: %1\$s", it.message)) }
                         CloudCache.forget(r.name)
                         tick++
                     }
-                }) { Text("Rename") }
+                }) { Text(L("Rename")) }
             },
-            dismissButton = { TextButton(onClick = { renameTarget = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { renameTarget = null }) { Text(L("Cancel")) } },
         )
     }
 
     removeTarget?.let { r ->
         OutlinedAlertDialog(
             onDismissRequest = { removeTarget = null },
-            title = { Text("Remove ${r.name}?") },
-            text = { Text("BFE forgets this account and its sign-in. Nothing on the account itself is changed or deleted.") },
+            title = { Text(L("Remove %1\$s?", r.name)) },
+            text = { Text(L("BFE forgets this account and its sign-in. Nothing on the account itself is changed or deleted.")) },
             confirmButton = {
                 TextButton(onClick = {
                     removeTarget = null
@@ -528,13 +524,13 @@ private fun AccountsPage(
                                 CloudSetup.setStartPath(context, r.name, "")
                             }
                         }
-                        res.exceptionOrNull()?.let { AppSnackbar.show(context, "Couldn't remove: ${it.message}") }
+                        res.exceptionOrNull()?.let { AppSnackbar.show(context, L("Couldn't remove: %1\$s", it.message)) }
                         CloudCache.forget(r.name)
                         tick++
                     }
-                }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
+                }) { Text(L("Remove"), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { removeTarget = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { removeTarget = null }) { Text(L("Cancel")) } },
         )
     }
 
@@ -548,12 +544,7 @@ private fun AccountsPage(
             title = { Text("rclone") },
             text = {
                 Text(
-                    "Engine: rclone $version (a trimmed Android build: ${RcloneManager.BIN_SIZE / 1048576} MB, " +
-                        "SHA-256 ${RcloneManager.BIN_SHA256.take(12)}…)\n\n" +
-                        "rclone is free software by Nick Craig-Wood and contributors, MIT licensed. Its notice and the " +
-                        "licences of the libraries it uses are in Settings → Open-source licenses.\n\n" +
-                        "Your accounts are kept in BFE's private storage on this device, encrypted with BFE's " +
-                            "credential key (see Settings → Security).",
+                    L("Engine: rclone %1\$s (a trimmed Android build: %2\$s MB, SHA-256 %3\$s…)\n\nrclone is free software by Nick Craig-Wood and contributors, MIT licensed. Its notice and the licences of the libraries it uses are in Settings → Open-source licenses.\n\nYour accounts are kept in BFE's private storage on this device, encrypted with BFE's credential key (see Settings → Security).", version, RcloneManager.BIN_SIZE / 1048576, RcloneManager.BIN_SHA256.take(12)),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             },
@@ -562,26 +553,25 @@ private fun AccountsPage(
                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://rclone.org"))) }
                 }) { Text("rclone.org") }
             },
-            dismissButton = { TextButton(onClick = { showAbout = false }) { Text("Close") } },
+            dismissButton = { TextButton(onClick = { showAbout = false }) { Text(L("Close")) } },
         )
     }
 
     if (confirmUninstall) {
         OutlinedAlertDialog(
             onDismissRequest = { confirmUninstall = false },
-            title = { Text("Remove the rclone engine?") },
+            title = { Text(L("Remove the rclone engine?")) },
             text = {
                 Text(
-                    "Frees ${RcloneManager.BIN_SIZE / 1048576} MB. Your accounts stay saved; Cloud and Remote offer the " +
-                        "download again next time.",
+                    L("Frees %1\$s MB. Your accounts stay saved; Cloud and Remote offer the download again next time.", RcloneManager.BIN_SIZE / 1048576),
                 )
             },
             confirmButton = {
                 TextButton(onClick = { confirmUninstall = false; RcloneManager.uninstall(context) }) {
-                    Text("Remove", color = MaterialTheme.colorScheme.error)
+                    Text(L("Remove"), color = MaterialTheme.colorScheme.error)
                 }
             },
-            dismissButton = { TextButton(onClick = { confirmUninstall = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmUninstall = false }) { Text(L("Cancel")) } },
         )
     }
 }
@@ -617,7 +607,7 @@ private fun AccountCard(
             Column(Modifier.weight(1f)) {
                 Text(remote.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    if (needsSignIn) "$label  •  Sign-in needed" else label,
+                    if (needsSignIn) L("%1\$s  •  Sign-in needed", label) else label,
                     style = MaterialTheme.typography.bodySmall,
                     color = if (needsSignIn) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -626,36 +616,36 @@ private fun AccountCard(
                 about?.let { a -> QuotaLine(a) }
             }
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Options") }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, L("Options")) }
                 BfeDropdownMenu(expanded = menu, onDismissRequest = { menu = false }, modifier = Modifier.outlinedMenuCard()) {
                     if (onOpenInFiles != null && !needsSignIn) {
                         DropdownMenuItem(
-                            text = { Text("Open in file manager") },
+                            text = { Text(L("Open in file manager")) },
                             leadingIcon = { Icon(Icons.Filled.FolderOpen, null) },
                             onClick = { menu = false; onOpenInFiles() },
                         )
                     }
                     if (onEdit != null) {
                         DropdownMenuItem(
-                            text = { Text("Edit") },
+                            text = { Text(L("Edit")) },
                             leadingIcon = { Icon(Icons.Filled.Edit, null) },
                             onClick = { menu = false; onEdit() },
                         )
                     }
                     DropdownMenuItem(
-                        text = { Text("Rename") },
+                        text = { Text(L("Rename")) },
                         leadingIcon = { Icon(Icons.Filled.DriveFileRenameOutline, null) },
                         onClick = { menu = false; onRename() },
                     )
                     if (oauth) {
                         DropdownMenuItem(
-                            text = { Text("Sign in again") },
+                            text = { Text(L("Sign in again")) },
                             leadingIcon = { Icon(Icons.Filled.Login, null) },
                             onClick = { menu = false; onReconnect() },
                         )
                     }
                     DropdownMenuItem(
-                        text = { Text("Remove", color = MaterialTheme.colorScheme.error) },
+                        text = { Text(L("Remove"), color = MaterialTheme.colorScheme.error) },
                         leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) },
                         onClick = { menu = false; onRemove() },
                     )
@@ -668,10 +658,10 @@ private fun AccountCard(
 @Composable
 private fun QuotaLine(a: RcAbout) {
     val text = when {
-        a.total > 0 && a.used >= 0 -> "${StringUtils.formatBytes(a.used)} of ${StringUtils.formatBytes(a.total)} used"
-        a.used >= 0 && a.free >= 0 -> "${StringUtils.formatBytes(a.used)} used  •  ${StringUtils.formatBytes(a.free)} free"
-        a.used >= 0 -> "${StringUtils.formatBytes(a.used)} used"
-        a.free >= 0 -> "${StringUtils.formatBytes(a.free)} free"
+        a.total > 0 && a.used >= 0 -> L("%1\$s of %2\$s used", StringUtils.formatBytes(a.used), StringUtils.formatBytes(a.total))
+        a.used >= 0 && a.free >= 0 -> L("%1\$s used  •  %2\$s free", StringUtils.formatBytes(a.used), StringUtils.formatBytes(a.free))
+        a.used >= 0 -> L("%1\$s used", StringUtils.formatBytes(a.used))
+        a.free >= 0 -> L("%1\$s free", StringUtils.formatBytes(a.free))
         else -> return
     }
     Spacer(Modifier.height(6.dp))

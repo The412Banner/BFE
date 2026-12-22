@@ -1,5 +1,6 @@
 package com.the412banner.bfe.unpack
 
+import com.the412banner.bfe.i18n.L
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
 import org.tukaani.xz.XZInputStream
 import java.io.BufferedInputStream
@@ -74,16 +75,16 @@ object OtaPayload {
         RandomAccessFile(file, "r").use { r ->
             val magic = ByteArray(4)
             r.readFully(magic)
-            if (String(magic, Charsets.US_ASCII) != "CrAU") throw IOException("Not an Android OTA payload")
+            if (String(magic, Charsets.US_ASCII) != "CrAU") throw IOException(L("Not an Android OTA payload"))
             val version = r.readLong()
             if (version != 2L) {
                 throw UnsupportedArchiveException(
-                    "This payload uses update_engine format version $version; BFE reads the current version 2 only.",
+                    L("This payload uses update_engine format version %1\$s; BFE reads the current version 2 only.", version),
                 )
             }
             val manifestSize = r.readLong()
             val sigSize = r.readInt().toLong() and 0xFFFFFFFFL
-            if (manifestSize !in 1..MAX_MANIFEST) throw IOException("Corrupt OTA payload (manifest size $manifestSize)")
+            if (manifestSize !in 1..MAX_MANIFEST) throw IOException(L("Corrupt OTA payload (manifest size %1\$s)", manifestSize))
             val manifest = ByteArray(manifestSize.toInt())
             r.readFully(manifest)
             val dataStart = 4L + 8 + 8 + 4 + manifestSize + sigSize
@@ -98,8 +99,8 @@ object OtaPayload {
                     else -> pb.skip(wire)
                 }
             }
-            if (blockSize <= 0 || blockSize > 1 shl 20) throw IOException("Corrupt OTA payload (block size $blockSize)")
-            if (parts.isEmpty()) throw IOException("This OTA payload lists no partitions")
+            if (blockSize <= 0 || blockSize > 1 shl 20) throw IOException(L("Corrupt OTA payload (block size %1\$s)", blockSize))
+            if (parts.isEmpty()) throw IOException(L("This OTA payload lists no partitions"))
             return Payload(file, blockSize, dataStart, parts)
         }
     }
@@ -169,11 +170,10 @@ object OtaPayload {
     fun extract(payload: Payload, destDir: File, names: Set<String>?, sink: ExtractSink, cancelled: () -> Boolean): Int {
         val chosen = payload.partitions.filter { names == null || it.name in names }
         val blocked = chosen.filter { it.incremental }
-        if (chosen.isEmpty()) throw IOException("None of the chosen partitions are in this payload")
+        if (chosen.isEmpty()) throw IOException(L("None of the chosen partitions are in this payload"))
         if (blocked.size == chosen.size) {
             throw UnsupportedArchiveException(
-                "This is an incremental OTA: it patches the images already on the phone, so it can't be " +
-                    "extracted without them. Use a full OTA (or factory image) instead.",
+                L("This is an incremental OTA: it patches the images already on the phone, so it can't be extracted without them. Use a full OTA (or factory image) instead."),
             )
         }
         destDir.mkdirs()
@@ -205,13 +205,13 @@ object OtaPayload {
                             OP_REPLACE -> hashed
                             OP_REPLACE_BZ -> BZip2CompressorInputStream(BufferedInputStream(hashed, 1 shl 16))
                             OP_REPLACE_XZ -> XZInputStream(BufferedInputStream(hashed, 1 shl 16))
-                            else -> throw UnsupportedArchiveException("Unsupported OTA operation ${op.type} in ${part.name}")
+                            else -> throw UnsupportedArchiveException(L("Unsupported OTA operation %1\$s in %2\$s", op.type, part.name))
                         }
                         data.use { writeExtents(it, ch, op.dst, payload.blockSize, buf, part.name) }
                         // Hash the whole blob even if the decoder stopped short of its last bytes.
                         while (hashed.read(buf) >= 0) Unit
                         if (md != null && !md.digest().contentEquals(op.sha256)) {
-                            throw IOException("Data check failed in ${part.name} (operation ${i + 1}); the payload is damaged")
+                            throw IOException(L("Data check failed in %1\$s (operation %2\$s); the payload is damaged", part.name, i + 1))
                         }
                     }
                 }
@@ -250,7 +250,7 @@ object OtaPayload {
             var result = 0L
             var shift = 0
             while (true) {
-                if (pos >= end || shift > 63) throw IOException("Corrupt OTA payload manifest")
+                if (pos >= end || shift > 63) throw IOException(L("Corrupt OTA payload manifest"))
                 val x = b[pos++].toInt()
                 result = result or ((x and 0x7F).toLong() shl shift)
                 if (x and 0x80 == 0) return result
@@ -265,7 +265,7 @@ object OtaPayload {
 
         private fun lengthDelimited(): Int {
             val len = varint()
-            if (len < 0 || len > end - pos) throw IOException("Corrupt OTA payload manifest")
+            if (len < 0 || len > end - pos) throw IOException(L("Corrupt OTA payload manifest"))
             return len.toInt()
         }
 
@@ -286,9 +286,9 @@ object OtaPayload {
                 // Read the length first: `pos += lengthDelimited()` would add to the pre-call pos.
                 2 -> { val n = lengthDelimited(); pos += n }
                 5 -> pos += 4
-                else -> throw IOException("Corrupt OTA payload manifest (wire type $wire)")
+                else -> throw IOException(L("Corrupt OTA payload manifest (wire type %1\$s)", wire))
             }
-            if (pos > end) throw IOException("Corrupt OTA payload manifest")
+            if (pos > end) throw IOException(L("Corrupt OTA payload manifest"))
         }
     }
 }

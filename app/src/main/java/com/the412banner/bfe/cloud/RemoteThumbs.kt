@@ -1,5 +1,6 @@
 package com.the412banner.bfe.cloud
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -191,7 +192,7 @@ object RemoteThumbs {
     class Factory : Fetcher.Factory<RemoteThumb> {
         override fun create(data: RemoteThumb, options: Options, imageLoader: ImageLoader): Fetcher = object : Fetcher {
             override suspend fun fetch(): FetchResult {
-                val file = thumbnail(data) ?: throw IllegalStateException("no preview")
+                val file = thumbnail(data) ?: throw IllegalStateException(L("no preview"))
                 return SourceResult(
                     source = ImageSource(file = file.toOkioPath()),
                     mimeType = "image/jpeg",

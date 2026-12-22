@@ -3,6 +3,7 @@
 
 package com.the412banner.bfe.ui.screens
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -117,7 +118,7 @@ internal fun KeyAndSchemesRows(
     onManageKeys: () -> Unit,
 ) {
     var keyMenu by remember { mutableStateOf(false) }
-    Text("Signing", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+    Text(L("Signing"), fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedButton(onClick = { keyMenu = true }, modifier = Modifier.weight(1f)) {
             Text(key.displayName, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -127,7 +128,7 @@ internal fun KeyAndSchemesRows(
                 DropdownMenuItem(text = { Text(k.displayName + if (k.isBuiltIn) "" else "  (${k.alias})") }, onClick = { onKey(k); keyMenu = false })
             }
             MenuItemDivider()
-            DropdownMenuItem(text = { Text("Manage keys…") }, onClick = { keyMenu = false; onManageKeys() })
+            DropdownMenuItem(text = { Text(L("Manage keys…")) }, onClick = { keyMenu = false; onManageKeys() })
         }
     }
     // Chips wrap on a narrow dialog rather than clipping.
@@ -147,7 +148,7 @@ internal fun KeyAndSchemesRows(
                 label = { Text(name, fontSize = 12.sp) },
             )
         }
-        Text("signature schemes", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.CenterVertically))
+        Text(L("signature schemes"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.CenterVertically))
     }
 }
 
@@ -225,12 +226,12 @@ internal fun ApkEditorDialog(
 
     OutlinedAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (kind == ApkJobKind.CLONE) "Clone APK" else "Edit APK") },
+        title = { Text(if (kind == ApkJobKind.CLONE) L("Clone APK") else L("Edit APK")) },
         text = {
             Column(modifier = Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState())) {
                 if (!caveatsSeen) {
                     Text(CLONE_CAVEATS, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    TextButton(onClick = { caveatsSeen = true; prefs.edit().putBoolean("apkCloneCaveatsSeen", true).apply() }) { Text("Got it", fontSize = 12.sp) }
+                    TextButton(onClick = { caveatsSeen = true; prefs.edit().putBoolean("apkCloneCaveatsSeen", true).apply() }) { Text(L("Got it"), fontSize = 12.sp) }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val shown = iconPreview ?: sourceIcon
@@ -240,17 +241,17 @@ internal fun ApkEditorDialog(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(meta.packageName, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("${meta.versionName} (${meta.versionCode})", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (meta.splitNames.isNotEmpty()) Text("Split install: ${meta.splitNames.size} split APK(s) will be merged", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
+                        if (meta.splitNames.isNotEmpty()) Text(L("Split install: %1\$s split APK(s) will be merged", meta.splitNames.size), fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
                     }
-                    TextButton(onClick = { pickIcon.launch("image/*") }) { Text(if (iconPath == null) "Icon…" else "Icon ✓", fontSize = 12.sp) }
+                    TextButton(onClick = { pickIcon.launch("image/*") }) { Text(if (iconPath == null) L("Icon…") else L("Icon ✓"), fontSize = 12.sp) }
                 }
                 Spacer(Modifier.height(6.dp))
                 OutlinedTextField(
-                    value = pkg, onValueChange = { pkg = it }, label = { Text("Package name") }, singleLine = true,
+                    value = pkg, onValueChange = { pkg = it }, label = { Text(L("Package name")) }, singleLine = true,
                     isError = pkgProblem != null, supportingText = { if (pkgProblem != null) Text(pkgProblem, fontSize = 11.sp) },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(value = label, onValueChange = { label = it }, label = { Text("App label") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = label, onValueChange = { label = it }, label = { Text(L("App label")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Row {
                     OutlinedTextField(
                         value = versionCode, onValueChange = { versionCode = it }, label = { Text("versionCode") }, singleLine = true, isError = !vcOk,
@@ -260,12 +261,12 @@ internal fun ApkEditorDialog(
                     OutlinedTextField(value = versionName, onValueChange = { versionName = it }, label = { Text("versionName") }, singleLine = true, modifier = Modifier.weight(1f))
                 }
                 OutlinedTextField(
-                    value = outName, onValueChange = { outName = it }, label = { Text("Output file") }, singleLine = true, isError = !outOk,
+                    value = outName, onValueChange = { outName = it }, label = { Text(L("Output file")) }, singleLine = true, isError = !outOk,
                     suffix = { if (!outName.endsWith(".apk", true)) Text(".apk", color = MaterialTheme.colorScheme.onSurfaceVariant) },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(6.dp))
-                TextButton(onClick = { advanced = !advanced }) { Text(if (advanced) "Advanced ▴" else "Advanced ▾", fontSize = 12.sp) }
+                TextButton(onClick = { advanced = !advanced }) { Text(if (advanced) L("Advanced ▴") else L("Advanced ▾"), fontSize = 12.sp) }
                 if (advanced) {
                     Row {
                         OutlinedTextField(
@@ -290,9 +291,9 @@ internal fun ApkEditorDialog(
                     TriRow("debuggable", debuggable) { debuggable = it }
                     TriRow("allowBackup", allowBackup) { allowBackup = it }
                     TriRow("extractNativeLibs", extractNative) { extractNative = it }
-                    if (meta.sharedUserId != null) Text("sharedUserId \"${meta.sharedUserId}\" will be dropped on rename", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (meta.providerAuthorities.isNotEmpty()) Text("${meta.providerAuthorities.size} provider authorit${if (meta.providerAuthorities.size == 1) "y" else "ies"} will be re-prefixed on rename", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (meta.declaredPermissions.isNotEmpty()) Text("${meta.declaredPermissions.size} declared permission(s); package-scoped ones follow the rename", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (meta.sharedUserId != null) Text(L("sharedUserId \"%1\$s\" will be dropped on rename", meta.sharedUserId), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (meta.providerAuthorities.isNotEmpty()) Text((if (meta.providerAuthorities.size == 1) L("%1\$s provider authority will be re-prefixed on rename", meta.providerAuthorities.size) else L("%1\$s provider authorities will be re-prefixed on rename", meta.providerAuthorities.size)), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (meta.declaredPermissions.isNotEmpty()) Text(L("%1\$s declared permission(s); package-scoped ones follow the rename", meta.declaredPermissions.size), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Spacer(Modifier.height(6.dp))
                 KeyAndSchemesRows(keys, key, { key = it }, schemes, { schemes = it }, onManageKeys)
@@ -300,11 +301,11 @@ internal fun ApkEditorDialog(
         },
         confirmButton = {
             Row {
-                TextButton(enabled = canConfirm, onClick = { onConfirm(request(install = false)) }) { Text(if (kind == ApkJobKind.CLONE) "Clone" else "Save") }
-                TextButton(enabled = canConfirm, onClick = { onConfirm(request(install = true)) }) { Text(if (kind == ApkJobKind.CLONE) "Clone & Install" else "Save & Install") }
+                TextButton(enabled = canConfirm, onClick = { onConfirm(request(install = false)) }) { Text(if (kind == ApkJobKind.CLONE) L("Clone") else L("Save")) }
+                TextButton(enabled = canConfirm, onClick = { onConfirm(request(install = true)) }) { Text(if (kind == ApkJobKind.CLONE) L("Clone & Install") else L("Save & Install")) }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L("Cancel")) } },
     )
 }
 
@@ -326,13 +327,13 @@ internal fun SignApkDialog(
     val ok = outName.isNotBlank() && !outName.contains('/') && (schemes.v1 || schemes.v2 || schemes.v3)
     OutlinedAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Sign APK") },
+        title = { Text(L("Sign APK")) },
         text = {
             Column {
                 Text(fileName, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("Any existing signature is stripped; the output is zip-aligned and re-signed.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(L("Any existing signature is stripped; the output is zip-aligned and re-signed."), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(6.dp))
-                OutlinedTextField(value = outName, onValueChange = { outName = it }, label = { Text("Output file") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = outName, onValueChange = { outName = it }, label = { Text(L("Output file")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(6.dp))
                 KeyAndSchemesRows(keys, key, { key = it }, schemes, { schemes = it }, onManageKeys)
             }
@@ -341,9 +342,9 @@ internal fun SignApkDialog(
             TextButton(enabled = ok, onClick = {
                 SigningKeys.setLastUsed(context, key); SigningKeys.setLastSchemes(context, schemes)
                 onConfirm(outName.trim().let { if (it.endsWith(".apk", true)) it else "$it.apk" }, key, schemes)
-            }) { Text("Sign") }
+            }) { Text(L("Sign")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L("Cancel")) } },
     )
 }
 
@@ -366,59 +367,58 @@ internal fun KeyManagerDialog(onDismiss: () -> Unit) {
             val name = uriDisplayName(context, uri, "keystore")
             importing = stageUri(context, uri, name)
             importName = name
-            if (importing == null) error = "Couldn't read the picked file"
+            if (importing == null) error = L("Couldn't read the picked file")
         }
     }
 
     OutlinedAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Signing keys") },
+        title = { Text(L("Signing keys")) },
         text = {
             Column(modifier = Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
                 Text(
-                    "The built-in BFE Test Key is generated once and kept in app-private storage, so every clone shares one " +
-                        "signature and can be updated in place. Import a PKCS12 (.p12/.pfx) or BKS keystore, or generate a new key.",
+                    L("The built-in BFE Test Key is generated once and kept in app-private storage, so every clone shares one signature and can be updated in place. Import a PKCS12 (.p12/.pfx) or BKS keystore, or generate a new key."),
                     fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(8.dp))
                 keys.forEach { k ->
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { SigningKeys.setLastUsed(context, k); lastUsed = k }) {
                         Column(modifier = Modifier.weight(1f).padding(vertical = 4.dp)) {
-                            Text(k.displayName + if (k.displayName == lastUsed.displayName) "  •  default" else "", fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                            Text("${k.storeType} · alias ${k.alias}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(k.displayName + if (k.displayName == lastUsed.displayName) "  •  " + L("default") else "", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                            Text(L("%1\$s · alias %2\$s", k.storeType, k.alias), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        TextButton(onClick = { infoFor = k }) { Text("Info", fontSize = 11.sp) }
+                        TextButton(onClick = { infoFor = k }) { Text(L("Info"), fontSize = 11.sp) }
                         if (!k.isBuiltIn) IconButton(onClick = { SigningKeys.remove(context, k); tick++ }) {
-                            Icon(Icons.Filled.Delete, "Remove", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Filled.Delete, L("Remove"), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
                         }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
                 }
                 Spacer(Modifier.height(8.dp))
                 Row {
-                    OutlinedButton(onClick = { pickStore.launch(arrayOf("*/*")) }, modifier = Modifier.weight(1f)) { Text("Import keystore…", fontSize = 12.sp) }
+                    OutlinedButton(onClick = { pickStore.launch(arrayOf("*/*")) }, modifier = Modifier.weight(1f)) { Text(L("Import keystore…"), fontSize = 12.sp) }
                     Spacer(Modifier.width(6.dp))
-                    OutlinedButton(onClick = { generating = true }, modifier = Modifier.weight(1f)) { Text("Generate new…", fontSize = 12.sp) }
+                    OutlinedButton(onClick = { generating = true }, modifier = Modifier.weight(1f)) { Text(L("Generate new…"), fontSize = 12.sp) }
                 }
                 error?.let { Spacer(Modifier.height(6.dp)); Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(L("Done")) } },
     )
 
     infoFor?.let { k ->
         var subject by remember(k) { mutableStateOf<String?>(null) }
-        LaunchedEffect(k) { subject = withContext(Dispatchers.IO) { runCatching { SigningKeys.load(k).subject }.getOrElse { "Can't open: ${it.message}" } } }
+        LaunchedEffect(k) { subject = withContext(Dispatchers.IO) { runCatching { SigningKeys.load(k).subject }.getOrElse { L("Can't open: %1\$s", it.message) } } }
         OutlinedAlertDialog(
             onDismissRequest = { infoFor = null },
             title = { Text(k.displayName) },
-            text = { Column { Text(subject ?: "Opening…", fontSize = 12.sp); Text(k.storePath, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) } },
-            confirmButton = { TextButton(onClick = { infoFor = null }) { Text("Close") } },
+            text = { Column { Text(subject ?: L("Opening…"), fontSize = 12.sp); Text(k.storePath, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) } },
+            confirmButton = { TextButton(onClick = { infoFor = null }) { Text(L("Close")) } },
         )
     }
 
     if (generating) {
-        var name by remember { mutableStateOf("My Key") }
+        var name by remember { mutableStateOf(L("My Key")) }
         var cn by remember { mutableStateOf("") }
         var org by remember { mutableStateOf("") }
         var years by remember { mutableStateOf("25") }
@@ -427,16 +427,16 @@ internal fun KeyManagerDialog(onDismiss: () -> Unit) {
         var err by remember { mutableStateOf<String?>(null) }
         OutlinedAlertDialog(
             onDismissRequest = { if (!busy) generating = false },
-            title = { Text("Generate key") },
+            title = { Text(L("Generate key")) },
             text = {
                 Column {
-                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Name (shown in pickers)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = cn, onValueChange = { cn = it }, label = { Text("CN (your name)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = org, onValueChange = { org = it }, label = { Text("Organisation") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = years, onValueChange = { years = it }, label = { Text("Validity (years)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = pass, onValueChange = { pass = it }, label = { Text("Password") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(L("Name (shown in pickers)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = cn, onValueChange = { cn = it }, label = { Text(L("CN (your name)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = org, onValueChange = { org = it }, label = { Text(L("Organisation")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = years, onValueChange = { years = it }, label = { Text(L("Validity (years)")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = pass, onValueChange = { pass = it }, label = { Text(L("Password")) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
                     err?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
-                    if (busy) Text("Generating RSA-2048…", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (busy) Text(L("Generating RSA-2048…"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
             confirmButton = {
@@ -450,11 +450,11 @@ internal fun KeyManagerDialog(onDismiss: () -> Unit) {
                         }
                         val r = withContext(Dispatchers.IO) { runCatching { SigningKeys.generate(context, name.trim(), dn, years.toInt(), pass) } }
                         busy = false
-                        r.onSuccess { generating = false; tick++ }.onFailure { err = it.message ?: "Generation failed" }
+                        r.onSuccess { generating = false; tick++ }.onFailure { err = it.message ?: L("Generation failed") }
                     }
-                }) { Text("Generate") }
+                }) { Text(L("Generate")) }
             },
-            dismissButton = { TextButton(enabled = !busy, onClick = { generating = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(enabled = !busy, onClick = { generating = false }) { Text(L("Cancel")) } },
         )
     }
 
@@ -468,7 +468,7 @@ internal fun KeyManagerDialog(onDismiss: () -> Unit) {
         val scope = androidx.compose.runtime.rememberCoroutineScope()
         OutlinedAlertDialog(
             onDismissRequest = { importing = null },
-            title = { Text("Import keystore") },
+            title = { Text(L("Import keystore")) },
             text = {
                 Column {
                     Text(importName, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -477,22 +477,22 @@ internal fun KeyManagerDialog(onDismiss: () -> Unit) {
                             FilterChip(selected = storeType == t, onClick = { storeType = t; aliases = emptyList() }, label = { Text(t, fontSize = 12.sp) })
                         }
                     }
-                    OutlinedTextField(value = storePass, onValueChange = { storePass = it }, label = { Text("Store password") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = storePass, onValueChange = { storePass = it }, label = { Text(L("Store password")) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
                     OutlinedButton(onClick = {
                         scope.launch {
                             val r = withContext(Dispatchers.IO) { runCatching { SigningKeys.aliases(SigningKeys.openStore(storeType, file, storePass)) } }
-                            r.onSuccess { aliases = it; alias = it.firstOrNull() ?: ""; err = if (it.isEmpty()) "No private-key entries in this keystore" else null }
+                            r.onSuccess { aliases = it; alias = it.firstOrNull() ?: ""; err = if (it.isEmpty()) L("No private-key entries in this keystore") else null }
                                 .onFailure { err = it.message }
                         }
-                    }, modifier = Modifier.fillMaxWidth()) { Text("Open & list aliases", fontSize = 12.sp) }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(L("Open & list aliases"), fontSize = 12.sp) }
                     if (aliases.isNotEmpty()) {
-                        Text("Alias", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(L("Alias"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                             aliases.forEach { a ->
                                 FilterChip(selected = alias == a, onClick = { alias = a }, label = { Text(a, fontSize = 12.sp) })
                             }
                         }
-                        OutlinedTextField(value = keyPass, onValueChange = { keyPass = it }, label = { Text("Key password (blank = same as store)") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = keyPass, onValueChange = { keyPass = it }, label = { Text(L("Key password (blank = same as store)")) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
                     }
                     err?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
                 }
@@ -503,11 +503,11 @@ internal fun KeyManagerDialog(onDismiss: () -> Unit) {
                         val r = withContext(Dispatchers.IO) {
                             runCatching { SigningKeys.import(context, file, storeType, alias, storePass, keyPass.ifEmpty { storePass }, importName) }
                         }
-                        r.onSuccess { importing = null; tick++ }.onFailure { err = it.message ?: "Import failed" }
+                        r.onSuccess { importing = null; tick++ }.onFailure { err = it.message ?: L("Import failed") }
                     }
-                }) { Text("Import") }
+                }) { Text(L("Import")) }
             },
-            dismissButton = { TextButton(onClick = { importing = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { importing = null }) { Text(L("Cancel")) } },
         )
     }
 }
@@ -523,10 +523,10 @@ internal fun InstalledAppPickerDialog(onDismiss: () -> Unit, onPick: (InstalledA
     val shown = remember(all, filter) { if (filter.isBlank()) all else all.filter { it.label.contains(filter, true) || it.packageName.contains(filter, true) } }
     OutlinedAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Clone installed app") },
+        title = { Text(L("Clone installed app")) },
         text = {
             Column(modifier = Modifier.heightIn(max = 520.dp)) {
-                OutlinedTextField(value = filter, onValueChange = { filter = it }, label = { Text("Filter") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = filter, onValueChange = { filter = it }, label = { Text(L("Filter")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(6.dp))
                 LazyColumn {
                     items(shown, key = { it.packageName }) { app ->
@@ -545,7 +545,7 @@ internal fun InstalledAppPickerDialog(onDismiss: () -> Unit, onPick: (InstalledA
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L("Cancel")) } },
     )
 }
 
@@ -555,7 +555,7 @@ internal fun InstalledAppPickerDialog(onDismiss: () -> Unit, onPick: (InstalledA
 internal fun ApkResultDialog(report: ApkJobReport, onInstall: () -> Unit, onDismiss: () -> Unit, caveats: String? = CLONE_CAVEATS) {
     OutlinedAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("APK ready") },
+        title = { Text(L("APK ready")) },
         text = {
             Column(modifier = Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
                 Text(File(report.outputPath).name, fontSize = 13.sp, fontWeight = FontWeight.Medium)
@@ -565,17 +565,17 @@ internal fun ApkResultDialog(report: ApkJobReport, onInstall: () -> Unit, onDism
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Signature: " + (if (report.verified) "verified " else "NOT verified ") +
+                    "Signature: " + (if (report.verified) "verified " else L("NOT verified") + " ") +
                         listOfNotNull("v1".takeIf { report.v1 }, "v2".takeIf { report.v2 }, "v3".takeIf { report.v3 }).joinToString("+").ifBlank { "none" } +
                         (report.signerDn?.let { "\n$it" } ?: ""),
                     fontSize = 12.sp,
                 )
                 Spacer(Modifier.height(8.dp))
-                Text("Applied", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                Text(L("Applied"), fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
                 report.fixups.forEach { Text("• $it", fontSize = 12.sp) }
                 if (report.warnings.isNotEmpty()) {
                     Spacer(Modifier.height(6.dp))
-                    Text("Warnings", fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
+                    Text(L("Warnings"), fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
                     report.warnings.forEach { Text("• $it", fontSize = 12.sp) }
                 }
                 if (caveats != null) {
@@ -584,7 +584,7 @@ internal fun ApkResultDialog(report: ApkJobReport, onInstall: () -> Unit, onDism
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onInstall) { Text("Install") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = { TextButton(onClick = onInstall) { Text(L("Install")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L("Close")) } },
     )
 }

@@ -1,5 +1,6 @@
 package com.the412banner.bfe.server
 
+import com.the412banner.bfe.i18n.L
 import java.io.IOException
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -91,9 +92,9 @@ class ServerHost(
     private fun bindMessage(e: Throwable, port: Int): String {
         val msg = generateSequence(e) { it.cause }.mapNotNull { it.message }.joinToString(" ")
         return when {
-            msg.contains("EADDRINUSE", true) || msg.contains("in use", true) -> "Port $port is already in use by another app"
-            msg.contains("EACCES", true) || msg.contains("Permission denied", true) -> "Port $port can't be used (pick 1024 or higher)"
-            else -> "Couldn't start on port $port: ${e.message ?: e.javaClass.simpleName}"
+            msg.contains("EADDRINUSE", true) || msg.contains("in use", true) -> L("Port %1\$s is already in use by another app", port)
+            msg.contains("EACCES", true) || msg.contains("Permission denied", true) -> L("Port %1\$s can't be used (pick 1024 or higher)", port)
+            else -> L("Couldn't start on port %1\$s: %2\$s", port, e.message ?: e.javaClass.simpleName)
         }
     }
 }

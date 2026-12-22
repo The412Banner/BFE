@@ -1,5 +1,6 @@
 package com.the412banner.bfe.pack
 
+import com.the412banner.bfe.i18n.L
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -58,10 +59,10 @@ class PackService : Service() {
          * unless one is still writing into what would be compressed.
          */
         fun busyReason(inputs: List<File>): String? = when {
-            PackManager.current.isRunning -> "Another archive is already being created"
+            PackManager.current.isRunning -> L("Another archive is already being created")
             UnpackManager.active.any { u ->
                 u.destPath.isNotEmpty() && inputs.any { File(u.destPath).startsWith(it) || it.startsWith(File(u.destPath)) }
-            } -> "Wait for the running unpack to finish first"
+            } -> L("Wait for the running unpack to finish first")
             else -> null
         }
 
@@ -259,7 +260,7 @@ class PackService : Service() {
                             onHandle = { h -> handle = h; if (cancelled) h.destroy() },
                         )
                     }
-                }.getOrElse { SevenZip.Result(-1, it.message ?: "engine failed") }
+                }.getOrElse { SevenZip.Result(-1, it.message ?: L("engine failed")) }
 
                 handle = null
                 javaJob = null
@@ -275,7 +276,7 @@ class PackService : Service() {
                     )
                     else -> PackManager.current.copy(
                         phase = PackPhase.ERROR, elapsedMs = elapsed, filesAdded = files,
-                        errorTail = result.stderrTail.takeIf { it.isNotBlank() } ?: "7-Zip exit code ${result.exitCode}",
+                        errorTail = result.stderrTail.takeIf { it.isNotBlank() } ?: L("7-Zip exit code %1\$s", result.exitCode),
                     )
                 }
                 PackManager.set(terminal)
@@ -308,8 +309,8 @@ class PackService : Service() {
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         if (nm.getNotificationChannel(CHANNEL_ID) != null) return
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Compressing", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Shows archive creation progress and keeps it running in the background"
+            NotificationChannel(CHANNEL_ID, L("Compressing"), NotificationManager.IMPORTANCE_LOW).apply {
+                description = L("Shows archive creation progress and keeps it running in the background")
                 setShowBadge(false)
             }
         )
@@ -327,22 +328,22 @@ class PackService : Service() {
             PendingIntent.FLAG_IMMUTABLE,
         )
         val body = when (s.phase) {
-            PackPhase.SCANNING -> "Scanning files…"
+            PackPhase.SCANNING -> L("Scanning files…")
             else -> buildString {
                 append("${s.percent}%")
                 if (s.speedBps > 0) append("  •  ${StringUtils.formatBytes(s.speedBps)}/s")
-                if (s.etaSeconds >= 0) append("  •  ETA ${StringUtils.humanDuration(s.etaSeconds * 1000)}")
+                if (s.etaSeconds >= 0) append("  •  " + L("ETA %1\$s", StringUtils.humanDuration(s.etaSeconds * 1000)))
             }
         }
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_upload)
-            .setContentTitle("Compressing ${s.archiveName}")
+            .setContentTitle(L("Compressing %1\$s", s.archiveName))
             .setContentText(body)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setProgress(100, s.percent, s.phase == PackPhase.SCANNING)
             .setContentIntent(tapIntent())
-            .addAction(Notification.Action.Builder(null, "Cancel", cancel).build())
+            .addAction(Notification.Action.Builder(null, L("Cancel"), cancel).build())
             .build()
     }
 
@@ -354,10 +355,10 @@ class PackService : Service() {
     private fun postTerminalNotification(s: PackState) {
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         val (title, text) = when (s.phase) {
-            PackPhase.DONE -> "Created ${s.archiveName}" to
-                "${s.filesAdded} files • ${StringUtils.formatBytes(s.archiveSize)} in ${StringUtils.humanDuration(s.elapsedMs)}"
-            PackPhase.CANCELLED -> "Compression cancelled" to s.archiveName
-            else -> "Compression failed" to (s.errorTail?.lineSequence()?.lastOrNull { it.isNotBlank() } ?: s.archiveName)
+            PackPhase.DONE -> L("Created %1\$s", s.archiveName) to
+                L("%1\$s files • %2\$s in %3\$s", s.filesAdded, StringUtils.formatBytes(s.archiveSize), StringUtils.humanDuration(s.elapsedMs))
+            PackPhase.CANCELLED -> L("Compression cancelled") to s.archiveName
+            else -> L("Compression failed") to (s.errorTail?.lineSequence()?.lastOrNull { it.isNotBlank() } ?: s.archiveName)
         }
         val n = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_upload_done)

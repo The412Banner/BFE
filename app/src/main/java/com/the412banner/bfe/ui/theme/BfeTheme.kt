@@ -3,6 +3,9 @@ package com.the412banner.bfe.ui.theme
 import android.app.Activity
 import android.content.Context
 import android.os.Build
+import com.the412banner.bfe.i18n.Lang
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -248,6 +251,8 @@ fun BfeTheme(style: UiStyle? = null, edgeToEdge: Boolean = false, forceDark: Boo
         LocalUiStyle provides look,
         LocalGlass provides (aurora?.glass ?: LocalGlass.current),
         LocalReducedMotion provides reduced,
+        // The picked language may run the other way than the phone's.
+        LocalLayoutDirection provides (if (Lang.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr),
     ) {
         MaterialTheme(
             colorScheme = scheme,

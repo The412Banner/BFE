@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.screens.apps
 
+import com.the412banner.bfe.i18n.L
 import android.app.AppOpsManager
 import android.app.usage.StorageStatsManager
 import android.content.Context
@@ -258,7 +259,7 @@ object AppBackups {
     private const val PREF_DIR = "appBackupDir"
 
     @Suppress("DEPRECATION")
-    fun defaultDir(): File = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "BFE Backups")
+    fun defaultDir(): File = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), L("BFE Backups"))
 
     fun dir(context: Context): File =
         PreferenceManager.getDefaultSharedPreferences(context).getString(PREF_DIR, null)?.let(::File) ?: defaultDir()
@@ -290,7 +291,7 @@ object AppBackups {
         val appCtx = context.applicationContext
         scope.launch {
             val out = runCatching {
-                if (!dir.isDirectory && !dir.mkdirs()) throw java.io.IOException("Can't create ${dir.absolutePath}")
+                if (!dir.isDirectory && !dir.mkdirs()) throw java.io.IOException(L("Can't create %1\$s", dir.absolutePath))
                 val target = unique(dir, fileName(app))
                 write(app, target)
                 android.media.MediaScannerConnection.scanFile(appCtx, arrayOf(target.absolutePath), null, null)

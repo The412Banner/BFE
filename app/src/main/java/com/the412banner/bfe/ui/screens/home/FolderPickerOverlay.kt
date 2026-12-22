@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.screens.home
 
+import com.the412banner.bfe.i18n.L
 import com.the412banner.bfe.ui.components.BfePage
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
@@ -41,7 +42,7 @@ fun FolderPickerOverlay(title: String, start: File? = null, onPick: (File) -> Un
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 12.dp, top = 2.dp),
             ) {
-                IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, "Cancel") }
+                IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, L("Cancel")) }
                 Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             }
             FileManagerScreen(

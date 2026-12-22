@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.docs
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.net.Uri
 import android.os.SystemClock
@@ -151,7 +152,7 @@ internal class EditorState(text: String, val encoding: TextEncoding, private val
 
         /** Reads [file] for editing with [encoding] (from the viewer's sniff). */
         fun open(file: File, encoding: TextEncoding): EditorState {
-            if (file.length() > MAX_BYTES) throw IOException("Files over 4 MB open read-only.")
+            if (file.length() > MAX_BYTES) throw IOException(L("Files over 4 MB open read-only."))
             val bytes = file.readBytes()
             val raw = String(bytes, encoding.bom, bytes.size - encoding.bom, encoding.charset)
             val crlf = raw.contains("\r\n")
@@ -167,12 +168,12 @@ internal class EditorState(text: String, val encoding: TextEncoding, private val
 internal fun saveEdited(ctx: Context, state: EditorState, file: File, originalUri: Uri?, isCacheCopy: Boolean) {
     val bytes = state.encoded()
     if (isCacheCopy) {
-        val uri = originalUri ?: throw IOException("This copy has nowhere to be saved back to.")
-        val out = ctx.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("The app that shared the file doesn't allow changes.")
+        val uri = originalUri ?: throw IOException(L("This copy has nowhere to be saved back to."))
+        val out = ctx.contentResolver.openOutputStream(uri, "wt") ?: throw IOException(L("The app that shared the file doesn't allow changes."))
         out.use { it.write(bytes) }
         file.writeBytes(bytes)
     } else {
-        if (!file.canWrite()) throw IOException("BFE can't write to this file.")
+        if (!file.canWrite()) throw IOException(L("BFE can't write to this file."))
         file.outputStream().use { it.write(bytes) }
     }
     state.markSaved()

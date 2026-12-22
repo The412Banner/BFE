@@ -1,5 +1,6 @@
 package com.the412banner.bfe.unpack
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.os.Build
 import android.os.Environment
@@ -35,12 +36,12 @@ object QuickExtract {
 
     /** Plans [file]. [destBase] overrides the folder the named output folder is created in. */
     fun plan(context: Context, file: File, destBase: File? = null): Plan {
-        if (!file.isFile) return Plan.Refuse("${file.name} couldn't be read.")
+        if (!file.isFile) return Plan.Refuse(L("%1\$s couldn't be read.", file.name))
 
         val installer = SevenZip.resolveInnoTarget(file)
         val plan = if (installer != null) planInno(context, installer, destBase) else planArchive(context, file, destBase)
         if (plan is Plan.Run && needsAllFilesAccess(context, plan.job.dest)) {
-            return Plan.Refuse("BFE needs All files access to extract here. Tap to open BFE and allow it.")
+            return Plan.Refuse(L("BFE needs All files access to extract here. Tap to open BFE and allow it."))
         }
         return plan
     }
@@ -56,13 +57,13 @@ object QuickExtract {
             ?.sumOf { it.length() } ?: installer.length()
         return when (cls.route) {
             SevenZip.InnoRoute.INNOEXTRACT -> {
-                if (!Innoextract.isAvailable(context)) return Plan.Refuse("The innoextract engine isn't available in this build.")
+                if (!Innoextract.isAvailable(context)) return Plan.Refuse(L("The innoextract engine isn't available in this build."))
                 // GOG DLC auto-batch, on by default like the screen's checkbox.
                 val all = SevenZip.siblingInnoInstallers(installer)
                 Plan.Run(UnpackJob(all.map { it.absolutePath }, dest, 1, ReadBuffer.MB1.bytes, true, payload, "inno"))
             }
             SevenZip.InnoRoute.FREEARC_NATIVE -> {
-                if (!Unarc.isAvailable(context)) return Plan.Refuse("The unarc engine isn't available in this build.")
+                if (!Unarc.isAvailable(context)) return Plan.Refuse(L("The unarc engine isn't available in this build."))
                 val volume = cls.freeArcArchive ?: installer
                 Plan.Run(UnpackJob(listOf(volume.absolutePath), dest, 1, ReadBuffer.MB1.bytes, true, payload, "unarc"))
             }
@@ -72,7 +73,7 @@ object QuickExtract {
             }
             SevenZip.InnoRoute.CONTAINER_ONLY -> {
                 val why = cls.layers?.missing?.joinToString("; ") { "${it.name}: ${it.note}" }
-                Plan.Refuse("${installer.name} is a ${cls.compression ?: "FreeArc"} repack that can't be unpacked in-app" +
+                Plan.Refuse(L("%1\$s is a %2\$s repack that can't be unpacked in-app", installer.name, cls.compression ?: "FreeArc") +
                     (why?.takeIf { it.isNotEmpty() }?.let { " ($it)" } ?: "") + ". Run it in Bannerlator instead.")
             }
         }
@@ -86,10 +87,10 @@ object QuickExtract {
             val dest = File(destBase ?: file.parentFile, SevenZip.suggestedTargetName(file)).absolutePath
             return Plan.Run(UnpackJob(listOf(file.absolutePath), dest, 1, ReadBuffer.MB1.bytes, false, file.length(), ExtraFormats.ENGINE))
         }
-        if (!SevenZip.isAvailable(context)) return Plan.Refuse("The 7-Zip engine isn't available in this build.")
+        if (!SevenZip.isAvailable(context)) return Plan.Refuse(L("The 7-Zip engine isn't available in this build."))
         val type = SevenZip.list(context, file)?.type
-            ?: return Plan.Refuse("${file.name} isn't a recognized archive or disc image.")
-        if (type in SevenZip.EXECUTABLE_TYPES) return Plan.Refuse("${file.name} is a program, not an installer or archive.")
+            ?: return Plan.Refuse(L("%1\$s isn't a recognized archive or disc image.", file.name))
+        if (type in SevenZip.EXECUTABLE_TYPES) return Plan.Refuse(L("%1\$s is a program, not an installer or archive.", file.name))
         val base = destBase ?: file.parentFile
         val dest = File(base, SevenZip.suggestedTargetName(file)).absolutePath
         val mmt = UnpackManager.mmtFor(PowerMode.MAX, Runtime.getRuntime().availableProcessors())

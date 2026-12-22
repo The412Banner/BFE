@@ -1,5 +1,6 @@
 package com.the412banner.bfe.video
 
+import com.the412banner.bfe.i18n.L
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -42,7 +43,7 @@ class ConvertService : Service() {
         @Volatile private var proc: Process? = null
         @Volatile private var cancelled = false
 
-        fun busyReason(): String? = if (ConvertManager.current.isRunning) "Another conversion is already running" else null
+        fun busyReason(): String? = if (ConvertManager.current.isRunning) L("Another conversion is already running") else null
 
         fun start(ctx: Context, req: ConvertRequest): Long {
             val app = ctx.applicationContext
@@ -82,8 +83,8 @@ class ConvertService : Service() {
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         if (nm.getNotificationChannel(CHANNEL_ID) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Converting video", NotificationManager.IMPORTANCE_LOW).apply {
-                    description = "Shows video conversion progress and keeps it running in the background"
+                NotificationChannel(CHANNEL_ID, L("Converting video"), NotificationManager.IMPORTANCE_LOW).apply {
+                    description = L("Shows video conversion progress and keeps it running in the background")
                     setShowBadge(false)
                 }
             )
@@ -175,7 +176,7 @@ class ConvertService : Service() {
                             },
                             onProcess = { p -> proc = p; if (cancelled) p.destroy() },
                         )
-                    }.getOrElse { Ffmpeg.Result(-1, it.message ?: "exec failed") }
+                    }.getOrElse { Ffmpeg.Result(-1, it.message ?: L("exec failed")) }
                     proc = null
                     if (cancelled) { output.delete(); break }
                     if (r.exitCode == 0 && output.isFile && output.length() > 0) {
@@ -184,7 +185,7 @@ class ConvertService : Service() {
                     } else {
                         failed++
                         output.delete()
-                        lastErr = r.stderrTail.lineSequence().lastOrNull { it.isNotBlank() } ?: "ffmpeg exit ${r.exitCode}"
+                        lastErr = r.stderrTail.lineSequence().lastOrNull { it.isNotBlank() } ?: L("ffmpeg exit %1\$s", r.exitCode)
                         Log.w(TAG, "convert failed for ${input.name}: $lastErr")
                     }
                     ConvertManager.update { it.copy(done = done, failed = failed, outputs = outputs.toList(), errorTail = lastErr.takeIf { s -> s.isNotBlank() }) }
@@ -198,7 +199,7 @@ class ConvertService : Service() {
                     },
                     percent = 100, overallPercent = 100, elapsedMs = elapsed, done = done, failed = failed,
                     outputs = outputs.toList(), speed = 0f, etaSeconds = -1,
-                    errorTail = if (done == 0 && !cancelled) (lastErr.ifBlank { "ffmpeg failed" }) else lastErr.takeIf { it.isNotBlank() },
+                    errorTail = if (done == 0 && !cancelled) (lastErr.ifBlank { L("ffmpeg failed") }) else lastErr.takeIf { it.isNotBlank() },
                 )
                 ConvertManager.set(terminal)
                 postTerminal(terminal)
@@ -226,13 +227,13 @@ class ConvertService : Service() {
         val cancel = PendingIntent.getService(
             this, 1, Intent(this, ConvertService::class.java).apply { action = ACTION_CANCEL }, PendingIntent.FLAG_IMMUTABLE,
         )
-        val title = (if (s.batchTotal > 1) "Converting ${s.batchIndex}/${s.batchTotal} — " else "Converting ") + s.currentName
+        val title = (if (s.batchTotal > 1) L("Converting %1\$s/%2\$s —", s.batchIndex, s.batchTotal) + " " else "Converting ") + s.currentName
         val body = when (s.phase) {
-            ConvertPhase.PROBING -> "Reading…"
+            ConvertPhase.PROBING -> L("Reading…")
             else -> buildString {
                 append("${s.percent}%")
                 if (s.speed > 0f) append("  •  ${"%.1f".format(s.speed)}×")
-                if (s.etaSeconds >= 0) append("  •  ETA ${StringUtils.humanDuration(s.etaSeconds * 1000)}")
+                if (s.etaSeconds >= 0) append("  •  " + L("ETA %1\$s", StringUtils.humanDuration(s.etaSeconds * 1000)))
             }
         }
         return Notification.Builder(this, CHANNEL_ID)
@@ -243,7 +244,7 @@ class ConvertService : Service() {
             .setOnlyAlertOnce(true)
             .setProgress(100, s.overallPercent, s.phase == ConvertPhase.PROBING)
             .setContentIntent(tapIntent())
-            .addAction(Notification.Action.Builder(null, "Cancel", cancel).build())
+            .addAction(Notification.Action.Builder(null, L("Cancel"), cancel).build())
             .build()
     }
 
@@ -253,10 +254,10 @@ class ConvertService : Service() {
 
     private fun postTerminal(s: ConvertState) {
         val (title, text) = when (s.phase) {
-            ConvertPhase.DONE -> "Converted ${s.done} video${if (s.done == 1) "" else "s"}" to
-                ("${StringUtils.humanDuration(s.elapsedMs)}" + if (s.failed > 0) " • ${s.failed} failed" else "")
-            ConvertPhase.CANCELLED -> "Conversion cancelled" to (if (s.done > 0) "${s.done} finished before cancel" else s.currentName)
-            else -> "Conversion failed" to (s.errorTail ?: s.currentName)
+            ConvertPhase.DONE -> (if (s.done == 1) L("Converted %1\$s video", s.done) else L("Converted %1\$s videos", s.done)) to
+                ("${StringUtils.humanDuration(s.elapsedMs)}" + if (s.failed > 0) " • " + L("%1\$s failed", s.failed) else "")
+            ConvertPhase.CANCELLED -> L("Conversion cancelled") to (if (s.done > 0) L("%1\$s finished before cancel", s.done) else s.currentName)
+            else -> L("Conversion failed") to (s.errorTail ?: s.currentName)
         }
         val n = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download_done)

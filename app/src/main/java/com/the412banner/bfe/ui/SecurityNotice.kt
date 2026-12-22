@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui
 
+import com.the412banner.bfe.i18n.L
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -33,21 +34,20 @@ fun SecurityNoticeHost() {
     if (lost.isEmpty()) return
 
     val lines = buildList {
-        if (RcloneSecureConfig.VAULT_ENTRY in lost) add("Cloud and Remote: add your accounts again.")
-        if (ServerPrefs.PASSWORD_ENTRY in lost) add("Access from network: BFE made a new password; it's shown on that screen.")
+        if (RcloneSecureConfig.VAULT_ENTRY in lost) add(L("Cloud and Remote: add your accounts again."))
+        if (ServerPrefs.PASSWORD_ENTRY in lost) add(L("Access from network: BFE made a new password; it's shown on that screen."))
         val keys = lost.count { it.startsWith("apk.key/") }
-        if (keys > 0) add("Signing keys: the passwords of $keys ${if (keys == 1) "key were" else "keys were"} cleared. Remove ${if (keys == 1) "it" else "them"} and import again.")
-        if (isEmpty()) add("Re-enter the passwords BFE asks for.")
+        if (keys > 0) add((if (keys == 1) L("Signing keys: the passwords of %1\$s key were cleared. Remove it and import again.", keys) else L("Signing keys: the passwords of %1\$s keys were cleared. Remove them and import again.", keys)))
+        if (isEmpty()) add(L("Re-enter the passwords BFE asks for."))
     }
     OutlinedAlertDialog(
         onDismissRequest = { SecretVault.acknowledgeLost(context) },
         icon = { Icon(Icons.Filled.Lock, null) },
-        title = { Text("Saved sign-ins were cleared") },
+        title = { Text(L("Saved sign-ins were cleared")) },
         text = {
             Column {
                 Text(
-                    "BFE's credential key on this device is gone (for example after the device's keystore was reset, " +
-                        "or BFE's data was moved to another device), so what it protected can't be unlocked any more.",
+                    L("BFE's credential key on this device is gone (for example after the device's keystore was reset, or BFE's data was moved to another device), so what it protected can't be unlocked any more."),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 lines.forEach {

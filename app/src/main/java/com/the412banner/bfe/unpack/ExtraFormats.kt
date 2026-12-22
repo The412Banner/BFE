@@ -1,5 +1,6 @@
 package com.the412banner.bfe.unpack
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.util.Log
 import java.io.File
@@ -33,12 +34,12 @@ object ExtraFormats {
         LZIP("lzip", "liblunzip.so", listOf(".tlz", ".lz")),
         LZOP("lzop", "liblzop.so", listOf(".tzo", ".lzo")),
         LZ4("LZ4", "liblz4.so", listOf(".lz4")),
-        ECM("ECM disc image", "libunecm.so", listOf(".ecm")),
-        ALZ("ALZip (.alz)", "libunalz.so", listOf(".alz")),
+        ECM(L("ECM disc image"), "libunecm.so", listOf(".ecm")),
+        ALZ(L("ALZip (.alz)"), "libunalz.so", listOf(".alz")),
         ACE("ACE", "libunace.so", listOf(".ace")),
-        LZX("Amiga LZX", "liblzx.so", listOf(".lzx")),
-        EGG("ALZip (.egg)", null, listOf(".egg")),
-        PAYLOAD("Android OTA payload", null, emptyList()),
+        LZX(L("Amiga LZX"), "liblzx.so", listOf(".lzx")),
+        EGG(L("ALZip (.egg)"), null, listOf(".egg")),
+        PAYLOAD(L("Android OTA payload"), null, emptyList()),
     }
 
     /** The bundled tools' file names — what the service's Pause / Resume look for among its children. */
@@ -107,18 +108,18 @@ object ExtraFormats {
     fun probe(context: Context, file: File): Probe? {
         val format = detect(file) ?: return null
         binary(context, format)?.let {
-            if (!it.canExecute()) return Probe(format, format.label, "The ${format.tool} engine isn't available in this build.")
+            if (!it.canExecute()) return Probe(format, format.label, L("The %1\$s engine isn't available in this build.", format.tool))
         }
         return try {
             when (format) {
                 Format.LZIP, Format.LZOP, Format.LZ4 -> Probe(
-                    format, "${format.label} compressed file", null, file.length(), 1,
-                    engineNote = "${engineName(format)} will decompress it to ${outputName(file)}" +
-                        (if (outputName(file).endsWith(".tar")) " and unpack that tar." else "."),
+                    format, L("%1\$s compressed file", format.label), null, file.length(), 1,
+                    engineNote = L("%1\$s will decompress it to %2\$s", engineName(format), outputName(file)) +
+                        (if (outputName(file).endsWith(".tar")) " " + L("and unpack that tar.") else "."),
                 )
                 Format.ECM -> Probe(
                     format, format.label, null, file.length(), 1,
-                    engineNote = "unecm will rebuild ${outputName(file)} (error-correction data restored).",
+                    engineNote = L("unecm will rebuild %1\$s (error-correction data restored).", outputName(file)),
                 )
                 Format.ALZ -> probeAlz(context, file)
                 Format.ACE -> probeAce(file)
@@ -128,13 +129,13 @@ object ExtraFormats {
                     Probe(
                         format,
                         buildString {
-                            append("${format.label} • ${a.fileCount} file${if (a.fileCount == 1) "" else "s"}")
+                            append((if (a.fileCount == 1) L("%1\$s • %2\$s file", format.label, a.fileCount) else L("%1\$s • %2\$s files", format.label, a.fileCount)))
                             if (a.methods.isNotEmpty()) append(" • ${a.methods.joinToString("/")}")
-                            if (a.volumes.size > 1) append(" • ${a.volumes.size} volumes")
-                            if (a.solid) append(" • solid")
+                            if (a.volumes.size > 1) append(" • " + L("%1\$s volumes", a.volumes.size))
+                            if (a.solid) append(" • " + L("solid"))
                         },
                         a.problem, a.totalSize, a.fileCount,
-                        engineNote = "BFE unpacks EGG archives itself (no external engine).",
+                        engineNote = L("BFE unpacks EGG archives itself (no external engine)."),
                     )
                 }
                 Format.PAYLOAD -> {
@@ -142,18 +143,17 @@ object ExtraFormats {
                     val parts = p.partitions.map { Partition(it.name, it.imageSize(p.blockSize), it.incremental) }
                     Probe(
                         format,
-                        "${format.label} • ${parts.size} partition${if (parts.size == 1) "" else "s"}",
+                        (if (parts.size == 1) L("%1\$s • %2\$s partition", format.label, parts.size) else L("%1\$s • %2\$s partitions", format.label, parts.size)),
                         if (p.incremental) {
-                            "This is an incremental OTA: it patches the images already on the phone, so it " +
-                                "can't be extracted without them. Use a full OTA (or factory image) instead."
+                            L("This is an incremental OTA: it patches the images already on the phone, so it can't be extracted without them. Use a full OTA (or factory image) instead.")
                         } else null,
                         parts.filter { !it.incremental }.sumOf { it.size }, parts.size, parts,
-                        engineNote = "Each partition is written out as <name>.img.",
+                        engineNote = L("Each partition is written out as <name>.img."),
                     )
                 }
             }
         } catch (e: IOException) {
-            Probe(format, format.label, e.message ?: "This ${format.label} file couldn't be read.")
+            Probe(format, format.label, e.message ?: L("This %1\$s file couldn't be read.", format.label))
         }
     }
 
@@ -212,13 +212,13 @@ object ExtraFormats {
         // "It's corrupted file." alone is only a warning: unalz still recovers the intact entries.
         val problem = when {
             out.contains("file open error") ->
-                "This ALZ archive couldn't be opened: " + out.lineSequence().firstOrNull { it.startsWith("err code") }.orEmpty().trim()
-            bad -> "This archive contains paths that point outside the folder it would be extracted to, so BFE won't unpack it."
+                L("This ALZ archive couldn't be opened:") + " " + out.lineSequence().firstOrNull { it.startsWith("err code") }.orEmpty().trim()
+            bad -> L("This archive contains paths that point outside the folder it would be extracted to, so BFE won't unpack it.")
             else -> null
         }
         return Probe(
-            Format.ALZ, "${Format.ALZ.label} • $count file${if (count == 1) "" else "s"}", problem, total, count,
-            engineNote = "unalz will unpack it (Korean CP949 names converted to UTF-8).",
+            Format.ALZ, (if (count == 1) L("%1\$s • %2\$s file", Format.ALZ.label, count) else L("%1\$s • %2\$s files", Format.ALZ.label, count)), problem, total, count,
+            engineNote = L("unalz will unpack it (Korean CP949 names converted to UTF-8)."),
         )
     }
 
@@ -231,11 +231,11 @@ object ExtraFormats {
         var count = 0
         for (line in out.lineSequence()) LZX_ROW.find(line)?.let { total += it.groupValues[1].toLong(); count++ }
         val problem = if (code != 0) {
-            "This LZX archive couldn't be read: " + out.lineSequence().lastOrNull { it.isNotBlank() }.orEmpty().removePrefix("lzx: ")
+            L("This LZX archive couldn't be read:") + " " + out.lineSequence().lastOrNull { it.isNotBlank() }.orEmpty().removePrefix("lzx: ")
         } else null
         return Probe(
-            Format.LZX, "${Format.LZX.label} • $count file${if (count == 1) "" else "s"}", problem, total, count,
-            engineNote = "amiga-lzx will unpack it.",
+            Format.LZX, (if (count == 1) L("%1\$s • %2\$s file", Format.LZX.label, count) else L("%1\$s • %2\$s files", Format.LZX.label, count)), problem, total, count,
+            engineNote = L("amiga-lzx will unpack it."),
         )
     }
 
@@ -287,15 +287,14 @@ object ExtraFormats {
             }
         }
         val problem = when {
-            v20 -> "This archive uses ACE 2.0 compression. BFE's ACE engine (unace 1.2b) only unpacks ACE 1.x; " +
-                "the newer method has no decoder BFE can ship."
-            password -> "This ACE archive is password-protected; unace can't decrypt it."
-            bad -> "This archive contains paths that point outside the folder it would be extracted to, so BFE won't unpack it."
+            v20 -> L("This archive uses ACE 2.0 compression. BFE's ACE engine (unace 1.2b) only unpacks ACE 1.x; the newer method has no decoder BFE can ship.")
+            password -> L("This ACE archive is password-protected; unace can't decrypt it.")
+            bad -> L("This archive contains paths that point outside the folder it would be extracted to, so BFE won't unpack it.")
             else -> null
         }
         return Probe(
-            Format.ACE, "${Format.ACE.label} • $count file${if (count == 1) "" else "s"}", problem, total, count,
-            engineNote = "unace 1.2b will unpack it.",
+            Format.ACE, (if (count == 1) L("%1\$s • %2\$s file", Format.ACE.label, count) else L("%1\$s • %2\$s files", Format.ACE.label, count)), problem, total, count,
+            engineNote = L("unace 1.2b will unpack it."),
         )
     }
 
@@ -319,7 +318,7 @@ object ExtraFormats {
         onProcess: (Process) -> Unit,
         cancelled: () -> Boolean,
     ): Result {
-        val format = detect(file) ?: return Result(2, "${file.name} isn't an archive BFE recognises.", 0)
+        val format = detect(file) ?: return Result(2, L("%1\$s isn't an archive BFE recognises.", file.name), 0)
         destDir.mkdirs()
         return try {
             when (format) {
@@ -334,10 +333,10 @@ object ExtraFormats {
                     val n = OtaPayload.extract(OtaPayload.open(file), destDir, parts, sink, cancelled)
                     Result(0, "", n)
                 }
-                else -> Result(2, "Unsupported format", 0)
+                else -> Result(2, L("Unsupported format"), 0)
             }
         } catch (c: ExtractCancelled) {
-            Result(2, "Cancelled", 0)
+            Result(2, L("Cancelled"), 0)
         } catch (e: IOException) {
             Log.w(TAG, "${format.name} extract failed for ${file.name}", e)
             Result(2, e.message ?: e.javaClass.simpleName, 0)
@@ -379,7 +378,7 @@ object ExtraFormats {
         runCatching { errThread.join(500) }
         val tail = synchronized(err) { err.toString().trim() }
         return if (exit == 0) Result(0, tail, 1)
-        else Result(2, tail.ifBlank { "${engineName(format)} exit code $exit" }, 0)
+        else Result(2, tail.ifBlank { L("%1\$s exit code %2\$s", engineName(format), exit) }, 0)
     }
 
     /** unecm: file to file (it seeks), percent from its "Decode(NN%)" stderr; then fetch a sibling .cue. */
@@ -400,7 +399,7 @@ object ExtraFormats {
         val exit = proc.waitFor()
         runCatching { logThread.join(500) }
         val tail = synchronized(log) { log.toString().trim() }
-        if (exit != 0) return Result(2, tail.ifBlank { "unecm exit code $exit" }, 0)
+        if (exit != 0) return Result(2, tail.ifBlank { L("unecm exit code %1\$s", exit) }, 0)
         // A CD image's .cue usually sits next to the .ecm; bring it along so the pair stays usable.
         val stem = out.name.substringBeforeLast('.')
         file.parentFile?.listFiles()
@@ -472,9 +471,9 @@ object ExtraFormats {
         }
         if (ok) { sink.onBytes(tot, tot); return Result(0, out, added) }
         val why = when {
-            format == Format.ALZ && out.contains("Enter Password") -> "This ALZ archive is password-protected; BFE can't decrypt it."
-            format == Format.ACE && exit == 9 -> "CRC errors — the ACE archive is damaged.\n" + out.takeLast(600)
-            else -> out.ifBlank { "${format.tool} exit code $exit" }
+            format == Format.ALZ && out.contains("Enter Password") -> L("This ALZ archive is password-protected; BFE can't decrypt it.")
+            format == Format.ACE && exit == 9 -> L("CRC errors — the ACE archive is damaged.") + "\n" + out.takeLast(600)
+            else -> out.ifBlank { L("%1\$s exit code %2\$s", format.tool, exit) }
         }
         return Result(2, why, added)
     }

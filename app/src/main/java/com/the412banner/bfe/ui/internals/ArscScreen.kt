@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.internals
 
+import com.the412banner.bfe.i18n.L
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -121,13 +122,13 @@ internal fun ArscScreen(source: InternalsSource, onClose: () -> Unit) {
         scope.launch {
             val bytes = withContext(Dispatchers.Default) { runCatching { d.bytes() } }.getOrElse {
                 saving = false
-                AppSnackbar.show(context, "Couldn't write the resources: ${it.message ?: it.javaClass.simpleName}", long = true); return@launch
+                AppSnackbar.show(context, L("Couldn't write the resources: %1\$s", it.message ?: it.javaClass.simpleName), long = true); return@launch
             }
             val entry = source.entry
             if (entry == null) {
                 withContext(Dispatchers.IO) { runCatching { saveStandalone(context, source.file, bytes) } }
-                    .onSuccess { savedTick = tick; AppSnackbar.show(context, if (it == source.file) "Saved" else "Saved as ${it.absolutePath}", long = it != source.file) }
-                    .onFailure { AppSnackbar.show(context, "Couldn't save: ${it.message ?: it.javaClass.simpleName}", long = true) }
+                    .onSuccess { savedTick = tick; AppSnackbar.show(context, if (it == source.file) L("Saved") else L("Saved as %1\$s", it.absolutePath), long = it != source.file) }
+                    .onFailure { AppSnackbar.show(context, L("Couldn't save: %1\$s", it.message ?: it.javaClass.simpleName), long = true) }
                 saving = false
                 return@launch
             }
@@ -160,26 +161,26 @@ internal fun ArscScreen(source: InternalsSource, onClose: () -> Unit) {
             title = resource?.let { "@${it.type}/${it.name}" } ?: type?.let { "@$it" } ?: source.name,
             subtitle = when {
                 resource != null -> resource!!.hexId + " · " + resource!!.values.size + " value" + if (resource!!.values.size == 1) "" else "s"
-                pkg != null && doc != null -> doc.packageLabel(pkg) + (source.entry?.let { " · in ${source.file.name}" } ?: "")
-                else -> source.entry?.let { "in ${source.file.name}" }
+                pkg != null && doc != null -> doc.packageLabel(pkg) + (source.entry?.let { " · " + L("in %1\$s", source.file.name) } ?: "")
+                else -> source.entry?.let { L("in %1\$s", source.file.name) }
             },
             onBack = { back() },
         ) {
-            if (dirty) IconButton(onClick = { save() }, enabled = !saving && !runner.running) { Icon(Icons.Filled.Save, "Save") }
+            if (dirty) IconButton(onClick = { save() }, enabled = !saving && !runner.running) { Icon(Icons.Filled.Save, L("Save")) }
         }
         if (doc != null && resource == null) {
-            InternalsSearchField(query, { query = it }, "Search names and values")
+            InternalsSearchField(query, { query = it }, L("Search names and values"))
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (val st = state) {
-                ArscState.Loading -> DocNotice(Icons.Filled.Inventory2, "Reading ${source.name}…", null)
-                is ArscState.Failed -> DocNotice(Icons.Filled.ErrorOutline, "Couldn't read ${source.name}", st.message)
+                ArscState.Loading -> DocNotice(Icons.Filled.Inventory2, L("Reading %1\$s…", source.name), null)
+                is ArscState.Failed -> DocNotice(Icons.Filled.ErrorOutline, L("Couldn't read %1\$s", source.name), st.message)
                 is ArscState.Ready -> DocSurface {
                     val d = st.doc
                     val r = resource
                     val h = hits
                     when {
-                        r != null -> ValuesList(r, editTick) { v -> if (v.editable) editing = v else AppSnackbar.show(context, "This kind of value can't be edited here") }
+                        r != null -> ValuesList(r, editTick) { v -> if (v.editable) editing = v else AppSnackbar.show(context, L("This kind of value can't be edited here")) }
                         query.isNotBlank() -> HitsList(h, searching, editTick) { resource = it }
                         pkg == null -> LazyColumn(Modifier.fillMaxSize()) {
                             itemsIndexed(d.packages) { i, p -> InternalsRow(Icons.Filled.Folder, p.name, "Package 0x%02x".format(p.id), { pkgIndex = i }) }
@@ -199,7 +200,7 @@ internal fun ArscScreen(source: InternalsSource, onClose: () -> Unit) {
             // Returns an error to show, or null when the value was set.
             runCatching { doc.setValue(r, v, input) }.fold(
                 onSuccess = { editTick++; editing = null; null },
-                onFailure = { it.message ?: "That value can't be used" },
+                onFailure = { it.message ?: L("That value can't be used") },
             )
         }
     }
@@ -209,10 +210,10 @@ internal fun ArscScreen(source: InternalsSource, onClose: () -> Unit) {
     if (leaveAsk) {
         OutlinedAlertDialog(
             onDismissRequest = { leaveAsk = false },
-            title = { Text("Leave without saving?") },
-            text = { Text("Your changes to ${source.name} haven't been saved.") },
-            confirmButton = { TextButton(onClick = { leaveAsk = false; save() }) { Text("Save") } },
-            dismissButton = { TextButton(onClick = { leaveAsk = false; onClose() }) { Text("Discard") } },
+            title = { Text(L("Leave without saving?")) },
+            text = { Text(L("Your changes to %1\$s haven't been saved.", source.name)) },
+            confirmButton = { TextButton(onClick = { leaveAsk = false; save() }) { Text(L("Save")) } },
+            dismissButton = { TextButton(onClick = { leaveAsk = false; onClose() }) { Text(L("Discard")) } },
         )
     }
 }
@@ -234,7 +235,7 @@ private fun ResourcesList(doc: ArscDoc, pkg: com.reandroid.arsc.chunk.PackageBlo
     LaunchedEffect(pkg, type) { list = withContext(Dispatchers.IO) { doc.resources(pkg, type) } }
     val l = list
     if (l == null) { Loading(); return }
-    if (l.isEmpty()) { DocNotice(Icons.Filled.Inventory2, "No resources of this type", null); return }
+    if (l.isEmpty()) { DocNotice(Icons.Filled.Inventory2, L("No resources of this type"), null); return }
     LazyColumn(Modifier.fillMaxSize()) {
         items(l, key = { it.id }) { r ->
             val first = remember(r, tick) { r.values.firstOrNull { it.config.isEmpty() } ?: r.values.firstOrNull() }
@@ -247,14 +248,14 @@ private fun ResourcesList(doc: ArscDoc, pkg: com.reandroid.arsc.chunk.PackageBlo
 @Composable
 private fun HitsList(hits: List<ArscHit>?, searching: Boolean, tick: Int, onPick: (ArscResource) -> Unit) {
     if (hits == null || (searching && hits.isEmpty())) { Loading(); return }
-    if (hits.isEmpty()) { DocNotice(Icons.Filled.Inventory2, "Nothing found", null); return }
+    if (hits.isEmpty()) { DocNotice(Icons.Filled.Inventory2, L("Nothing found"), null); return }
     LazyColumn(Modifier.fillMaxSize()) {
         itemsIndexed(hits) { _, h ->
             val v = h.value
             val detail = remember(h, tick) { if (v == null) h.resource.values.firstOrNull()?.text?.take(160) else "[${v.configLabel}] ${v.text.take(160)}" }
             InternalsRow(null, "@${h.resource.type}/${h.resource.name}", detail, { onPick(h.resource) })
         }
-        if (hits.size >= 2000) item { InternalsHeader("Showing the first 2,000 results") }
+        if (hits.size >= 2000) item { InternalsHeader(L("Showing the first 2,000 results")) }
     }
 }
 
@@ -298,11 +299,11 @@ private fun EditValueDialog(r: ArscResource, v: ArscValue, onDismiss: () -> Unit
                     isError = error != null,
                     supportingText = {
                         Text(error ?: when (v.kind) {
-                            ArscKind.BOOL -> "true or false"
-                            ArscKind.INT -> "A whole number, or 0x… hex"
-                            ArscKind.COLOR -> "#RGB, #ARGB, #RRGGBB or #AARRGGBB"
-                            ArscKind.DIMEN -> "e.g. 16dp, 14sp, 2px, 1.5, 50%"
-                            else -> "The new text"
+                            ArscKind.BOOL -> L("true or false")
+                            ArscKind.INT -> L("A whole number, or 0x… hex")
+                            ArscKind.COLOR -> L("#RGB, #ARGB, #RRGGBB or #AARRGGBB")
+                            ArscKind.DIMEN -> L("e.g. 16dp, 14sp, 2px, 1.5, 50%")
+                            else -> L("The new text")
                         }, fontSize = 11.sp)
                     },
                     textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = if (v.kind == ArscKind.STRING) FontFamily.Default else FontFamily.Monospace),
@@ -310,7 +311,7 @@ private fun EditValueDialog(r: ArscResource, v: ArscValue, onDismiss: () -> Unit
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { error = onApply(text) }) { Text("Apply") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = { error = onApply(text) }) { Text(L("Apply")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L("Cancel")) } },
     )
 }

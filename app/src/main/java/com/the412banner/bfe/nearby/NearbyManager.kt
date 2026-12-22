@@ -1,5 +1,6 @@
 package com.the412banner.bfe.nearby
 
+import com.the412banner.bfe.i18n.L
 import android.app.Activity
 import android.app.Application
 import android.content.Context
@@ -235,7 +236,7 @@ object NearbyManager {
     /** Starts or stops everything to match the switch, the screen and running copies. [ctl] thread only. */
     private fun reconcile() {
         val sending = busyIds()
-        update { st -> st.copy(sending = sending.map { id -> paired.firstOrNull { it.id == id }?.name ?: "A device" }) }
+        update { st -> st.copy(sending = sending.map { id -> paired.firstOrNull { it.id == id }?.name ?: L("A device") }) }
         val receiving = CloudTransfers.items.value.any { it.isActive && (it.remote in NearbyRemotes.names || NearbyRemotes.isNearby(it.srcFs) || NearbyRemotes.isNearby(it.dstFs)) }
         if (!state.value.enabled || !(started > 0 || sending.isNotEmpty() || receiving)) { shutDown(); return }
         val before = lan
@@ -255,7 +256,7 @@ object NearbyManager {
         } catch (e: Exception) {
             Log.w(TAG, "Couldn't start", e)
             shutDown()
-            update { it.copy(error = "Couldn't start: ${e.message ?: e.javaClass.simpleName}") }
+            update { it.copy(error = L("Couldn't start: %1\$s", e.message ?: e.javaClass.simpleName)) }
         }
     }
 
@@ -351,7 +352,7 @@ object NearbyManager {
     /** Asks device [d] to pair; the result is reported through [done] as a short message (null = nothing to say). */
     fun pair(d: NearbyDevice, done: (String?) -> Unit) {
         if (state.value.outgoing != null || state.value.incoming != null) return
-        val to = discovery?.find(d.id) ?: run { done("${d.name} isn't answering"); return }
+        val to = discovery?.find(d.id) ?: run { done(L("%1\$s isn't answering", d.name)); return }
         val handle = NearbyClient.PairHandle().also { pairHandle = it }
         val mine = CompletableFuture<Boolean>().also { myAnswer = it }
         update { it.copy(outgoing = NearbyState.Outgoing(d.id, d.name)) }
@@ -363,14 +364,14 @@ object NearbyManager {
                     confirmed = { runCatching { mine.get(ANSWER_SECONDS, TimeUnit.SECONDS) }.getOrDefault(false) },
                 )
                 when (r) {
-                    is NearbyClient.PairResult.Paired -> { remember(d.id, r.name, r.token); "Paired with ${r.name}" }
-                    NearbyClient.PairResult.Declined -> "${d.name} said no or didn't answer"
-                    NearbyClient.PairResult.Busy -> "${d.name} is busy with another request"
+                    is NearbyClient.PairResult.Paired -> { remember(d.id, r.name, r.token); L("Paired with %1\$s", r.name) }
+                    NearbyClient.PairResult.Declined -> L("%1\$s said no or didn't answer", d.name)
+                    NearbyClient.PairResult.Busy -> L("%1\$s is busy with another request", d.name)
                     NearbyClient.PairResult.Cancelled -> null
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "Pairing failed", e)
-                "Couldn't pair with ${d.name}"
+                L("Couldn't pair with %1\$s", d.name)
             }
             myAnswer = null
             pairHandle = null

@@ -1,5 +1,6 @@
 package com.the412banner.bfe.cloud
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import java.io.IOException
 
@@ -18,23 +19,23 @@ object RcloneConfigFile {
 
     fun renameSection(ctx: Context, api: RcloneApi, old: String, new: String) = synchronized(lock) {
         val file = RcloneDaemon.configFile(ctx)
-        if (!file.isFile) throw IOException("No rclone config yet")
-        val pass = RcloneSecureConfig.password(ctx) ?: throw IOException("The rclone config is locked")
+        if (!file.isFile) throw IOException(L("No rclone config yet"))
+        val pass = RcloneSecureConfig.password(ctx) ?: throw IOException(L("The rclone config is locked"))
         val before = file.readBytes()
         val plain = if (RcloneConfigCrypt.isEncrypted(before)) RcloneConfigCrypt.decrypt(before, pass) else before
         val lines = String(plain, Charsets.UTF_8).reader().readLines()
-        if (lines.any { it.trim().equals("[$new]", ignoreCase = true) }) throw IOException("\"$new\" already exists")
+        if (lines.any { it.trim().equals("[$new]", ignoreCase = true) }) throw IOException(L("\"%1\$s\" already exists", new))
         var found = false
         val out = lines.map { line ->
             if (!found && line.trim() == "[$old]") { found = true; "[$new]" } else line
         }
-        if (!found) throw IOException("\"$old\" isn't in the config")
+        if (!found) throw IOException(L("\"%1\$s\" isn't in the config", old))
         val text = out.joinToString("\n", postfix = "\n").toByteArray(Charsets.UTF_8)
         RcloneSecureConfig.writeReplacing(file, RcloneConfigCrypt.encrypt(text, pass))
         val names = runCatching { api.remotes().map { it.name } }.getOrDefault(emptyList())
         if (new !in names || old in names) {
             RcloneSecureConfig.writeReplacing(file, before)
-            throw IOException("rclone didn't pick up the renamed config")
+            throw IOException(L("rclone didn't pick up the renamed config"))
         }
     }
 }

@@ -1,7 +1,12 @@
 package com.the412banner.bfe.ui.screens
 
+import com.the412banner.bfe.i18n.L
+import com.the412banner.bfe.i18n.Lang
 import com.the412banner.bfe.ui.components.bfeTopBarColors
 import androidx.activity.compose.BackHandler
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -111,29 +116,29 @@ import java.util.Date
 private data class LicenseDoc(val title: String, val subtitle: String, val asset: String)
 
 private val LICENSE_DOCS = listOf(
-    LicenseDoc(BRAND_NAME, "GNU General Public License v3.0", "LICENSE_BFE_GPL-3.0.txt"),
+    LicenseDoc(BRAND_NAME, L("GNU General Public License v3.0"), "LICENSE_BFE_GPL-3.0.txt"),
     LicenseDoc("7-Zip", "GNU LGPL v2.1+ with unRAR restriction", "NOTICE_7ZIP.txt"),
-    LicenseDoc("7-Zip license", "Full license text", "License_7zip.txt"),
+    LicenseDoc(L("7-Zip license"), L("Full license text"), "License_7zip.txt"),
     LicenseDoc("innoextract", "zlib License, with Boost / liblzma / libiconv", "NOTICE_INNOEXTRACT.txt"),
-    LicenseDoc("unarc (FreeArc)", "License and source notice", "NOTICE_UNARC.txt"),
-    LicenseDoc("unarc rebuilt + bfeext", "GNU GPL; FreeArc 0.67 with BFE's patches, for layered archives", "NOTICE_UNARCX.txt"),
-    LicenseDoc("precomp 0.4.4 - 0.4.8", "Apache License 2.0, with packJPG / packMP3 (LGPL v3) and others", "NOTICE_PRECOMP.txt"),
-    LicenseDoc("FFmpeg + x264", "GNU GPL v2 or later", "NOTICE_FFMPEG.txt"),
-    LicenseDoc("lunzip (lzip)", "GNU GPL v2 or later", "NOTICE_LUNZIP.txt"),
-    LicenseDoc("lzop + LZO", "GNU GPL v2 or later", "NOTICE_LZOP.txt"),
-    LicenseDoc("lz4", "GNU GPL v2 or later; library BSD 2-Clause", "NOTICE_LZ4.txt"),
-    LicenseDoc("unecm (ecm-tools)", "GNU GPL v3 or later", "NOTICE_UNECM.txt"),
+    LicenseDoc("unarc (FreeArc)", L("License and source notice"), "NOTICE_UNARC.txt"),
+    LicenseDoc("unarc rebuilt + bfeext", L("GNU GPL; FreeArc 0.67 with BFE's patches, for layered archives"), "NOTICE_UNARCX.txt"),
+    LicenseDoc(L("precomp 0.4.4 - 0.4.8"), "Apache License 2.0, with packJPG / packMP3 (LGPL v3) and others", "NOTICE_PRECOMP.txt"),
+    LicenseDoc(L("FFmpeg + x264"), L("GNU GPL v2 or later"), "NOTICE_FFMPEG.txt"),
+    LicenseDoc("lunzip (lzip)", L("GNU GPL v2 or later"), "NOTICE_LUNZIP.txt"),
+    LicenseDoc("lzop + LZO", L("GNU GPL v2 or later"), "NOTICE_LZOP.txt"),
+    LicenseDoc("lz4", L("GNU GPL v2 or later; library BSD 2-Clause"), "NOTICE_LZ4.txt"),
+    LicenseDoc("unecm (ecm-tools)", L("GNU GPL v3 or later"), "NOTICE_UNECM.txt"),
     LicenseDoc("unalz", "zlib License, with bzip2 / libiconv (LGPL v2.1+)", "NOTICE_UNALZ.txt"),
-    LicenseDoc("unace 1.2b", "GNU GPL v2 or later", "NOTICE_UNACE.txt"),
-    LicenseDoc("lzx (amiga-lzx)", "WTFPL, with MIT / Apache-2.0 crates", "NOTICE_LZX.txt"),
-    LicenseDoc("EGG / AZO", "EggDotNet (MIT), xunazo (zlib)", "NOTICE_EGG.txt"),
-    LicenseDoc("OTA payload", "AOSP update_engine format (Apache 2.0)", "NOTICE_OTA_PAYLOAD.txt"),
-    LicenseDoc("NanoHTTPD", "BSD 3-Clause License", "NOTICE_NANOHTTPD.txt"),
-    LicenseDoc("Apache FtpServer + MINA", "Apache License 2.0", "NOTICE_APACHE_FTPSERVER.txt"),
-    LicenseDoc("rclone", "MIT; downloaded on first use of Cloud / Remote", "NOTICE_RCLONE.txt"),
+    LicenseDoc("unace 1.2b", L("GNU GPL v2 or later"), "NOTICE_UNACE.txt"),
+    LicenseDoc("lzx (amiga-lzx)", L("WTFPL, with MIT / Apache-2.0 crates"), "NOTICE_LZX.txt"),
+    LicenseDoc(L("EGG / AZO"), L("EggDotNet (MIT), xunazo (zlib)"), "NOTICE_EGG.txt"),
+    LicenseDoc(L("OTA payload"), L("AOSP update_engine format (Apache 2.0)"), "NOTICE_OTA_PAYLOAD.txt"),
+    LicenseDoc("NanoHTTPD", L("BSD 3-Clause License"), "NOTICE_NANOHTTPD.txt"),
+    LicenseDoc(L("Apache FtpServer + MINA"), L("Apache License 2.0"), "NOTICE_APACHE_FTPSERVER.txt"),
+    LicenseDoc("rclone", L("MIT; downloaded on first use of Cloud / Remote"), "NOTICE_RCLONE.txt"),
     LicenseDoc("libVLC for Android", "GNU LGPL v2.1 or later (the video / audio player)", "NOTICE_LIBVLC.txt"),
-    LicenseDoc("commonmark-java + autolink-java", "BSD 2-Clause and MIT (the document viewer's Markdown)", "NOTICE_COMMONMARK.txt"),
-    LicenseDoc("Libraries", "AndroidX, Coil, telephoto, Haze, libsu, Commons Compress, XZ for Java, zstd-jni, ARSCLib, apksig, Bouncy Castle, SLF4J, QR Code generator, commonmark-java, smali, ANTLR 3 runtime, Guava, JCommander, ASM", "THIRD_PARTY_LIBRARIES.txt"),
+    LicenseDoc(L("commonmark-java + autolink-java"), L("BSD 2-Clause and MIT (the document viewer's Markdown)"), "NOTICE_COMMONMARK.txt"),
+    LicenseDoc(L("Libraries"), L("AndroidX, Coil, telephoto, Haze, libsu, Commons Compress, XZ for Java, zstd-jni, ARSCLib, apksig, Bouncy Castle, SLF4J, QR Code generator, commonmark-java, smali, ANTLR 3 runtime, Guava, JCommander, ASM"), "THIRD_PARTY_LIBRARIES.txt"),
 )
 
 /**
@@ -162,10 +167,10 @@ fun SettingsScreen(onBack: () -> Unit) {
     }
 
     val title = when {
-        licenseAsset != null -> LICENSE_DOCS.firstOrNull { it.asset == licenseAsset }?.title ?: "License"
-        page == "licenses" -> "Open-source licenses"
-        page == "defaults" -> "Default apps"
-        else -> "Settings"
+        licenseAsset != null -> LICENSE_DOCS.firstOrNull { it.asset == licenseAsset }?.title ?: L("License")
+        page == "licenses" -> L("Open-source licenses")
+        page == "defaults" -> L("Default apps")
+        else -> L("Settings")
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -178,7 +183,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                         page != "main" -> page = "main"
                         else -> onBack()
                     }
-                }) { Icon(Icons.Filled.ArrowBack, "Back") }
+                }) { Icon(Icons.Filled.ArrowBack, L("Back")) }
             },
             colors = bfeTopBarColors(TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)),
         )
@@ -212,38 +217,39 @@ private fun MainSettings(
 
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         // ── Updates ──
-        SectionHeader("Updates")
+        SectionHeader(L("Updates"))
         SettingRow(
             icon = Icons.Filled.SystemUpdate,
-            title = "Check for updates automatically",
-            subtitle = "Looks for a new stable release when BFE opens, at most every 6 hours.",
+            title = L("Check for updates automatically"),
+            subtitle = L("Looks for a new stable release when BFE opens, at most every 6 hours."),
             onClick = { auto = !auto; UpdateManager.setAutoCheck(context, auto) },
             trailing = { Switch(checked = auto, onCheckedChange = { auto = it; UpdateManager.setAutoCheck(context, it) }) },
         )
         val last = UpdateManager.lastCheck(context)
         val status = when (val c = check) {
-            CheckState.Checking -> "Checking…"
-            is CheckState.UpToDate -> "You're up to date."
-            is CheckState.Available -> "$BRAND_NAME ${c.info.versionName} is available."
-            CheckState.Failed -> "Couldn't reach GitHub. Check your connection."
-            CheckState.Idle -> if (last > 0) "Last checked ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(last))}." else "Not checked yet."
+            CheckState.Checking -> L("Checking…")
+            is CheckState.UpToDate -> L("You're up to date.")
+            is CheckState.Available -> L("%1\$s %2\$s is available.", BRAND_NAME, c.info.versionName)
+            CheckState.Failed -> L("Couldn't reach GitHub. Check your connection.")
+            CheckState.Idle -> if (last > 0) L("Last checked %1\$s.", DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(last))) else L("Not checked yet.")
         }
         SettingRow(
             icon = Icons.Filled.NewReleases,
-            title = "Version ${BuildConfig.VERSION_NAME}",
+            title = L("Version %1\$s", BuildConfig.VERSION_NAME),
             subtitle = status,
             trailing = {
                 when (val c = check) {
                     CheckState.Checking -> CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
-                    is CheckState.Available -> Button(onClick = { UpdateManager.showOffer(c.info) }) { Text("Update") }
-                    else -> OutlinedButton(onClick = { UpdateManager.checkNow(context) }) { Text("Check now") }
+                    is CheckState.Available -> Button(onClick = { UpdateManager.showOffer(c.info) }) { Text(L("Update")) }
+                    else -> OutlinedButton(onClick = { UpdateManager.checkNow(context) }) { Text(L("Check now")) }
                 }
             },
         )
 
         SettingsDivider()
         // ── Appearance ──
-        SectionHeader("Appearance")
+        SectionHeader(L("Appearance"))
+        LanguageRow()
         // Look: Aurora Glass or the original Classic UI. Switching crossfades from the current screen.
         val view = LocalView.current
         val aurora = ThemeSettings.style == UiStyle.AURORA
@@ -254,9 +260,9 @@ private fun MainSettings(
                 Icon(Icons.Filled.AutoAwesome, null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(16.dp))
                 Column {
-                    Text("Look", style = MaterialTheme.typography.bodyLarge)
+                    Text(L("Look"), style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        if (aurora) "Frosted glass over a soft, living backdrop." else "BFE's original look.",
+                        if (aurora) L("Frosted glass over a soft, living backdrop.") else L("BFE's original look."),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -279,7 +285,7 @@ private fun MainSettings(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.Palette, null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(16.dp))
-                    Text("Palette", style = MaterialTheme.typography.bodyLarge)
+                    Text(L("Palette"), style = MaterialTheme.typography.bodyLarge)
                 }
                 Spacer(Modifier.height(8.dp))
                 PalettePicker(
@@ -293,7 +299,7 @@ private fun MainSettings(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Palette, null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(16.dp))
-                Text("Theme", style = MaterialTheme.typography.bodyLarge)
+                Text(L("Theme"), style = MaterialTheme.typography.bodyLarge)
             }
             Spacer(Modifier.height(8.dp))
             val modes = ThemeSettings.Mode.values()
@@ -304,7 +310,7 @@ private fun MainSettings(
                         onClick = { change { ThemeSettings.setMode(context, m) } },
                         shape = SegmentedButtonDefaults.itemShape(i, modes.size),
                     ) {
-                        Text(when (m) { ThemeSettings.Mode.SYSTEM -> "System"; ThemeSettings.Mode.LIGHT -> "Light"; ThemeSettings.Mode.DARK -> "Dark" })
+                        Text(when (m) { ThemeSettings.Mode.SYSTEM -> L("System"); ThemeSettings.Mode.LIGHT -> L("Light"); ThemeSettings.Mode.DARK -> L("Dark") })
                     }
                 }
             }
@@ -312,9 +318,9 @@ private fun MainSettings(
         if (ThemeSettings.dynamicSupported) {
             SettingRow(
                 icon = Icons.Filled.Palette,
-                title = "Dynamic color",
-                subtitle = if (aurora) "Tint the accent and the glass with colors from your wallpaper."
-                    else "Use colors from your wallpaper instead of BFE blue.",
+                title = L("Dynamic color"),
+                subtitle = if (aurora) L("Tint the accent and the glass with colors from your wallpaper.")
+                    else L("Use colors from your wallpaper instead of BFE blue."),
                 onClick = { change { ThemeSettings.setDynamic(context, !ThemeSettings.dynamicColor) } },
                 trailing = { Switch(checked = ThemeSettings.dynamicColor, onCheckedChange = { on -> change { ThemeSettings.setDynamic(context, on) } }) },
             )
@@ -325,12 +331,12 @@ private fun MainSettings(
                 Icon(Icons.Filled.ScreenRotation, null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(16.dp))
                 Column {
-                    Text("Screen rotation", style = MaterialTheme.typography.bodyLarge)
+                    Text(L("Screen rotation"), style = MaterialTheme.typography.bodyLarge)
                     Text(
                         when (ScreenRotation.mode) {
-                            ScreenRotation.Mode.AUTO -> "Follows your device's rotation setting."
-                            ScreenRotation.Mode.PORTRAIT -> "BFE always stays upright."
-                            ScreenRotation.Mode.LANDSCAPE -> "BFE always stays sideways."
+                            ScreenRotation.Mode.AUTO -> L("Follows your device's rotation setting.")
+                            ScreenRotation.Mode.PORTRAIT -> L("BFE always stays upright.")
+                            ScreenRotation.Mode.LANDSCAPE -> L("BFE always stays sideways.")
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -354,17 +360,17 @@ private fun MainSettings(
 
         SettingsDivider()
         // ── Files ──
-        SectionHeader("Files")
+        SectionHeader(L("Files"))
         // Which screen BFE opens on: the Home dashboard, or straight into the last folder you had open.
         Column(modifier = Modifier.settingsBlock()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Home, null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(16.dp))
-                Text("Start on", style = MaterialTheme.typography.bodyLarge)
+                Text(L("Start on"), style = MaterialTheme.typography.bodyLarge)
             }
             Spacer(Modifier.height(8.dp))
             var startOn by remember { mutableStateOf(HomePrefs.startOn(context)) }
-            val choices = listOf(HomePrefs.START_HOME to "Home", HomePrefs.START_LAST_FOLDER to "Last folder")
+            val choices = listOf(HomePrefs.START_HOME to L("Home"), HomePrefs.START_LAST_FOLDER to L("Last folder"))
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                 choices.forEachIndexed { i, (value, label) ->
                     SegmentedButton(
@@ -377,15 +383,15 @@ private fun MainSettings(
         }
         SettingRow(
             icon = Icons.Filled.Apps,
-            title = "Default apps",
-            subtitle = "Apps chosen with “Always use” in Open with.",
+            title = L("Default apps"),
+            subtitle = L("Apps chosen with “Always use” in Open with."),
             onClick = onOpenDefaults,
             trailing = { Icon(Icons.Filled.ChevronRight, null) },
         )
         SettingRow(
             icon = Icons.Filled.Wifi,
-            title = "Access from network",
-            subtitle = "Share files with other devices on your Wi-Fi through a browser or FTP.",
+            title = L("Access from network"),
+            subtitle = L("Share files with other devices on your Wi-Fi through a browser or FTP."),
             onClick = onOpenServer,
             trailing = { Icon(Icons.Filled.ChevronRight, null) },
         )
@@ -393,61 +399,60 @@ private fun MainSettings(
         var unpackLimit by remember { mutableStateOf(UnpackManager.limit(context)) }
         SettingRow(
             icon = Icons.Filled.Unarchive,
-            title = "Unpacks at the same time",
-            subtitle = "More start together, each one gets slower. The rest wait for their turn.",
+            title = L("Unpacks at the same time"),
+            subtitle = L("More start together, each one gets slower. The rest wait for their turn."),
             onClick = { unpackLimit = unpackLimit % UnpackSchedule.MAX_LIMIT + 1; UnpackManager.setLimit(context, unpackLimit) },
             trailing = { Text("$unpackLimit", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary) },
         )
 
         SettingsDivider()
         // ── Photo viewer & player ──
-        SectionHeader("Photos, video & music")
+        SectionHeader(L("Photos, video & music"))
         var rememberPos by remember { mutableStateOf(MediaPrefs.rememberPosition(context)) }
         SettingRow(
             icon = Icons.Filled.History,
-            title = "Remember playback position",
-            subtitle = "Offers “Resume from …” for videos and tracks longer than a minute. Off also forgets the saved spots.",
+            title = L("Remember playback position"),
+            subtitle = L("Offers “Resume from …” for videos and tracks longer than a minute. Off also forgets the saved spots."),
             onClick = { rememberPos = !rememberPos; MediaPrefs.setRememberPosition(context, rememberPos) },
             trailing = { Switch(checked = rememberPos, onCheckedChange = { rememberPos = it; MediaPrefs.setRememberPosition(context, it) }) },
         )
         var pip by remember { mutableStateOf(MediaPrefs.pipOnLeave(context)) }
         SettingRow(
             icon = Icons.Filled.PictureInPictureAlt,
-            title = "Picture-in-picture when leaving",
-            subtitle = "A playing video shrinks into a floating window on Home or Back instead of stopping.",
+            title = L("Picture-in-picture when leaving"),
+            subtitle = L("A playing video shrinks into a floating window on Home or Back instead of stopping."),
             onClick = { pip = !pip; MediaPrefs.setPipOnLeave(context, pip) },
             trailing = { Switch(checked = pip, onCheckedChange = { pip = it; MediaPrefs.setPipOnLeave(context, it) }) },
         )
         SettingRow(
             icon = Icons.Filled.Cloud,
-            title = "Thumbnails for network folders",
-            subtitle = "Image previews in SMB, cloud and other remote folders. Camera photos use the small preview stored in the file; other images up to 30 MB are fetched once and kept in BFE's cache.",
+            title = L("Thumbnails for network folders"),
+            subtitle = L("Image previews in SMB, cloud and other remote folders. Camera photos use the small preview stored in the file; other images up to 30 MB are fetched once and kept in BFE's cache."),
             onClick = { RemoteThumbs.setEnabled(context, !RemoteThumbs.enabled) },
             trailing = { Switch(checked = RemoteThumbs.enabled, onCheckedChange = { RemoteThumbs.setEnabled(context, it) }) },
         )
 
         SettingsDivider()
         // ── Security ──
-        SectionHeader("Security")
+        SectionHeader(L("Security"))
         CredentialProtectionRow()
 
         SettingsDivider()
         // ── Troubleshooting ──
-        SectionHeader("Troubleshooting")
+        SectionHeader(L("Troubleshooting"))
         var errorLog by remember { mutableStateOf(ErrorLog.isEnabled(context)) }
         SettingRow(
             icon = Icons.Filled.BugReport,
-            title = "Save error logs",
-            subtitle = "When something fails, BFE adds a dated entry to Download/BFE to attach to a bug report. File names, accounts, addresses and passwords are left out.",
+            title = L("Save error logs"),
+            subtitle = L("When something fails, BFE adds a dated entry to Download/BFE to attach to a bug report. File names, accounts, addresses and passwords are left out."),
             onClick = { errorLog = !errorLog; ErrorLog.setEnabled(context, errorLog) },
             trailing = { Switch(checked = errorLog, onCheckedChange = { errorLog = it; ErrorLog.setEnabled(context, it) }) },
         )
         var fullUnpackLog by remember { mutableStateOf(com.the412banner.bfe.util.FullUnpackLog.isEnabled(context)) }
         SettingRow(
             icon = Icons.Filled.Description,
-            title = "Keep full unpack logs",
-            subtitle = "When an unpack fails, BFE saves everything the unpacker printed to Download/BFE (BFE-unpack-….log). " +
-                "Unlike the error log it includes file and folder names, so check it before sharing.",
+            title = L("Keep full unpack logs"),
+            subtitle = L("When an unpack fails, BFE saves everything the unpacker printed to Download/BFE (BFE-unpack-….log). Unlike the error log it includes file and folder names, so check it before sharing."),
             onClick = { fullUnpackLog = !fullUnpackLog; com.the412banner.bfe.util.FullUnpackLog.setEnabled(context, fullUnpackLog) },
             trailing = {
                 Switch(checked = fullUnpackLog, onCheckedChange = { fullUnpackLog = it; com.the412banner.bfe.util.FullUnpackLog.setEnabled(context, it) })
@@ -456,37 +461,37 @@ private fun MainSettings(
 
         SettingsDivider()
         // ── About ──
-        SectionHeader("About")
+        SectionHeader(L("About"))
         SettingRow(
             icon = Icons.Filled.Description,
             title = "$BRAND_NAME ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-            subtitle = "A file manager and archive tool for Android. Free software under the GPL-3.0.",
+            subtitle = L("A file manager and archive tool for Android. Free software under the GPL-3.0."),
         )
         SettingRow(
             icon = Icons.Filled.Code,
-            title = "Source code on GitHub",
+            title = L("Source code on GitHub"),
             subtitle = "github.com/The412Banner/BFE",
             onClick = { UpdateManager.openUrl(context, UpdateManager.REPO_PAGE) },
             trailing = { Icon(Icons.Filled.OpenInNew, null) },
         )
         SettingRow(
             icon = Icons.Filled.NewReleases,
-            title = "Release notes",
-            subtitle = "What changed in each version",
+            title = L("Release notes"),
+            subtitle = L("What changed in each version"),
             onClick = { UpdateManager.openUrl(context, UpdateManager.REPO_PAGE + "/releases") },
             trailing = { Icon(Icons.Filled.OpenInNew, null) },
         )
         SettingRow(
             icon = Icons.Filled.Gavel,
-            title = "License",
-            subtitle = "GNU General Public License v3.0",
+            title = L("License"),
+            subtitle = L("GNU General Public License v3.0"),
             onClick = { onOpenLicense("LICENSE_BFE_GPL-3.0.txt") },
             trailing = { Icon(Icons.Filled.ChevronRight, null) },
         )
         SettingRow(
             icon = Icons.Filled.Gavel,
-            title = "Open-source licenses",
-            subtitle = "7-Zip, innoextract, unarc, FFmpeg, x264, libVLC, NanoHTTPD, Apache FtpServer and libraries",
+            title = L("Open-source licenses"),
+            subtitle = L("7-Zip, innoextract, unarc, FFmpeg, x264, libVLC, NanoHTTPD, Apache FtpServer and libraries"),
             onClick = onOpenLicenses,
             trailing = { Icon(Icons.Filled.ChevronRight, null) },
         )
@@ -495,6 +500,43 @@ private fun MainSettings(
 }
 
 /** Read-only: where the credential vault's key lives (StrongBox / TEE / software), as the keystore reports it. */
+/** BFE's language; picking another starts BFE again in it. */
+@Composable
+private fun LanguageRow() {
+    val context = LocalContext.current
+    var open by remember { mutableStateOf(false) }
+    val current = remember { Lang.tag(context) }
+    SettingRow(
+        icon = Icons.Filled.Translate,
+        title = L("Language"),
+        subtitle = if (current.isEmpty()) L("Same as the phone") else Lang.LANGUAGES.firstOrNull { it.first == current }?.second,
+        onClick = { open = true },
+    )
+    if (!open) return
+    AlertDialog(
+        onDismissRequest = { open = false },
+        title = { Text(L("Language")) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                for ((tag, name) in Lang.LANGUAGES) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().clickable {
+                            open = false
+                            if (tag != current) (context as? android.app.Activity)?.let { Lang.set(it, tag) }
+                        }.padding(vertical = 6.dp),
+                    ) {
+                        RadioButton(selected = tag == current, onClick = null)
+                        Spacer(Modifier.width(12.dp))
+                        Text(name.ifEmpty { L("Same as the phone") }, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { open = false }) { Text(L("Cancel")) } },
+    )
+}
+
 @Composable
 private fun CredentialProtectionRow() {
     val context = LocalContext.current
@@ -503,18 +545,18 @@ private fun CredentialProtectionRow() {
     }
     val level = vault?.getOrNull()
     val weak = vault != null && level != VaultProtection.STRONGBOX && level != VaultProtection.TEE && level != VaultProtection.SECURE_HARDWARE
-    val covers = " Covers Cloud and Remote accounts, the Access from network password and signing-key passwords."
+    val covers = " " + L("Covers Cloud and Remote accounts, the Access from network password and signing-key passwords.")
     SettingRow(
         icon = if (weak) Icons.Filled.Warning else Icons.Filled.VerifiedUser,
         iconTint = if (weak) MaterialTheme.colorScheme.error else null,
-        title = "Credential encryption",
+        title = L("Credential encryption"),
         subtitle = when (level) {
-            null -> if (vault == null) "Checking…" else "The credential key isn't available right now. Saved sign-ins stay locked until it is."
-            VaultProtection.STRONGBOX -> "Credentials are encrypted with a hardware key (StrongBox, a separate security chip).$covers"
-            VaultProtection.TEE -> "Credentials are encrypted with a hardware key (Trusted Execution Environment).$covers"
-            VaultProtection.SECURE_HARDWARE -> "Credentials are encrypted with a hardware key (secure hardware).$covers"
-            VaultProtection.SOFTWARE -> "Credentials are encrypted, but this device has no secure hardware for the key: Android protects it in software only.$covers"
-            VaultProtection.UNKNOWN -> "Credentials are encrypted with an Android Keystore key; this device doesn't report whether it's held in hardware.$covers"
+            null -> if (vault == null) L("Checking…") else L("The credential key isn't available right now. Saved sign-ins stay locked until it is.")
+            VaultProtection.STRONGBOX -> L("Credentials are encrypted with a hardware key (StrongBox, a separate security chip).%1\$s", covers)
+            VaultProtection.TEE -> L("Credentials are encrypted with a hardware key (Trusted Execution Environment).%1\$s", covers)
+            VaultProtection.SECURE_HARDWARE -> L("Credentials are encrypted with a hardware key (secure hardware).%1\$s", covers)
+            VaultProtection.SOFTWARE -> L("Credentials are encrypted, but this device has no secure hardware for the key: Android protects it in software only.%1\$s", covers)
+            VaultProtection.UNKNOWN -> L("Credentials are encrypted with an Android Keystore key; this device doesn't report whether it's held in hardware.%1\$s", covers)
         },
     )
 }
@@ -600,7 +642,7 @@ private fun LicenseText(asset: String) {
     val text by produceState<String?>(null, asset) {
         value = withContext(Dispatchers.IO) {
             runCatching { context.assets.open(asset).bufferedReader().use { it.readText() } }
-                .getOrElse { "This license text is missing from the build." }
+                .getOrElse { L("This license text is missing from the build.") }
         }
     }
     val t = text
@@ -639,10 +681,10 @@ private fun DefaultAppsPage() {
         ) {
             Icon(Icons.Filled.Apps, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(48.dp))
             Spacer(Modifier.height(12.dp))
-            Text("No default apps yet", style = MaterialTheme.typography.titleMedium)
+            Text(L("No default apps yet"), style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(4.dp))
             Text(
-                "Turn on “Always use for .ext” in the Open with sheet to remember an app for a file type.",
+                L("Turn on “Always use for .ext” in the Open with sheet to remember an app for a file type."),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -660,7 +702,7 @@ private fun DefaultAppsPage() {
                     Text(e.label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 IconButton(onClick = { DefaultApps.remove(context, e.ext); tick++ }) {
-                    Icon(Icons.Filled.Close, "Clear default for .${e.ext}")
+                    Icon(Icons.Filled.Close, L("Clear default for .%1\$s", e.ext))
                 }
             }
         }
@@ -668,7 +710,7 @@ private fun DefaultAppsPage() {
             TextButton(
                 onClick = { DefaultApps.clear(context); tick++ },
                 modifier = Modifier.padding(16.dp),
-            ) { Text("Clear all defaults") }
+            ) { Text(L("Clear all defaults")) }
         }
     }
 }

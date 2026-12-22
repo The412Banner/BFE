@@ -6,6 +6,7 @@ import coil.ImageLoaderFactory
 import coil.decode.VideoFrameDecoder
 import com.the412banner.bfe.appicon.AppIcons
 import com.the412banner.bfe.cloud.RemoteThumbs
+import com.the412banner.bfe.i18n.Lang
 import com.the412banner.bfe.nearby.NearbyManager
 import com.the412banner.bfe.security.CredentialMigration
 import com.the412banner.bfe.util.ScreenRotation
@@ -20,11 +21,17 @@ import com.the412banner.bfe.util.ScreenRotation
 class BfeApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
+        Lang.init(this)
         AppIcons.install(this)
         CredentialMigration.start(this)
         ScreenRotation.install(this)
         RemoteThumbs.install(this)
         NearbyManager.install(this)
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        Lang.init(this)
     }
 
     override fun newImageLoader(): ImageLoader =

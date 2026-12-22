@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.screens.nearby
 
+import com.the412banner.bfe.i18n.L
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -106,8 +107,8 @@ fun NearbyScreen(onBack: () -> Unit, onOpenInFiles: (FmLocationRequest) -> Unit)
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text("Nearby devices") },
-            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "Back") } },
+            title = { Text(L("Nearby devices")) },
+            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, L("Back")) } },
             colors = bfeTopBarColors(TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)),
         )
         Column(
@@ -120,9 +121,9 @@ fun NearbyScreen(onBack: () -> Unit, onOpenInFiles: (FmLocationRequest) -> Unit)
                     modifier = Modifier.fillMaxWidth().clickable { NearbyManager.setEnabled(!st.enabled) },
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("Nearby devices", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(L("Nearby devices"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(
-                            "See and copy files between devices running BFE on the same Wi-Fi. This device can be found only while BFE is open or copying.",
+                            L("See and copy files between devices running BFE on the same Wi-Fi. This device can be found only while BFE is open or copying."),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -130,15 +131,15 @@ fun NearbyScreen(onBack: () -> Unit, onOpenInFiles: (FmLocationRequest) -> Unit)
                     Switch(checked = st.enabled, onCheckedChange = { NearbyManager.setEnabled(it) })
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Shown to others as ${st.name}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    IconButton(onClick = { renaming = true }) { Icon(Icons.Filled.Edit, "Change the name") }
+                    Text(L("Shown to others as %1\$s", st.name), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    IconButton(onClick = { renaming = true }) { Icon(Icons.Filled.Edit, L("Change the name")) }
                 }
                 st.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
-                if (st.enabled && !st.onNetwork) Text("Not on Wi-Fi", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                if (st.enabled && !st.onNetwork) Text(L("Not on Wi-Fi"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
             }
 
             if (st.sending.isNotEmpty()) NearbyCard {
-                Text("Copying with ${st.sending.joinToString()}", style = MaterialTheme.typography.bodyMedium)
+                Text(L("Copying with %1\$s", st.sending.joinToString()), style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(8.dp))
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
@@ -146,32 +147,32 @@ fun NearbyScreen(onBack: () -> Unit, onOpenInFiles: (FmLocationRequest) -> Unit)
             val paired = st.devices.filter { it.paired }
             val others = st.devices.filter { !it.paired }
             if (paired.isNotEmpty()) NearbyCard {
-                Text("Paired", style = sectionStyle())
+                Text(L("Paired"), style = sectionStyle())
                 paired.forEachIndexed { i, d ->
                     if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     DeviceRow(
-                        d, if (!d.online) "Not around" else if (d.fullAccess) "Tap to open · has full access here" else "Tap to open",
+                        d, if (!d.online) L("Not around") else if (d.fullAccess) L("Tap to open · has full access here") else L("Tap to open"),
                         enabled = d.online,
                         onClick = { if (engine is RcloneManager.State.Installed) open(d) else waiting = d },
-                    ) { IconButton(onClick = { settingsFor = d.id }) { Icon(Icons.Filled.Settings, "Settings for ${d.name}") } }
+                    ) { IconButton(onClick = { settingsFor = d.id }) { Icon(Icons.Filled.Settings, L("Settings for %1\$s", d.name)) } }
                 }
             }
             if (st.enabled) NearbyCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("On this Wi-Fi", style = sectionStyle(), modifier = Modifier.weight(1f))
+                    Text(L("On this Wi-Fi"), style = sectionStyle(), modifier = Modifier.weight(1f))
                     if (st.scanning) {
                         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(10.dp))
-                        Text("Looking…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 14.dp))
-                    } else TextButton(onClick = { NearbyManager.scan() }) { Text("Scan Wi-Fi") }
+                        Text(L("Looking…"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 14.dp))
+                    } else TextButton(onClick = { NearbyManager.scan() }) { Text(L("Scan Wi-Fi")) }
                 }
                 if (others.isEmpty() && !st.scanning) Text(
-                    if (paired.any { it.online }) "No other devices found" else "No devices found. Open BFE on the other device and turn on Nearby devices there.",
+                    if (paired.any { it.online }) L("No other devices found") else L("No devices found. Open BFE on the other device and turn on Nearby devices there."),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 others.forEach { d ->
                     val ask = { NearbyManager.pair(d) { m -> if (m != null) AppSnackbar.show(context, m) } }
-                    DeviceRow(d, "Not paired", enabled = true, onClick = ask) { TextButton(onClick = ask) { Text("Pair") } }
+                    DeviceRow(d, L("Not paired"), enabled = true, onClick = ask) { TextButton(onClick = ask) { Text(L("Pair")) } }
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -186,10 +187,10 @@ fun NearbyScreen(onBack: () -> Unit, onOpenInFiles: (FmLocationRequest) -> Unit)
         var name by remember { mutableStateOf(st.name) }
         OutlinedAlertDialog(
             onDismissRequest = { renaming = false },
-            title = { Text("This device's name") },
+            title = { Text(L("This device's name")) },
             text = { OutlinedTextField(name, { name = it.take(40) }, singleLine = true, modifier = Modifier.fillMaxWidth()) },
-            confirmButton = { TextButton(onClick = { NearbyManager.setName(name); renaming = false }) { Text("Save") } },
-            dismissButton = { TextButton(onClick = { renaming = false }) { Text("Cancel") } },
+            confirmButton = { TextButton(onClick = { NearbyManager.setName(name); renaming = false }) { Text(L("Save")) } },
+            dismissButton = { TextButton(onClick = { renaming = false }) { Text(L("Cancel")) } },
         )
     }
 }
@@ -221,7 +222,7 @@ private fun DeviceSettings(d: NearbyDevice, onDismiss: () -> Unit) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         if (r.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
         val path = DirPicker.resolvePath(r.data) ?: run {
-            AppSnackbar.show(context, "That folder can't be shared (pick one on internal storage or an SD card).", long = true)
+            AppSnackbar.show(context, L("That folder can't be shared (pick one on internal storage or an SD card)."), long = true)
             return@rememberLauncherForActivityResult
         }
         if (d.folders.any { it.path == path }) return@rememberLauncherForActivityResult
@@ -234,25 +235,25 @@ private fun DeviceSettings(d: NearbyDevice, onDismiss: () -> Unit) {
         title = { Text(d.name) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text("What it can see here", style = sectionStyle())
+                Text(L("What it can see here"), style = sectionStyle())
                 Spacer(Modifier.height(8.dp))
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    SegmentedButton(d.wholeStorage, { NearbyManager.setAccess(d.id, true, d.folders) }, SegmentedButtonDefaults.itemShape(0, 2)) { Text("Everything") }
-                    SegmentedButton(!d.wholeStorage, { NearbyManager.setAccess(d.id, false, d.folders) }, SegmentedButtonDefaults.itemShape(1, 2)) { Text("Folders") }
+                    SegmentedButton(d.wholeStorage, { NearbyManager.setAccess(d.id, true, d.folders) }, SegmentedButtonDefaults.itemShape(0, 2)) { Text(L("Everything")) }
+                    SegmentedButton(!d.wholeStorage, { NearbyManager.setAccess(d.id, false, d.folders) }, SegmentedButtonDefaults.itemShape(1, 2)) { Text(L("Folders")) }
                 }
                 if (!d.wholeStorage) {
-                    if (d.folders.isEmpty()) Text("Nothing chosen yet", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 10.dp))
+                    if (d.folders.isEmpty()) Text(L("Nothing chosen yet"), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 10.dp))
                     d.folders.forEach { f ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(f.label, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(f.path, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
-                            IconButton(onClick = { NearbyManager.setAccess(d.id, false, d.folders - f) }) { Icon(Icons.Filled.Close, "Stop sharing ${f.label}") }
+                            IconButton(onClick = { NearbyManager.setAccess(d.id, false, d.folders - f) }) { Icon(Icons.Filled.Close, L("Stop sharing %1\$s", f.label)) }
                         }
                     }
                     OutlinedButton(onClick = { picker.launch(DirPicker.buildDirIntent()) }, modifier = Modifier.padding(top = 8.dp)) {
-                        Icon(Icons.Filled.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Add folder…")
+                        Icon(Icons.Filled.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(L("Add folder…"))
                     }
                 }
                 Spacer(Modifier.height(14.dp))
@@ -260,19 +261,19 @@ private fun DeviceSettings(d: NearbyDevice, onDismiss: () -> Unit) {
                 val toggle = { if (d.fullAccess) NearbyManager.setFullAccess(d.id, false) else warn = true }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable(onClick = toggle).padding(vertical = 10.dp)) {
                     Column(Modifier.weight(1f)) {
-                        Text("Full access", style = MaterialTheme.typography.bodyLarge)
+                        Text(L("Full access"), style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            if (d.fullAccess) "It can add, change and delete files here" else "Off: it can only view and copy",
+                            if (d.fullAccess) L("It can add, change and delete files here") else L("Off: it can only view and copy"),
                             style = MaterialTheme.typography.bodySmall,
                             color = if (d.fullAccess) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     Switch(checked = d.fullAccess, onCheckedChange = { toggle() })
                 }
-                TextButton(onClick = { forget = true }) { Text("Forget this device", color = MaterialTheme.colorScheme.error) }
+                TextButton(onClick = { forget = true }) { Text(L("Forget this device"), color = MaterialTheme.colorScheme.error) }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(L("Done")) } },
     )
 
     if (warn) {
@@ -280,32 +281,32 @@ private fun DeviceSettings(d: NearbyDevice, onDismiss: () -> Unit) {
         OutlinedAlertDialog(
             onDismissRequest = { warn = false },
             icon = { Icon(Icons.Filled.Warning, null, tint = MaterialTheme.colorScheme.error) },
-            title = { Text("Give ${d.name} full access?") },
+            title = { Text(L("Give %1\$s full access?", d.name)) },
             text = {
                 Column {
                     Text(
-                        "Anyone using ${d.name} will be able to add, replace, rename and delete files " +
-                            (if (d.wholeStorage) "anywhere in this device's storage" else "in the folders you share with it") +
+                        L("Anyone using %1\$s will be able to add, replace, rename and delete files", d.name) + " " +
+                            (if (d.wholeStorage) L("anywhere in this device's storage") else L("in the folders you share with it")) +
                             ". Deleted files can't be brought back.",
                     )
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { understood = !understood }.padding(top = 10.dp)) {
                         Checkbox(checked = understood, onCheckedChange = { understood = it })
-                        Text("I understand and trust this device", modifier = Modifier.weight(1f))
+                        Text(L("I understand and trust this device"), modifier = Modifier.weight(1f))
                     }
                 }
             },
             confirmButton = {
-                TextButton(enabled = understood, onClick = { NearbyManager.setFullAccess(d.id, true); warn = false }) { Text("Turn on") }
+                TextButton(enabled = understood, onClick = { NearbyManager.setFullAccess(d.id, true); warn = false }) { Text(L("Turn on")) }
             },
-            dismissButton = { TextButton(onClick = { warn = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { warn = false }) { Text(L("Cancel")) } },
         )
     }
     if (forget) OutlinedAlertDialog(
         onDismissRequest = { forget = false },
-        title = { Text("Forget ${d.name}?") },
-        text = { Text("It can't open this device's files any more. To use it again, pair again.") },
-        confirmButton = { TextButton(onClick = { NearbyManager.forget(d.id); onDismiss() }) { Text("Forget", color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton(onClick = { forget = false }) { Text("Cancel") } },
+        title = { Text(L("Forget %1\$s?", d.name)) },
+        text = { Text(L("It can't open this device's files any more. To use it again, pair again.")) },
+        confirmButton = { TextButton(onClick = { NearbyManager.forget(d.id); onDismiss() }) { Text(L("Forget"), color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton(onClick = { forget = false }) { Text(L("Cancel")) } },
     )
 }
 
@@ -316,36 +317,36 @@ fun NearbyPairHost() {
     st.incoming?.let { i ->
         OutlinedAlertDialog(
             onDismissRequest = { },
-            title = { Text(if (i.answered) "Waiting for ${i.name}…" else "Allow ${i.name}?") },
+            title = { Text(if (i.answered) L("Waiting for %1\$s…", i.name) else L("Allow %1\$s?", i.name)) },
             text = {
                 Column(Modifier.fillMaxWidth()) {
                     Text(
-                        if (i.answered) "Confirm the code on ${i.name} to finish."
-                        else "Allow it only if ${i.name} shows this same code. It will be able to view and copy files here.",
+                        if (i.answered) L("Confirm the code on %1\$s to finish.", i.name)
+                        else L("Allow it only if %1\$s shows this same code. It will be able to view and copy files here.", i.name),
                     )
                     Code(i.code)
                 }
             },
-            confirmButton = { if (!i.answered) Button(onClick = { NearbyManager.answerIncoming(true) }) { Text("Allow") } },
-            dismissButton = { if (!i.answered) TextButton(onClick = { NearbyManager.answerIncoming(false) }) { Text("Don't allow") } },
+            confirmButton = { if (!i.answered) Button(onClick = { NearbyManager.answerIncoming(true) }) { Text(L("Allow")) } },
+            dismissButton = { if (!i.answered) TextButton(onClick = { NearbyManager.answerIncoming(false) }) { Text(L("Don't allow")) } },
         )
     }
     st.outgoing?.let { o ->
         OutlinedAlertDialog(
             onDismissRequest = { },
-            title = { Text(if (o.code == null) "Asking ${o.name}…" else if (o.confirmed) "Waiting for ${o.name}…" else "Same code on ${o.name}?") },
+            title = { Text(if (o.code == null) L("Asking %1\$s…", o.name) else if (o.confirmed) L("Waiting for %1\$s…", o.name) else L("Same code on %1\$s?", o.name)) },
             text = {
                 Column(Modifier.fillMaxWidth()) {
                     val code = o.code
                     if (code == null) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 12.dp))
                     else {
-                        Text(if (o.confirmed) "Tap Allow on ${o.name}." else "Once paired, ${o.name} can also view and copy files here.")
+                        Text(if (o.confirmed) L("Tap Allow on %1\$s.", o.name) else L("Once paired, %1\$s can also view and copy files here.", o.name))
                         Code(code)
                     }
                 }
             },
-            confirmButton = { if (o.code != null && !o.confirmed) Button(onClick = { NearbyManager.confirmOutgoing() }) { Text("Same code") } },
-            dismissButton = { TextButton(onClick = { NearbyManager.cancelPairing() }) { Text("Cancel") } },
+            confirmButton = { if (o.code != null && !o.confirmed) Button(onClick = { NearbyManager.confirmOutgoing() }) { Text(L("Same code")) } },
+            dismissButton = { TextButton(onClick = { NearbyManager.cancelPairing() }) { Text(L("Cancel")) } },
         )
     }
 }

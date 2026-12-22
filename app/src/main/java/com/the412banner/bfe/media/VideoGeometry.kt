@@ -1,12 +1,13 @@
 package com.the412banner.bfe.media
 
+import com.the412banner.bfe.i18n.L
 import kotlin.math.roundToInt
 
 /** How the picture is fitted to the screen: VLC's scale set plus its fixed aspect-ratio overrides. */
 enum class AspectMode(val label: String, val ratio: Double?) {
-    BEST_FIT("Best fit", null),
-    FIT_SCREEN("Fit screen", null),
-    FILL("Fill", null),
+    BEST_FIT(L("Best fit"), null),
+    FIT_SCREEN(L("Fit screen"), null),
+    FILL(L("Fill"), null),
     R16_9("16:9", 16.0 / 9.0),
     R4_3("4:3", 4.0 / 3.0),
     R21_9("21:9", 21.0 / 9.0),
@@ -14,12 +15,12 @@ enum class AspectMode(val label: String, val ratio: Double?) {
     R16_10("16:10", 16.0 / 10.0),
     R5_4("5:4", 5.0 / 4.0),
     R1_1("1:1", 1.0),
-    ORIGINAL("Original", null),
+    ORIGINAL(L("Original"), null),
 }
 
 /** Cuts the picture to this shape (centred) before fitting it — e.g. to remove baked-in black bars. */
 enum class CropMode(val label: String, val ratio: Double?) {
-    NONE("None", null),
+    NONE(L("None"), null),
     C16_9("16:9", 16.0 / 9.0),
     C4_3("4:3", 4.0 / 3.0),
     C21_9("21:9", 21.0 / 9.0),

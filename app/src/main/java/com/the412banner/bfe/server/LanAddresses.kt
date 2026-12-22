@@ -1,5 +1,6 @@
 package com.the412banner.bfe.server
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -20,7 +21,7 @@ import java.net.NetworkInterface
  */
 object LanAddresses {
 
-    enum class Kind(val label: String) { WIFI("Wi-Fi"), HOTSPOT("Hotspot"), ETHERNET("Ethernet") }
+    enum class Kind(val label: String) { WIFI(L("Wi-Fi")), HOTSPOT(L("Hotspot")), ETHERNET(L("Ethernet")) }
 
     data class LanAddress(val ip: String, val iface: String, val kind: Kind)
 

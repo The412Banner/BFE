@@ -1,5 +1,6 @@
 package com.the412banner.bfe.apk
 
+import com.the412banner.bfe.i18n.L
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -65,22 +66,22 @@ data class KeyRef(
  * The kind of job the APK service runs; [verb] heads its notification and progress pill. PATCH saves
  * entries edited in the APK-internals tools (manifest, resources, res XML, dex) back into an APK.
  */
-enum class ApkJobKind(val verb: String) { CLONE("Cloning"), EDIT("Editing"), SIGN("Signing"), PATCH("Saving"), CONVERT("Converting") }
+enum class ApkJobKind(val verb: String) { CLONE(L("Cloning")), EDIT(L("Editing")), SIGN(L("Signing")), PATCH(L("Saving")), CONVERT(L("Converting")) }
 
 /** Where the job is; also the notification/pill text. */
 enum class ApkJobStage(val label: String) {
     IDLE(""),
-    PARSING("Parsing"),
-    MERGING("Merging splits"),
-    REWRITING("Rewriting manifest"),
-    ICON("Replacing icon"),
-    WRITING("Writing APK"),
-    ALIGNING("Aligning"),
-    SIGNING("Signing"),
-    VERIFYING("Verifying"),
-    DONE("Done"),
-    ERROR("Failed"),
-    CANCELLED("Cancelled");
+    PARSING(L("Parsing")),
+    MERGING(L("Merging splits")),
+    REWRITING(L("Rewriting manifest")),
+    ICON(L("Replacing icon")),
+    WRITING(L("Writing APK")),
+    ALIGNING(L("Aligning")),
+    SIGNING(L("Signing")),
+    VERIFYING(L("Verifying")),
+    DONE(L("Done")),
+    ERROR(L("Failed")),
+    CANCELLED(L("Cancelled"));
 
     val isRunning: Boolean get() = this != IDLE && this != DONE && this != ERROR && this != CANCELLED
 }
@@ -147,13 +148,13 @@ object PackageNames {
 
     /** null when valid, else a short reason. */
     fun problem(name: String): String? {
-        if (name.isBlank()) return "Package name is empty"
+        if (name.isBlank()) return L("Package name is empty")
         val parts = name.split('.')
-        if (parts.size < 2) return "Needs at least two segments (e.g. com.example.app)"
+        if (parts.size < 2) return L("Needs at least two segments (e.g. com.example.app)")
         for (p in parts) {
-            if (p.isEmpty()) return "Empty segment (double dot?)"
-            if (p[0].isDigit()) return "Segment \"$p\" can't start with a digit"
-            if (!SEGMENT.matches(p)) return "Segment \"$p\" has an invalid character"
+            if (p.isEmpty()) return L("Empty segment (double dot?)")
+            if (p[0].isDigit()) return L("Segment \"%1\$s\" can't start with a digit", p)
+            if (!SEGMENT.matches(p)) return L("Segment \"%1\$s\" has an invalid character", p)
         }
         return null
     }

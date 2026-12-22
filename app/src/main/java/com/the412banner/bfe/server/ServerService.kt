@@ -1,5 +1,6 @@
 package com.the412banner.bfe.server
 
+import com.the412banner.bfe.i18n.L
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -181,8 +182,8 @@ class ServerService : Service() {
         val roots = s.shareRoots()
         val creds = s.credentials()
         val shareProblem = when {
-            roots.isEmpty() -> "Choose at least one folder to share."
-            !creds.anonymous && (creds.user.isEmpty() || creds.password.isEmpty()) -> "Set a user name and password, or allow access without one."
+            roots.isEmpty() -> L("Choose at least one folder to share.")
+            !creds.anonymous && (creds.user.isEmpty() || creds.password.isEmpty()) -> L("Set a user name and password, or allow access without one.")
             else -> null
         }
         if (shareProblem != null) {
@@ -359,8 +360,8 @@ class ServerService : Service() {
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         if (nm.getNotificationChannel(CHANNEL_ID) != null) return
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Access from network", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Shows the address while BFE shares files over Wi-Fi"
+            NotificationChannel(CHANNEL_ID, L("Access from network"), NotificationManager.IMPORTANCE_LOW).apply {
+                description = L("Shows the address while BFE shares files over Wi-Fi")
                 setShowBadge(false)
             }
         )
@@ -381,12 +382,12 @@ class ServerService : Service() {
             if (st.ftpRunning && ip != null) add("ftp://$ip:${st.ftpPort}")
         }
         val (title, text) = when {
-            st.waitingForNetwork -> "File sharing paused" to "Waiting for Wi-Fi or a hotspot. It resumes by itself."
-            urls.isEmpty() -> "Access from network" to "Starting…"
+            st.waitingForNetwork -> L("File sharing paused") to L("Waiting for Wi-Fi or a hotspot. It resumes by itself.")
+            urls.isEmpty() -> L("Access from network") to L("Starting…")
             else -> {
                 val devices = st.activity.devices.size
-                "Sharing files on " + (st.addresses.firstOrNull()?.kind?.label ?: "Wi-Fi") to
-                    urls.joinToString("  ·  ") + if (devices > 0) "  ·  $devices connected" else ""
+                L("Sharing files on") + " " + (st.addresses.firstOrNull()?.kind?.label ?: L("Wi-Fi")) to
+                    urls.joinToString("  ·  ") + if (devices > 0) "  ·  " + L("%1\$s connected", devices) else ""
             }
         }
         return Notification.Builder(this, CHANNEL_ID)
@@ -397,7 +398,7 @@ class ServerService : Service() {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .apply { if (open != null) setContentIntent(open) }
-            .addAction(Notification.Action.Builder(null, "Stop", stop).build())
+            .addAction(Notification.Action.Builder(null, L("Stop"), stop).build())
             .build()
     }
 

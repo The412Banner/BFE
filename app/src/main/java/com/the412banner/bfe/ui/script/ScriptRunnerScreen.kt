@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.script
 
+import com.the412banner.bfe.i18n.L
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -115,7 +116,7 @@ internal fun ScriptRunnerScreen(path: String?, uri: Uri?, name: String, rootOnly
             copied = f.absolutePath != path
             shebang = sb
             script = f
-        }.onFailure { loadError = it.message ?: "The file couldn't be read." }
+        }.onFailure { loadError = it.message ?: L("The file couldn't be read.") }
     }
 
     fun start() {
@@ -151,7 +152,7 @@ internal fun ScriptRunnerScreen(path: String?, uri: Uri?, name: String, rootOnly
     }
 
     BackHandler {
-        if (phase is RunPhase.Running) AppSnackbar.show(context, "Stop the script first") else onClose()
+        if (phase is RunPhase.Running) AppSnackbar.show(context, L("Stop the script first")) else onClose()
     }
 
     // Scroll along with new output while the bottom is in view; scrolling up stops following.
@@ -171,43 +172,43 @@ internal fun ScriptRunnerScreen(path: String?, uri: Uri?, name: String, rootOnly
         DocTopBar(
             title = name,
             subtitle = when (p) {
-                RunPhase.Idle -> if (asRoot) "Ready · as root" else "Ready"
-                is RunPhase.Running -> if (asRoot) "Running as root…" else "Running…"
-                is RunPhase.Done -> if (p.stopped) "Stopped · exit code ${p.exitCode}" else "Finished · exit code ${p.exitCode}"
-                is RunPhase.Failed -> "Couldn't run"
+                RunPhase.Idle -> if (asRoot) L("Ready · as root") else L("Ready")
+                is RunPhase.Running -> if (asRoot) L("Running as root…") else L("Running…")
+                is RunPhase.Done -> if (p.stopped) L("Stopped · exit code %1\$s", p.exitCode) else L("Finished · exit code %1\$s", p.exitCode)
+                is RunPhase.Failed -> L("Couldn't run")
             },
-            onBack = { if (p is RunPhase.Running) AppSnackbar.show(context, "Stop the script first") else onClose() },
+            onBack = { if (p is RunPhase.Running) AppSnackbar.show(context, L("Stop the script first")) else onClose() },
         ) {
             if (p is RunPhase.Running) {
-                IconButton(onClick = { stop() }) { Icon(Icons.Filled.Stop, "Stop") }
+                IconButton(onClick = { stop() }) { Icon(Icons.Filled.Stop, L("Stop")) }
             } else if (script != null) {
-                IconButton(onClick = { asking = true }) { Icon(Icons.Filled.Replay, "Run again") }
+                IconButton(onClick = { asking = true }) { Icon(Icons.Filled.Replay, L("Run again")) }
             }
             if (lines.isNotEmpty()) {
-                IconButton(onClick = { copyOutput(context, lines) }) { Icon(Icons.Filled.ContentCopy, "Copy output") }
+                IconButton(onClick = { copyOutput(context, lines) }) { Icon(Icons.Filled.ContentCopy, L("Copy output")) }
             }
         }
         DocSurface(Modifier.weight(1f)) {
             val err = loadError
             when {
-                err != null -> DocNotice(Icons.Filled.Terminal, "Couldn't open the script", err)
-                p is RunPhase.Failed && lines.isEmpty() -> DocNotice(Icons.Filled.Terminal, "Couldn't run the script", p.message)
-                p is RunPhase.Idle -> DocNotice(Icons.Filled.Terminal, "Nothing has run yet", "Tap Run again to start $name.")
+                err != null -> DocNotice(Icons.Filled.Terminal, L("Couldn't open the script"), err)
+                p is RunPhase.Failed && lines.isEmpty() -> DocNotice(Icons.Filled.Terminal, L("Couldn't run the script"), p.message)
+                p is RunPhase.Idle -> DocNotice(Icons.Filled.Terminal, L("Nothing has run yet"), L("Tap Run again to start %1\$s.", name))
                 else -> SelectionContainer {
                     LazyColumn(
                         state = listState,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         modifier = Modifier.fillMaxSize().navigationBarsPadding(),
                     ) {
-                        if (dropped > 0) item { OutputLine("… $dropped earlier lines not kept …", dim = true) }
+                        if (dropped > 0) item { OutputLine(L("… %1\$s earlier lines not kept …", dropped), dim = true) }
                         itemsIndexed(lines) { _, l -> OutputLine(l) }
                         if (p is RunPhase.Done) item {
                             OutputLine(
-                                if (p.stopped) "[stopped · exit code ${p.exitCode}]" else "[exit code ${p.exitCode}]",
+                                if (p.stopped) L("[stopped · exit code %1\$s]", p.exitCode) else L("[exit code %1\$s]", p.exitCode),
                                 dim = p.exitCode == 0, bold = true,
                             )
                         }
-                        if (p is RunPhase.Failed) item { OutputLine("[couldn't run: ${p.message}]", bold = true) }
+                        if (p is RunPhase.Failed) item { OutputLine(L("[couldn't run: %1\$s]", p.message), bold = true) }
                     }
                 }
             }
@@ -218,15 +219,15 @@ internal fun ScriptRunnerScreen(path: String?, uri: Uri?, name: String, rootOnly
         OutlinedAlertDialog(
             onDismissRequest = { asking = false; if (!everRan) onClose() },
             icon = { Icon(Icons.Filled.Terminal, null) },
-            title = { Text("Run $name?") },
+            title = { Text(L("Run %1\$s?", name)) },
             text = {
                 Column {
-                    Text("Scripts can change or delete files.")
+                    Text(L("Scripts can change or delete files."))
                     Spacer(Modifier.height(8.dp))
-                    val with = shebang?.let { "${it.label} (from its #! line, or sh when the device doesn't have it)" } ?: "sh"
+                    val with = shebang?.let { L("%1\$s (from its #! line, or sh when the device doesn't have it)", it.label) } ?: "sh"
                     Text(
-                        "It runs with $with in ${script?.parentFile?.absolutePath ?: "its folder"}." +
-                            if (copied) " The file isn't in a folder BFE reads directly, so a copy runs from BFE's cache." else "",
+                        L("It runs with %1\$s in %2\$s.", with, script?.parentFile?.absolutePath ?: L("its folder")) +
+                            if (copied) " " + L("The file isn't in a folder BFE reads directly, so a copy runs from BFE's cache.") else "",
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -235,12 +236,12 @@ internal fun ScriptRunnerScreen(path: String?, uri: Uri?, name: String, rootOnly
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp).clickable(enabled = !rootOnly) { asRoot = !asRoot },
                     ) {
                         Checkbox(checked = asRoot, onCheckedChange = { if (!rootOnly) asRoot = it }, enabled = !rootOnly)
-                        Text(if (rootOnly) "Run as root (only root can read this file)" else "Run as root")
+                        Text(if (rootOnly) L("Run as root (only root can read this file)") else L("Run as root"))
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { asking = false; start() }) { Text("Run") } },
-            dismissButton = { TextButton(onClick = { asking = false; if (!everRan) onClose() }) { Text("Cancel") } },
+            confirmButton = { TextButton(onClick = { asking = false; start() }) { Text(L("Run")) } },
+            dismissButton = { TextButton(onClick = { asking = false; if (!everRan) onClose() }) { Text(L("Cancel")) } },
         )
     }
 }
@@ -280,8 +281,8 @@ private fun copyOutput(context: Context, lines: List<String>) {
     val text = if (all.length > 200_000) all.takeLast(200_000) else all
     runCatching {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        cm.setPrimaryClip(ClipData.newPlainText("Script output", text))
+        cm.setPrimaryClip(ClipData.newPlainText(L("Script output"), text))
     }.onSuccess {
-        AppSnackbar.show(context, if (text.length < all.length) "Copied the last part of the output" else "Output copied")
-    }.onFailure { AppSnackbar.show(context, "Couldn't copy the output") }
+        AppSnackbar.show(context, if (text.length < all.length) L("Copied the last part of the output") else L("Output copied"))
+    }.onFailure { AppSnackbar.show(context, L("Couldn't copy the output")) }
 }

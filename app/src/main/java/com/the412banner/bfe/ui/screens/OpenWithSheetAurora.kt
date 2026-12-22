@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.screens
 
+import com.the412banner.bfe.i18n.L
 import android.content.ComponentName
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
@@ -135,7 +136,7 @@ internal fun AuroraOpenWithSheet(
             }
             // ── BFE's own actions for this file ──
             if (actions.isNotEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) { SectionLabel("Actions", Modifier.padding(top = 0.dp)) }
+                item(span = { GridItemSpan(maxLineSpan) }) { SectionLabel(L("Actions"), Modifier.padding(top = 0.dp)) }
                 items(actions.size) { i ->
                     val a = actions[i]
                     // One of BFE's own viewers, remembered with "Always use": marked like a default app.
@@ -144,14 +145,14 @@ internal fun AuroraOpenWithSheet(
                         label = a.label,
                         onClick = { onAction(a) },
                         highlighted = isDefault,
-                        caption = if (isDefault) "Default" else null,
+                        caption = if (isDefault) L("Default") else null,
                         modifier = Modifier.staggeredEnter(i, Unit),
                     ) { Icon(a.icon, null, tint = cs.primary, modifier = Modifier.size(24.dp)) }
                 }
             }
             // ── Open in BFE as: every built-in tool, whatever the extension ──
             if (tools.isNotEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) { SectionLabel("Open in BFE as") }
+                item(span = { GridItemSpan(maxLineSpan) }) { SectionLabel(L("Open in BFE as")) }
                 items(tools.size) { i ->
                     val t = tools[i]
                     SheetTile(label = t.label, onClick = { onAction(t) }) {
@@ -165,7 +166,7 @@ internal fun AuroraOpenWithSheet(
             // ── Open as ──
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column {
-                    SectionLabel("Open as")
+                    SectionLabel(L("Open as"))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         chips.forEach { c -> GlassChip(c.label, onClick = { onSelect(c) }, selected = c == selected) }
                     }
@@ -179,11 +180,11 @@ internal fun AuroraOpenWithSheet(
                                 .clickable { onAlways(!always) }
                                 .padding(start = 14.dp, end = 8.dp, top = 2.dp, bottom = 2.dp),
                         ) {
-                            Text("Always use for .$ext", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            Text(L("Always use for .%1\$s", ext), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                             Switch(checked = always, onCheckedChange = onAlways)
                         }
                     }
-                    SectionLabel("Apps")
+                    SectionLabel(L("Apps"))
                 }
             }
             // ── App list ──
@@ -197,10 +198,10 @@ internal fun AuroraOpenWithSheet(
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp)) {
                         Icon(Icons.Filled.SearchOff, null, tint = cs.onSurfaceVariant, modifier = Modifier.size(40.dp))
                         Spacer(Modifier.height(8.dp))
-                        Text("No installed app opens this as ${selected.label.lowercase()}.", color = cs.onSurfaceVariant, textAlign = TextAlign.Center)
+                        Text(L("No installed app opens this as %1\$s.", selected.label.lowercase()), color = cs.onSurfaceVariant, textAlign = TextAlign.Center)
                         if (selected.mime != "*/*") {
                             Spacer(Modifier.height(12.dp))
-                            GlassChip("Open as Any", onClick = { onSelect(chips.first { it.mime == "*/*" }) }, selected = true)
+                            GlassChip(L("Open as Any"), onClick = { onSelect(chips.first { it.mime == "*/*" }) }, selected = true)
                         }
                     }
                 }
@@ -210,7 +211,7 @@ internal fun AuroraOpenWithSheet(
                         label = app.label,
                         onClick = { onLaunch(app) },
                         highlighted = isDefault,
-                        caption = if (isDefault) "Default" else null,
+                        caption = if (isDefault) L("Default") else null,
                     ) {
                         if (app.icon != null) Image(app.icon, null, modifier = Modifier.size(42.dp))
                         else Icon(Icons.Filled.Android, null, modifier = Modifier.size(42.dp))

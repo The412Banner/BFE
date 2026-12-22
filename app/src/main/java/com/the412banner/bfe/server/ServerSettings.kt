@@ -1,5 +1,6 @@
 package com.the412banner.bfe.server
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.os.Environment
 import android.util.Log
@@ -54,9 +55,9 @@ data class ServerSettings(
 
         /** Null when [port] is usable for a listener, else why not. */
         fun portProblem(port: Int?): String? = when {
-            port == null -> "Enter a port number"
-            port < 1024 -> "Use a port of 1024 or higher (lower ones need root)"
-            port > 65535 -> "Ports go up to 65535"
+            port == null -> L("Enter a port number")
+            port < 1024 -> L("Use a port of 1024 or higher (lower ones need root)")
+            port > 65535 -> L("Ports go up to 65535")
             else -> null
         }
 

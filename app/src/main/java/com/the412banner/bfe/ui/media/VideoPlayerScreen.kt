@@ -5,6 +5,7 @@
 
 package com.the412banner.bfe.ui.media
 
+import com.the412banner.bfe.i18n.L
 import android.app.Activity
 import android.content.Context
 import android.content.pm.ActivityInfo
@@ -319,7 +320,7 @@ internal fun VideoPlayerScreen(
                                     val side = GestureMath.tapSide(off.x, size.width.toFloat())
                                     if (side == 0) {
                                         engine.toggle()
-                                        showHud(Hud.Message(if (engine.isPlaying) "Paused" else "Playing", if (engine.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow))
+                                        showHud(Hud.Message(if (engine.isPlaying) L("Paused") else L("Playing"), if (engine.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow))
                                     } else seekStep(side)
                                 }
                             },
@@ -494,9 +495,9 @@ internal fun VideoPlayerScreen(
                 modifier = Modifier.align(Alignment.CenterStart).padding(start = 8.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.glass(Glass.Pill).padding(end = 14.dp)) {
-                    GlassIconButton(Icons.Filled.Lock, "Unlock", onClick = { state.locked = false; lockHint = false; controlsVisible = true; poke++ }, size = 52.dp, active = true)
+                    GlassIconButton(Icons.Filled.Lock, L("Unlock"), onClick = { state.locked = false; lockHint = false; controlsVisible = true; poke++ }, size = 52.dp, active = true)
                     Spacer(Modifier.width(8.dp))
-                    Text("Tap to unlock", style = MaterialTheme.typography.labelLarge)
+                    Text(L("Tap to unlock"), style = MaterialTheme.typography.labelLarge)
                 }
             }
 
@@ -524,7 +525,7 @@ internal fun VideoPlayerScreen(
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.glass(Glass.Pill).padding(horizontal = 14.dp, vertical = 6.dp)) {
                     CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(8.dp))
-                    Text("Applying…", style = MaterialTheme.typography.labelLarge)
+                    Text(L("Applying…"), style = MaterialTheme.typography.labelLarge)
                 }
             }
 
@@ -543,10 +544,10 @@ internal fun VideoPlayerScreen(
                     ) {
                         Icon(Icons.Filled.Replay, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Resume from ${GestureMath.formatTime(offer ?: 0L)}", style = MaterialTheme.typography.labelLarge)
+                        Text(L("Resume from %1\$s", GestureMath.formatTime(offer ?: 0L)), style = MaterialTheme.typography.labelLarge)
                     }
                     IconButton(onClick = { state.dismissResume() }, modifier = Modifier.size(36.dp)) {
-                        Icon(Icons.Filled.Close, "Start from the beginning", modifier = Modifier.size(18.dp))
+                        Icon(Icons.Filled.Close, L("Start from the beginning"), modifier = Modifier.size(18.dp))
                     }
                 }
             }
@@ -562,9 +563,9 @@ internal fun VideoPlayerScreen(
                     Text(msg, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(12.dp))
                     Row {
-                        TextButton(onClick = { state.current?.let { openWith = mediaTarget(context, it) } }) { Text("Open with…") }
-                        if (state.hasNext) TextButton(onClick = { state.next() }) { Text("Next file") }
-                        TextButton(onClick = onClose) { Text("Close") }
+                        TextButton(onClick = { state.current?.let { openWith = mediaTarget(context, it) } }) { Text(L("Open with…")) }
+                        if (state.hasNext) TextButton(onClick = { state.next() }) { Text(L("Next file")) }
+                        TextButton(onClick = onClose) { Text(L("Close")) }
                     }
                 }
             }
@@ -611,7 +612,7 @@ private fun TopBar(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().glass().absorbTaps().padding(horizontal = 4.dp, vertical = 4.dp),
     ) {
-        IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Close") }
+        IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, L("Close")) }
         Column(modifier = Modifier.weight(1f).padding(horizontal = 4.dp)) {
             Text(ref?.name ?: "", style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val sub = buildList {
@@ -623,25 +624,25 @@ private fun TopBar(
                 Text(sub, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
         }
-        if (engine.hasVideo) IconButton(onClick = { onSheet(TAB_SUBTITLES) }) { Icon(Icons.Filled.ClosedCaption, "Subtitles") }
-        IconButton(onClick = { onSheet(TAB_AUDIO) }) { Icon(Icons.Filled.Audiotrack, "Audio") }
-        if (engine.hasVideo) IconButton(onClick = { onSheet(TAB_PICTURE) }) { Icon(Icons.Filled.Tune, "Picture and effects") }
+        if (engine.hasVideo) IconButton(onClick = { onSheet(TAB_SUBTITLES) }) { Icon(Icons.Filled.ClosedCaption, L("Subtitles")) }
+        IconButton(onClick = { onSheet(TAB_AUDIO) }) { Icon(Icons.Filled.Audiotrack, L("Audio")) }
+        if (engine.hasVideo) IconButton(onClick = { onSheet(TAB_PICTURE) }) { Icon(Icons.Filled.Tune, L("Picture and effects")) }
         Box {
-            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
+            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, L("More")) }
             BfeDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(
-                    text = { Text("Open with…") },
+                    text = { Text(L("Open with…")) },
                     leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, null) },
                     onClick = { menu = false; onOpenWith() },
                 )
                 DropdownMenuItem(
-                    text = { Text("Share") },
+                    text = { Text(L("Share")) },
                     leadingIcon = { Icon(Icons.Filled.Share, null) },
                     onClick = { menu = false; onShare() },
                 )
                 if (pipSupported && engine.hasVideo) {
                     DropdownMenuItem(
-                        text = { Text("Picture-in-picture") },
+                        text = { Text(L("Picture-in-picture")) },
                         leadingIcon = { Icon(Icons.Filled.PictureInPictureAlt, null) },
                         onClick = { menu = false; onPip() },
                     )
@@ -656,9 +657,9 @@ private fun CenterControls(state: PlayerState, onPoke: () -> Unit) {
     val engine = state.engine
     Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
         if (state.items.size > 1) {
-            GlassIconButton(Icons.Filled.SkipPrevious, "Previous", onClick = { state.previous(); onPoke() }, size = 48.dp)
+            GlassIconButton(Icons.Filled.SkipPrevious, L("Previous"), onClick = { state.previous(); onPoke() }, size = 48.dp)
         }
-        GlassIconButton(Icons.Filled.Replay10, "Back 10 seconds", onClick = { engine.seekBy(-10_000); onPoke() }, size = 52.dp, iconSize = 26.dp, enabled = engine.seekable)
+        GlassIconButton(Icons.Filled.Replay10, L("Back 10 seconds"), onClick = { engine.seekBy(-10_000); onPoke() }, size = 52.dp, iconSize = 26.dp, enabled = engine.seekable)
         Box(
             modifier = Modifier.size(76.dp).glass(CircleShape).clickable { engine.toggle(); onPoke() },
             contentAlignment = Alignment.Center,
@@ -669,12 +670,12 @@ private fun CenterControls(state: PlayerState, onPoke: () -> Unit) {
                 else -> Icons.Filled.PlayArrow
             }
             Crossfade(targetState = icon, animationSpec = tween(180), label = "playPause") { i ->
-                Icon(i, if (engine.isPlaying) "Pause" else "Play", modifier = Modifier.size(40.dp))
+                Icon(i, if (engine.isPlaying) L("Pause") else L("Play"), modifier = Modifier.size(40.dp))
             }
         }
-        GlassIconButton(Icons.Filled.Forward10, "Forward 10 seconds", onClick = { engine.seekBy(10_000); onPoke() }, size = 52.dp, iconSize = 26.dp, enabled = engine.seekable)
+        GlassIconButton(Icons.Filled.Forward10, L("Forward 10 seconds"), onClick = { engine.seekBy(10_000); onPoke() }, size = 52.dp, iconSize = 26.dp, enabled = engine.seekable)
         if (state.items.size > 1) {
-            GlassIconButton(Icons.Filled.SkipNext, "Next", onClick = { state.next(); onPoke() }, size = 48.dp, enabled = state.hasNext)
+            GlassIconButton(Icons.Filled.SkipNext, L("Next"), onClick = { state.next(); onPoke() }, size = 48.dp, enabled = state.hasNext)
         }
     }
 }
@@ -734,8 +735,8 @@ private fun BottomBar(
             )
         }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            IconButton(onClick = { state.locked = true; onHud("Controls locked" to Icons.Filled.Lock) }) {
-                Icon(Icons.Filled.LockOpen, "Lock controls")
+            IconButton(onClick = { state.locked = true; onHud(L("Controls locked") to Icons.Filled.Lock) }) {
+                Icon(Icons.Filled.LockOpen, L("Lock controls"))
             }
             if (state.engine.hasVideo) {
                 IconButton(onClick = {
@@ -752,7 +753,7 @@ private fun BottomBar(
                     state.update { it.copy(aspect = next) }
                     onHud(next.label to Icons.Filled.AspectRatio)
                     onPoke()
-                }) { Icon(Icons.Filled.AspectRatio, "Aspect ratio: ${state.settings.aspect.label}") }
+                }) { Icon(Icons.Filled.AspectRatio, L("Aspect ratio: %1\$s", state.settings.aspect.label)) }
             }
             Spacer(Modifier.weight(1f))
             Box {
@@ -783,7 +784,7 @@ private fun BottomBar(
                 )
             }
             if (pipSupported && state.engine.hasVideo) {
-                IconButton(onClick = onPip) { Icon(Icons.Filled.PictureInPictureAlt, "Picture-in-picture") }
+                IconButton(onClick = onPip) { Icon(Icons.Filled.PictureInPictureAlt, L("Picture-in-picture")) }
             }
         }
     }
@@ -837,12 +838,12 @@ private fun HudPill(hud: Hud?, modifier: Modifier) {
             modifier = Modifier.widthIn(min = 180.dp).glass(strong = true).padding(horizontal = 20.dp, vertical = 14.dp),
         ) {
             when (h) {
-                is Hud.Brightness -> HudLevel(Icons.Filled.BrightnessMedium, "Brightness", "${(h.value * 100).toInt()} %", h.value)
+                is Hud.Brightness -> HudLevel(Icons.Filled.BrightnessMedium, L("Brightness"), "${(h.value * 100).toInt()} %", h.value)
                 is Hud.Volume -> {
                     val boosted = h.level > 1f
                     HudLevel(
                         if (h.level <= 0f) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
-                        if (boosted) "Volume boost" else "Volume",
+                        if (boosted) L("Volume boost") else L("Volume"),
                         "${(h.level * 100).toInt()} %",
                         if (boosted) h.level - 1f else h.level,
                         accent = boosted,
@@ -856,7 +857,7 @@ private fun HudPill(hud: Hud?, modifier: Modifier) {
                     )
                     Text(GestureMath.formatDelta(h.delta), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 }
-                is Hud.Zoom -> HudLevel(Icons.Filled.ZoomIn, "Zoom", GestureMath.formatRate(h.zoom), (h.zoom - 1f) / 2f)
+                is Hud.Zoom -> HudLevel(Icons.Filled.ZoomIn, L("Zoom"), GestureMath.formatRate(h.zoom), (h.zoom - 1f) / 2f)
                 is Hud.Message -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(h.icon, null, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(10.dp))

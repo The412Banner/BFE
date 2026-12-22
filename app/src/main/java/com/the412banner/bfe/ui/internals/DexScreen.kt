@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.internals
 
+import com.the412banner.bfe.i18n.L
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -89,7 +90,7 @@ internal fun DexScreen(file: File, inApk: Boolean, startEntry: String?, onClose:
     var ask by remember { mutableStateOf<CompletableDeferred<ApkSaveChoice?>?>(null) }
 
     LaunchedEffect(entry) {
-        val e = entry ?: run { load = DexLoad.Failed("There's no dex file in ${file.name}."); return@LaunchedEffect }
+        val e = entry ?: run { load = DexLoad.Failed(L("There's no dex file in %1\$s.", file.name)); return@LaunchedEffect }
         load = DexLoad.Loading
         pkg = ""
         hits = null
@@ -98,7 +99,7 @@ internal fun DexScreen(file: File, inApk: Boolean, startEntry: String?, onClose:
                 val d = set.load(e)
                 DexLoad.Ready(d, d.classes.map { it.removePrefix("L").removeSuffix(";") })
             }.getOrElse {
-                DexLoad.Failed(if (it is OutOfMemoryError) "$e is too big to open here." else it.message ?: it.javaClass.simpleName)
+                DexLoad.Failed(if (it is OutOfMemoryError) L("%1\$s is too big to open here.", e) else it.message ?: it.javaClass.simpleName)
             }
         }
     }
@@ -123,7 +124,7 @@ internal fun DexScreen(file: File, inApk: Boolean, startEntry: String?, onClose:
             runCatching { edits[e]?.get(o.type)?.let { DexFile.smaliOf(it) } ?: d.smali(o.type) }
         }
         text.onSuccess { open = OpenClass(o.type, it) }
-            .onFailure { AppSnackbar.show(context, "Couldn't decode ${DexFile.javaName(o.type)}: ${it.message ?: it.javaClass.simpleName}", long = true); open = null }
+            .onFailure { AppSnackbar.show(context, L("Couldn't decode %1\$s: %2\$s", DexFile.javaName(o.type), it.message ?: it.javaClass.simpleName), long = true); open = null }
     }
 
     // Assemble, rebuild the dex with every saved class, then write it where it belongs.
@@ -132,7 +133,7 @@ internal fun DexScreen(file: File, inApk: Boolean, startEntry: String?, onClose:
         val e = entry ?: return false
         val def = withContext(Dispatchers.Default) { runCatching { DexFile.assemble(smali) } }.getOrElse { err ->
             val msg = (err as? SmaliException)?.errors?.take(3)?.joinToString("\n") ?: err.message ?: err.javaClass.simpleName
-            AppSnackbar.show(context, "The smali has errors:\n$msg", long = true)
+            AppSnackbar.show(context, L("The smali has errors:\n%1\$s", msg), long = true)
             return false
         }
         val mine = HashMap(edits[e] ?: emptyMap()).apply { put(type, def) }
@@ -143,8 +144,8 @@ internal fun DexScreen(file: File, inApk: Boolean, startEntry: String?, onClose:
                     d.rebuild(mine, tmp)
                     saveStandalone(context, file, tmp.readBytes())
                 }
-            }.onSuccess { AppSnackbar.show(context, if (it == file) "Saved" else "Saved as ${it.absolutePath}", long = it != file) }
-                .onFailure { AppSnackbar.show(context, "Couldn't save: ${it.message ?: it.javaClass.simpleName}", long = true) }
+            }.onSuccess { AppSnackbar.show(context, if (it == file) L("Saved") else L("Saved as %1\$s", it.absolutePath), long = it != file) }
+                .onFailure { AppSnackbar.show(context, L("Couldn't save: %1\$s", it.message ?: it.javaClass.simpleName), long = true) }
                 .isSuccess
             if (ok) edits[e] = mine
             return ok
@@ -155,7 +156,7 @@ internal fun DexScreen(file: File, inApk: Boolean, startEntry: String?, onClose:
         val staged = withContext(Dispatchers.IO) {
             runCatching { File(stagingDir(context), e).also { d.rebuild(mine, it) } }
         }.getOrElse {
-            AppSnackbar.show(context, "Couldn't rebuild $e: ${it.message ?: it.javaClass.simpleName}", long = true)
+            AppSnackbar.show(context, L("Couldn't rebuild %1\$s: %2\$s", e, it.message ?: it.javaClass.simpleName), long = true)
             return false
         }
         val started = runner.start(file, mapOf(e to staged), choice)
@@ -170,7 +171,7 @@ internal fun DexScreen(file: File, inApk: Boolean, startEntry: String?, onClose:
             Column(Modifier.fillMaxSize()) {
                 BackHandler { open = null }
                 DocTopBar(DexFile.javaName(o.type).substringAfterLast('.'), entry, onBack = { open = null }) {}
-                DocNotice(Icons.Filled.Code, "Decoding ${DexFile.javaName(o.type)}…", null)
+                DocNotice(Icons.Filled.Code, L("Decoding %1\$s…", DexFile.javaName(o.type)), null)
             }
         } else {
             CodeScreen(
@@ -201,7 +202,7 @@ internal fun DexScreen(file: File, inApk: Boolean, startEntry: String?, onClose:
                 ).joinToString(" · ").ifEmpty { null },
                 onBack = onClose,
             ) {
-                IconButton(onClick = { searching = !searching; if (!searching) query = "" }) { Icon(Icons.Filled.Search, "Search") }
+                IconButton(onClick = { searching = !searching; if (!searching) query = "" }) { Icon(Icons.Filled.Search, L("Search")) }
                 if (set.entries.size > 1) {
                     Box {
                         TextButton(onClick = { picker = true }) {
@@ -221,20 +222,20 @@ internal fun DexScreen(file: File, inApk: Boolean, startEntry: String?, onClose:
                 }
             }
             if (searching) {
-                InternalsSearchField(query, { query = it }, "Find a ${mode.label.lowercase().removeSuffix("s")}…", Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
+                InternalsSearchField(query, { query = it }, L("Find a %1\$s…", mode.label.lowercase().removeSuffix("s")), Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 12.dp)) {
                     DexSearchMode.values().forEach { m -> FilterChip(selected = m == mode, onClick = { mode = m }, label = { Text(m.label) }) }
                 }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (val st = load) {
-                    DexLoad.Loading -> DocNotice(Icons.Filled.Memory, "Reading ${entry ?: file.name}…", null)
-                    is DexLoad.Failed -> DocNotice(Icons.Filled.ErrorOutline, "Couldn't open ${entry ?: file.name}", st.message)
+                    DexLoad.Loading -> DocNotice(Icons.Filled.Memory, L("Reading %1\$s…", entry ?: file.name), null)
+                    is DexLoad.Failed -> DocNotice(Icons.Filled.ErrorOutline, L("Couldn't open %1\$s", entry ?: file.name), st.message)
                     is DexLoad.Ready -> DocSurface {
                         val h = hits
                         when {
                             searching && query.isNotBlank() && h == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                            searching && h != null && h.isEmpty() -> DocNotice(Icons.Filled.SearchOff, "Nothing found", "No ${mode.label.lowercase()} match “${query.trim()}”.")
+                            searching && h != null && h.isEmpty() -> DocNotice(Icons.Filled.SearchOff, L("Nothing found"), L("No %1\$s match “%2\$s”.", mode.label.lowercase(), query.trim()))
                             searching && h != null -> LazyColumn(Modifier.fillMaxSize()) {
                                 items(h.size) { i ->
                                     val hit = h[i]

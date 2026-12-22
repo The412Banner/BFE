@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.media
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -20,10 +21,10 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /** What happens at the end of a file. */
-enum class RepeatMode(val label: String) { OFF("Play once"), ONE("Repeat this file"), ALL("Play the whole folder") }
+enum class RepeatMode(val label: String) { OFF(L("Play once")), ONE(L("Repeat this file")), ALL(L("Play the whole folder")) }
 
 /** The orientation toggle: follow the sensor, or hold landscape / portrait. */
-enum class OrientationMode(val label: String) { AUTO("Auto-rotate"), LANDSCAPE("Landscape"), PORTRAIT("Portrait") }
+enum class OrientationMode(val label: String) { AUTO(L("Auto-rotate")), LANDSCAPE(L("Landscape")), PORTRAIT(L("Portrait")) }
 
 /**
  * The player's session: the playlist and where it is, the effects settings, repeat / orientation /

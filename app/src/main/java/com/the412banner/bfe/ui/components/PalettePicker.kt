@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.components
 
+import com.the412banner.bfe.i18n.L
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
@@ -81,7 +82,7 @@ private fun PaletteSwatch(palette: BfePalette, dark: Boolean, selected: Boolean,
             .width(68.dp)
             .clip(RoundedCornerShape(14.dp))
             .clickable(role = Role.RadioButton, onClick = onClick)
-            .semantics { this.selected = selected; contentDescription = "${palette.label} palette" }
+            .semantics { this.selected = selected; contentDescription = L("%1\$s palette", palette.label) }
             .padding(vertical = 6.dp),
     ) {
         Box(

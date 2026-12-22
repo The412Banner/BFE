@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.media
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -27,8 +28,8 @@ internal fun shareMedia(context: Context, item: MediaRef) {
             type = t.mime
             putExtra(Intent.EXTRA_STREAM, t.uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }, "Share ${item.name}"))
-    }.onFailure { AppSnackbar.show(context, "Couldn't share ${item.name}") }
+        }, L("Share %1\$s", item.name)))
+    }.onFailure { AppSnackbar.show(context, L("Couldn't share %1\$s", item.name)) }
 }
 
 /** A [Loc] for the Open with sheet's header (name + size); content-only files get a stand-in. */

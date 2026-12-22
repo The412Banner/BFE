@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.tools
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.net.Uri
 import com.the412banner.bfe.util.IncomingFile
@@ -15,10 +16,10 @@ internal object ToolFiles {
     fun readable(ctx: Context, path: String?, uri: Uri?, name: String, tool: String): File {
         val p = path ?: uri?.let { runCatching { IncomingFile.resolvePath(ctx, it) }.getOrNull() }
         p?.let { File(it) }?.takeIf { it.isFile && it.canRead() }?.let { return it }
-        val u = uri ?: throw IOException("The file couldn't be found.")
+        val u = uri ?: throw IOException(L("The file couldn't be found."))
         val dir = File(ctx.cacheDir, "open_as/$tool").apply { deleteRecursively(); mkdirs() }
         val out = File(dir, name.replace('/', '_').ifBlank { "file" })
-        val input = ctx.contentResolver.openInputStream(u) ?: throw IOException("The file couldn't be opened.")
+        val input = ctx.contentResolver.openInputStream(u) ?: throw IOException(L("The file couldn't be opened."))
         input.use { i -> out.outputStream().use { o -> i.copyTo(o, 256 * 1024) } }
         return out
     }

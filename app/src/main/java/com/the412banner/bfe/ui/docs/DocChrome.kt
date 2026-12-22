@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.docs
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -146,7 +147,7 @@ internal fun rememberReadingTheme(): ReadingTheme {
 internal fun DocTopBar(title: String, subtitle: String?, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit) {
     TopAppBar(
         colors = bfeTopBarColors(TopAppBarDefaults.topAppBarColors()),
-        navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+        navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, L("Back")) } },
         title = {
             Column {
                 Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 17.sp)
@@ -183,15 +184,15 @@ internal fun FindBar(
                 value = query,
                 onValueChange = onQuery,
                 singleLine = true,
-                placeholder = { Text("Find") },
+                placeholder = { Text(L("Find")) },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { onNext() }),
                 modifier = Modifier.weight(1f).focusRequester(focus),
             )
             Text(status, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp))
-            IconButton(onClick = onPrev) { Icon(Icons.Filled.KeyboardArrowUp, "Previous") }
-            IconButton(onClick = onNext) { Icon(Icons.Filled.KeyboardArrowDown, "Next") }
-            IconButton(onClick = onClose) { Icon(Icons.Filled.Close, "Close find") }
+            IconButton(onClick = onPrev) { Icon(Icons.Filled.KeyboardArrowUp, L("Previous")) }
+            IconButton(onClick = onNext) { Icon(Icons.Filled.KeyboardArrowDown, L("Next")) }
+            IconButton(onClick = onClose) { Icon(Icons.Filled.Close, L("Close find")) }
         }
         androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     }
@@ -202,15 +203,15 @@ internal fun FindBar(
 internal fun TextSizeButton(percent: Int, onChange: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }) { Icon(Icons.Filled.FormatSize, "Text size") }
+        IconButton(onClick = { open = true }) { Icon(Icons.Filled.FormatSize, L("Text size")) }
         BfeDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 8.dp)) {
                 IconButton(onClick = { onChange((percent - 10).coerceAtLeast(DocPrefs.MIN_ZOOM)) }, enabled = percent > DocPrefs.MIN_ZOOM) {
-                    Icon(Icons.Filled.Remove, "Smaller text")
+                    Icon(Icons.Filled.Remove, L("Smaller text"))
                 }
                 TextButton(onClick = { onChange(100) }, modifier = Modifier.widthIn(min = 72.dp)) { Text("$percent%") }
                 IconButton(onClick = { onChange((percent + 10).coerceAtMost(DocPrefs.MAX_ZOOM)) }, enabled = percent < DocPrefs.MAX_ZOOM) {
-                    Icon(Icons.Filled.Add, "Larger text")
+                    Icon(Icons.Filled.Add, L("Larger text"))
                 }
             }
         }

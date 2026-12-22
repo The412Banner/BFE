@@ -1,5 +1,6 @@
 package com.the412banner.bfe
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -26,7 +27,7 @@ class ApkInternalsActivity : ComponentActivity() {
         val uri = intent.data
         if (tool == null || (path == null && uri == null)) { finish(); return }
         val entry = intent.getStringExtra(EXTRA_ENTRY)
-        val name = intent.getStringExtra(EXTRA_NAME) ?: entry?.substringAfterLast('/') ?: path?.substringAfterLast('/') ?: "File"
+        val name = intent.getStringExtra(EXTRA_NAME) ?: entry?.substringAfterLast('/') ?: path?.substringAfterLast('/') ?: L("File")
         setContent {
             BfeTheme {
                 BfePage {

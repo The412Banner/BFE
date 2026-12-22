@@ -1,5 +1,6 @@
 package com.the412banner.bfe.unpack
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.os.Build
 import android.os.Environment
@@ -62,7 +63,7 @@ object FastExtract {
                     val installers = withContext(Dispatchers.IO) { SevenZip.siblingInnoInstallers(archive) }
                     if (installers.size > 1) {
                         UnpackService.startBatch(context, installers.map { it.absolutePath }, dest, size)
-                        Outcome.Started("${archive.name} + ${installers.size - 1} DLC")
+                        Outcome.Started(L("%1\$s + %2\$s DLC", archive.name, installers.size - 1))
                     } else {
                         UnpackService.start(context, archive.absolutePath, dest, 1, ReadBuffer.MB1.bytes, true, size, "inno")
                         Outcome.Started(archive.name)
@@ -84,7 +85,7 @@ object FastExtract {
                 }
                 // A layer BFE can't decode, or no engine: the Unpack screen explains and offers Bannerlator.
                 SevenZip.InnoRoute.CONTAINER_ONLY ->
-                    Outcome.OpenScreen(file.absolutePath, "This repack has to run its own installer — opening Unpack")
+                    Outcome.OpenScreen(file.absolutePath, L("This repack has to run its own installer — opening Unpack"))
             }
         }
 

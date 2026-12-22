@@ -6,6 +6,7 @@
 
 package com.the412banner.bfe.ui.media
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.content.Intent
 import android.media.MediaScannerConnection
@@ -204,8 +205,8 @@ internal fun PhotoViewerScreen(request: MediaRequest, onCurrentChanged: (String)
                 setDataAndType(t.uri, t.mime)
                 putExtra("mimeType", t.mime)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }, "Set as"))
-        }.onFailure { AppSnackbar.show(context, "No app can use this as a wallpaper or photo") }
+            }, L("Set as")))
+        }.onFailure { AppSnackbar.show(context, L("No app can use this as a wallpaper or photo")) }
     }
 
     fun showInFolder(item: MediaRef) {
@@ -240,19 +241,19 @@ internal fun PhotoViewerScreen(request: MediaRequest, onCurrentChanged: (String)
                 rotations.remove(item.key)
                 versions[item.key] = (versions[item.key] ?: 0) + 1
                 MediaChanges.bump()
-                AppSnackbar.show(context, "Rotation saved")
-            } else AppSnackbar.show(context, "Couldn't save the rotation")
+                AppSnackbar.show(context, L("Rotation saved"))
+            } else AppSnackbar.show(context, L("Couldn't save the rotation"))
         }
     }
 
     fun delete(item: MediaRef) {
         scope.launch {
             val ok = withContext(Dispatchers.IO) { deletePhoto(context, item) }
-            if (!ok) { AppSnackbar.show(context, "Couldn't delete ${item.name}"); return@launch }
+            if (!ok) { AppSnackbar.show(context, L("Couldn't delete %1\$s", item.name)); return@launch }
             val idx = items.indexOfFirst { it.key == item.key }
             if (idx >= 0) items.removeAt(idx)
             MediaChanges.bump()
-            AppSnackbar.show(context, "Deleted ${item.name}")
+            AppSnackbar.show(context, L("Deleted %1\$s", item.name))
         }
     }
 
@@ -260,24 +261,24 @@ internal fun PhotoViewerScreen(request: MediaRequest, onCurrentChanged: (String)
     confirmDelete?.let { item ->
         OutlinedAlertDialog(
             onDismissRequest = { confirmDelete = null },
-            title = { Text("Delete this photo?") },
+            title = { Text(L("Delete this photo?")) },
             text = {
                 val bytes = item.size.takeIf { it > 0 } ?: item.path?.let { java.io.File(it).length() } ?: 0L
                 Column {
-                    Text("${item.name} will be deleted. This can't be undone.")
+                    Text(L("%1\$s will be deleted. This can't be undone.", item.name))
                     if (bytes > 0) {
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            "Frees ${com.the412banner.bfe.core.StringUtils.formatBytes(bytes)}",
+                            L("Frees %1\$s", com.the412banner.bfe.core.StringUtils.formatBytes(bytes)),
                             color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
                         )
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { confirmDelete = null; delete(item) }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                TextButton(onClick = { confirmDelete = null; delete(item) }) { Text(L("Delete"), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(L("Cancel")) } },
         )
     }
     details?.let { item -> PhotoDetailsSheet(item, onDismiss = { details = null }) }
@@ -358,7 +359,7 @@ internal fun PhotoViewerScreen(request: MediaRequest, onCurrentChanged: (String)
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth().glass().absorbTaps().padding(horizontal = 4.dp, vertical = 4.dp),
                 ) {
-                    IconButton(onClick = { close() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Close") }
+                    IconButton(onClick = { close() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, L("Close")) }
                     Column(modifier = Modifier.weight(1f).padding(horizontal = 4.dp)) {
                         Text(item.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
@@ -370,12 +371,12 @@ internal fun PhotoViewerScreen(request: MediaRequest, onCurrentChanged: (String)
                     IconButton(
                         onClick = { slideshow = true },
                         enabled = items.size > 1,
-                    ) { Icon(Icons.Filled.Slideshow, "Slideshow") }
+                    ) { Icon(Icons.Filled.Slideshow, L("Slideshow")) }
                     Box {
-                        IconButton(onClick = { menuOpen = true }) { Icon(Icons.Filled.MoreVert, "More") }
+                        IconButton(onClick = { menuOpen = true }) { Icon(Icons.Filled.MoreVert, L("More")) }
                         BfeDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             DropdownMenuItem(
-                                text = { Text("Set as…") },
+                                text = { Text(L("Set as…")) },
                                 leadingIcon = { Icon(Icons.Filled.Wallpaper, null) },
                                 onClick = { menuOpen = false; setAs(item) },
                             )
@@ -383,7 +384,7 @@ internal fun PhotoViewerScreen(request: MediaRequest, onCurrentChanged: (String)
                             val real = remember(item.key) { item.path != null && !isCacheCopy(context, item) }
                             if (real) {
                                 DropdownMenuItem(
-                                    text = { Text("Show in folder") },
+                                    text = { Text(L("Show in folder")) },
                                     leadingIcon = { Icon(Icons.Filled.FolderOpen, null) },
                                     onClick = { menuOpen = false; showInFolder(item) },
                                 )
@@ -391,7 +392,7 @@ internal fun PhotoViewerScreen(request: MediaRequest, onCurrentChanged: (String)
                             val turned = ((rotations[item.key] ?: 0) % 360) != 0
                             if (turned && real && MediaTypes.canSaveRotation(item.name)) {
                                 DropdownMenuItem(
-                                    text = { Text("Save rotation") },
+                                    text = { Text(L("Save rotation")) },
                                     leadingIcon = { Icon(Icons.Filled.Save, null) },
                                     onClick = { menuOpen = false; saveRotation(item) },
                                 )
@@ -414,13 +415,13 @@ internal fun PhotoViewerScreen(request: MediaRequest, onCurrentChanged: (String)
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().glass().absorbTaps().padding(horizontal = 6.dp, vertical = 6.dp),
                 ) {
-                    BarAction(Icons.Filled.Share, "Share", onClick = { shareMedia(context, item) })
-                    BarAction(Icons.AutoMirrored.Filled.OpenInNew, "Open with", onClick = { openWith = mediaTarget(context, item) })
-                    BarAction(Icons.AutoMirrored.Filled.RotateRight, "Rotate", onClick = { rotate(item) }, active = ((rotations[item.key] ?: 0) % 360) != 0)
-                    BarAction(Icons.Filled.Info, "Info", onClick = { details = item })
+                    BarAction(Icons.Filled.Share, L("Share"), onClick = { shareMedia(context, item) })
+                    BarAction(Icons.AutoMirrored.Filled.OpenInNew, L("Open with"), onClick = { openWith = mediaTarget(context, item) })
+                    BarAction(Icons.AutoMirrored.Filled.RotateRight, L("Rotate"), onClick = { rotate(item) }, active = ((rotations[item.key] ?: 0) % 360) != 0)
+                    BarAction(Icons.Filled.Info, L("Info"), onClick = { details = item })
                     BarAction(
                         Icons.Filled.Delete,
-                        "Delete",
+                        L("Delete"),
                         onClick = { confirmDelete = item },
                         enabled = remember(item.key) { canDeletePhoto(context, item) },
                     )
@@ -493,7 +494,7 @@ private fun PhotoPage(
             failed -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(Icons.Filled.BrokenImage, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(56.dp))
                 Spacer(Modifier.size(8.dp))
-                Text("Can't show this image", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(L("Can't show this image"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(item.name, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             slowLoad && !imageState.isImageDisplayed && !imageState.isPlaceholderDisplayed ->

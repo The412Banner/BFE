@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.screens
 
+import com.the412banner.bfe.i18n.L
 import com.the412banner.bfe.ui.components.bfeBarBackground
 import com.the412banner.bfe.ui.components.bfeCardColors
 import com.the412banner.bfe.ui.components.bfeCardBorder
@@ -221,7 +222,7 @@ fun UnpackArchiveScreen(
     }
     val runInBannerlator: () -> Unit = {
         bannerlator?.let { t ->
-            if (!Bannerlator.open(context, archive, t)) AppSnackbar.show(context, "${t.label} couldn't open ${archive.name}")
+            if (!Bannerlator.open(context, archive, t)) AppSnackbar.show(context, L("%1\$s couldn't open %2\$s", t.label, archive.name))
         }
     }
     // The path actually handed to the service (its job key): FreeArc runs on the first Setup-*.bin
@@ -367,10 +368,10 @@ fun UnpackArchiveScreen(
                 .padding(horizontal = 8.dp, vertical = 6.dp),
         ) {
             IconButton(onClick = onClose) {
-                Icon(Icons.Filled.ArrowBack, "Back", tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Filled.ArrowBack, L("Back"), tint = MaterialTheme.colorScheme.primary)
             }
             Text(
-                "Unpack Archive",
+                L("Unpack Archive"),
                 color = MaterialTheme.colorScheme.onBackground,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -385,7 +386,7 @@ fun UnpackArchiveScreen(
         ) {
             // ── Source ──
             SectionCard {
-                Text("Source", style = sectionTitle())
+                Text(L("Source"), style = sectionTitle())
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     FileTypeIcon(selected.name, isDir = false, size = 40.dp)
@@ -394,15 +395,15 @@ fun UnpackArchiveScreen(
                         Text(selected.name, color = MaterialTheme.colorScheme.onBackground, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                         Spacer(Modifier.height(2.dp))
                         val typeText = when {
-                            isInno && innoClassifying -> "InnoSetup installer • checking…"
+                            isInno && innoClassifying -> L("InnoSetup installer • checking…")
                             isInno -> buildString {
-                                append("InnoSetup installer")
+                                append(L("InnoSetup installer"))
                                 innoClass?.compression?.let { append(" • ").append(it) }
                                 innoClass?.declaredSize?.let { append(", ").append(it) }
                             }
                             typeLoading -> "reading…"
                             detectedType != null -> detectedType
-                            else -> "not an archive"
+                            else -> L("not an archive")
                         }
                         Text(
                             "${StringUtils.formatBytes(sourceSize)}  •  $typeText",
@@ -414,7 +415,7 @@ fun UnpackArchiveScreen(
                 if (innoExtract) {
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "innoextract will unpack the game files from ${archive.name}.",
+                        L("innoextract will unpack the game files from %1\$s.", archive.name),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 11.sp,
                     )
@@ -422,8 +423,8 @@ fun UnpackArchiveScreen(
                 if (innoFreeArc) {
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        if (innoLayers) "unarc will decode the FreeArc data in ${jobArchive.name}, with BFE's decoders for its extra layers."
-                        else "unarc will decode the FreeArc data (${jobArchive.name} + its Setup-*.bin volumes) directly.",
+                        if (innoLayers) L("unarc will decode the FreeArc data in %1\$s, with BFE's decoders for its extra layers.", jobArchive.name)
+                        else L("unarc will decode the FreeArc data (%1\$s + its Setup-*.bin volumes) directly.", jobArchive.name),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 11.sp,
                     )
@@ -441,7 +442,7 @@ fun UnpackArchiveScreen(
             if (sevenZipAllowed || innoExtract || innoFreeArc || extraAllowed) {
             // ── Destination ──
             SectionCard {
-                Text("Extract to", style = sectionTitle())
+                Text(L("Extract to"), style = sectionTitle())
                 Spacer(Modifier.height(6.dp))
                 Text(
                     destPath,
@@ -459,7 +460,7 @@ fun UnpackArchiveScreen(
                 ) {
                     BfeIcon(FileIcons.FOLDER, size = 18.dp)
                     Spacer(Modifier.width(6.dp))
-                    Text("Change folder", color = MaterialTheme.colorScheme.onBackground)
+                    Text(L("Change folder"), color = MaterialTheme.colorScheme.onBackground)
                 }
             }
 
@@ -468,10 +469,10 @@ fun UnpackArchiveScreen(
             // ── Power (7-Zip only; innoextract has no thread/buffer knobs) ──
             if (sevenZipAllowed) {
             SectionCard {
-                Text("Power", style = sectionTitle())
+                Text(L("Power"), style = sectionTitle())
                 Spacer(Modifier.height(8.dp))
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    val modes = listOf(PowerMode.AUTO to "Auto", PowerMode.MAX to "Max", PowerMode.MANUAL to "Manual")
+                    val modes = listOf(PowerMode.AUTO to L("Auto"), PowerMode.MAX to L("Max"), PowerMode.MANUAL to L("Manual"))
                     modes.forEachIndexed { index, (mode, label) ->
                         SegmentedButton(
                             selected = powerMode == mode,
@@ -483,7 +484,7 @@ fun UnpackArchiveScreen(
                 if (powerMode == PowerMode.MANUAL) {
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "$manualCores of $cores cores",
+                        L("%1\$s of %2\$s cores", manualCores, cores),
                         color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 12.sp,
                     )
@@ -496,8 +497,7 @@ fun UnpackArchiveScreen(
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Extraction is limited by storage speed; extra cores only help archives with " +
-                        "many files (7z/solid). A single huge file won't parallelize.",
+                    L("Extraction is limited by storage speed; extra cores only help archives with many files (7z/solid). A single huge file won't parallelize."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp,
                 )
@@ -506,7 +506,7 @@ fun UnpackArchiveScreen(
 
                 // Read-buffer knob.
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Read buffer", color = MaterialTheme.colorScheme.onBackground, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    Text(L("Read buffer"), color = MaterialTheme.colorScheme.onBackground, fontSize = 13.sp, modifier = Modifier.weight(1f))
                     Box {
                         OutlinedButton(
                             enabled = !running,
@@ -521,7 +521,7 @@ fun UnpackArchiveScreen(
                     }
                 }
                 Text(
-                    "Larger buffers can improve throughput reading from FUSE-backed storage.",
+                    L("Larger buffers can improve throughput reading from FUSE-backed storage."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp,
                 )
@@ -534,8 +534,7 @@ fun UnpackArchiveScreen(
             if (gatedByPermission && (sevenZipAllowed || extraAllowed)) {
                 WarnCard {
                     Text(
-                        "All Files Access is off. Extraction writes directly to storage and can't use the " +
-                            "slow SAF fallback for an 80 GB image, so grant access to continue.",
+                        L("All Files Access is off. Extraction writes directly to storage and can't use the slow SAF fallback for an 80 GB image, so grant access to continue."),
                         color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp,
                     )
                     Spacer(Modifier.height(8.dp))
@@ -546,7 +545,7 @@ fun UnpackArchiveScreen(
                                     .setData(Uri.parse("package:${context.packageName}"))
                             )
                         }
-                    }) { Text("Grant access") }
+                    }) { Text(L("Grant access")) }
                 }
                 Spacer(Modifier.height(12.dp))
             }
@@ -554,7 +553,7 @@ fun UnpackArchiveScreen(
             if (engineMissing && !isInno && !isExtra) {
                 WarnCard {
                     Text(
-                        "The 7-Zip engine (lib7zz.so) isn't executable on this build. Extraction is unavailable.",
+                        L("The 7-Zip engine (lib7zz.so) isn't executable on this build. Extraction is unavailable."),
                         color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp,
                     )
                 }
@@ -565,8 +564,7 @@ fun UnpackArchiveScreen(
             if (!running && !ignoringBattery) {
                 WarnCard {
                     Text(
-                        "For a job this long, exempt the app from battery optimisation so the system " +
-                            "doesn't pause or kill it in the background. Recommended for 80 GB extracts.",
+                        L("For a job this long, exempt the app from battery optimisation so the system doesn't pause or kill it in the background. Recommended for 80 GB extracts."),
                         color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp,
                     )
                     Spacer(Modifier.height(8.dp))
@@ -577,7 +575,7 @@ fun UnpackArchiveScreen(
                                     .setData(Uri.parse("package:${context.packageName}"))
                             )
                         }
-                    }) { Text("Allow background running") }
+                    }) { Text(L("Allow background running")) }
                 }
                 Spacer(Modifier.height(12.dp))
             }
@@ -586,8 +584,7 @@ fun UnpackArchiveScreen(
             if (!oemHintDismissed) {
                 SectionCard {
                     Text(
-                        "On HONOR/Huawei/Xiaomi/OPPO devices, also lock this app in Recents and set its " +
-                            "battery to \"No restrictions\", or the system may still pause background extraction.",
+                        L("On HONOR/Huawei/Xiaomi/OPPO devices, also lock this app in Recents and set its battery to \"No restrictions\", or the system may still pause background extraction."),
                         color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp,
                     )
                     Spacer(Modifier.height(8.dp))
@@ -602,7 +599,7 @@ fun UnpackArchiveScreen(
                                 }
                             },
                             border = bfeCardBorder(BorderStroke(1.dp, MaterialTheme.colorScheme.outline)),
-                        ) { Text("App settings", color = MaterialTheme.colorScheme.onBackground) }
+                        ) { Text(L("App settings"), color = MaterialTheme.colorScheme.onBackground) }
                         Spacer(Modifier.width(8.dp))
                         OutlinedButton(
                             onClick = {
@@ -610,7 +607,7 @@ fun UnpackArchiveScreen(
                                 prefs.edit().putBoolean("unpackOemHintDismissed", true).apply()
                             },
                             border = bfeCardBorder(BorderStroke(1.dp, MaterialTheme.colorScheme.outline)),
-                        ) { Text("Got it", color = MaterialTheme.colorScheme.onBackground) }
+                        ) { Text(L("Got it"), color = MaterialTheme.colorScheme.onBackground) }
                     }
                 }
                 Spacer(Modifier.height(12.dp))
@@ -620,7 +617,7 @@ fun UnpackArchiveScreen(
             if (!running && checking) {
                 SectionCard {
                     Text(
-                        if (isInno) "Checking how this repack is compressed…" else "Checking this file…",
+                        if (isInno) L("Checking how this repack is compressed…") else L("Checking this file…"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp,
                     )
                     Spacer(Modifier.height(8.dp))
@@ -632,7 +629,7 @@ fun UnpackArchiveScreen(
             // ── A format BFE knows but can't unpack this time (ACE 2.0, encrypted EGG, incremental OTA…) ──
             if (!running && isExtra && !typeLoading && extraProblem != null) {
                 WarnCard {
-                    Text("Can't extract this file", color = MaterialTheme.colorScheme.error, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(L("Can't extract this file"), color = MaterialTheme.colorScheme.error, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(6.dp))
                     Text(extraProblem, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
                 }
@@ -642,13 +639,11 @@ fun UnpackArchiveScreen(
             // ── Not a recognized archive (judged by content, not extension) ──
             if (!running && notAnArchive && !spaceResume) {
                 WarnCard {
-                    Text("Nothing to unpack", color = MaterialTheme.colorScheme.error, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(L("Nothing to unpack"), color = MaterialTheme.colorScheme.error, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        if (isProgram) "This is a program, not an installer or self-extracting archive — " +
-                            "there's no packed content inside it to unpack."
-                        else "This file isn't a recognized archive or disc image — it looks like raw data, " +
-                            "nothing to unpack.",
+                        if (isProgram) L("This is a program, not an installer or self-extracting archive — there's no packed content inside it to unpack.")
+                        else L("This file isn't a recognized archive or disc image — it looks like raw data, nothing to unpack."),
                         color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp,
                     )
                 }
@@ -659,14 +654,13 @@ fun UnpackArchiveScreen(
             if (!running && innoFreeArc) {
                 if (layerInfo != null && layerInfo.layers.isNotEmpty()) {
                     SectionCard {
-                        Text("Layers in this archive", style = sectionTitle())
+                        Text(L("Layers in this archive"), style = sectionTitle())
                         Spacer(Modifier.height(6.dp))
                         LayerList(layerInfo)
                         if (innoLayers) {
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                "Extra layers are decoded into a temporary folder next to the destination, so " +
-                                    "leave free space of about twice the game's size until it finishes.",
+                                L("Extra layers are decoded into a temporary folder next to the destination, so leave free space of about twice the game's size until it finishes."),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp,
                             )
                         }
@@ -675,9 +669,7 @@ fun UnpackArchiveScreen(
                 }
                 SectionCard {
                     Text(
-                        "FreeArc decompression is I/O-bound: unarc already auto-parallelizes (4x4), so the " +
-                            "real limit is writing the game to your storage — a faster card / internal " +
-                            "storage helps far more than anything else. There's no thread knob to tune.",
+                        L("FreeArc decompression is I/O-bound: unarc already auto-parallelizes (4x4), so the real limit is writing the game to your storage — a faster card / internal storage helps far more than anything else. There's no thread knob to tune."),
                         color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp,
                     )
                 }
@@ -689,7 +681,7 @@ fun UnpackArchiveScreen(
                         scope.launch {
                             val r = withContext(Dispatchers.IO) { SpaceSaver.abandon(context, spaceTarget, File(destPath)) }
                             abandoning = false
-                            AppSnackbar.show(context, if (r.exitCode == 0) "Put back: ${spaceTarget.name} holds the rest again" else SpaceSaver.explain(r.errorCode, r.message))
+                            AppSnackbar.show(context, if (r.exitCode == 0) L("Put back: %1\$s holds the rest again", spaceTarget.name) else SpaceSaver.explain(r.errorCode, r.message))
                             planTick++
                         }
                     })
@@ -701,7 +693,7 @@ fun UnpackArchiveScreen(
                     Icon(Icons.Filled.Unarchive, null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        if (innoLayers) "Unpack game natively (unarc + layers)" else "Unpack game natively (unarc)",
+                        if (innoLayers) L("Unpack game natively (unarc + layers)") else L("Unpack game natively (unarc)"),
                         fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                     )
                 }
@@ -713,11 +705,11 @@ fun UnpackArchiveScreen(
                 val comp = innoClass?.compression ?: "FreeArc"
                 val missing = layerInfo?.missing.orEmpty()
                 WarnCard {
-                    Text("Can't unpack this repack in-app", color = MaterialTheme.colorScheme.error, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(L("Can't unpack this repack in-app"), color = MaterialTheme.colorScheme.error, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        if (missing.isNotEmpty()) "This $comp archive uses a layer BFE can't decode:"
-                        else "This is a $comp repack whose data can't be decoded in-app.",
+                        if (missing.isNotEmpty()) L("This %1\$s archive uses a layer BFE can't decode:", comp)
+                        else L("This is a %1\$s repack whose data can't be decoded in-app.", comp),
                         color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp,
                     )
                     if (layerInfo != null && layerInfo.layers.isNotEmpty()) {
@@ -726,8 +718,8 @@ fun UnpackArchiveScreen(
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        if (bannerlator != null) "Its own installer can still run: open ${archive.name} in ${bannerlator.label} and install it there."
-                        else "Its own installer can still run: install Bannerlator to run ${archive.name} on this device, or run it on a Windows PC.",
+                        if (bannerlator != null) L("Its own installer can still run: open %1\$s in %2\$s and install it there.", archive.name, bannerlator.label)
+                        else L("Its own installer can still run: install Bannerlator to run %1\$s on this device, or run it on a Windows PC.", archive.name),
                         color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp,
                     )
                 }
@@ -736,7 +728,7 @@ fun UnpackArchiveScreen(
                     Button(onClick = runInBannerlator, modifier = Modifier.fillMaxWidth().height(52.dp)) {
                         Icon(Icons.Filled.PlayArrow, null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Run ${archive.name} in ${bannerlator.label}", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text(L("Run %1\$s in %2\$s", archive.name, bannerlator.label), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 Spacer(Modifier.height(12.dp))
@@ -747,9 +739,7 @@ fun UnpackArchiveScreen(
                 if (engineMissingInno) {
                     WarnCard {
                         Text(
-                            "The innoextract engine isn't available on this build, so this GOG/InnoSetup " +
-                                "installer can't be unpacked in-app. You can still install it by running " +
-                                "${archive.name} on a Windows PC.",
+                            L("The innoextract engine isn't available on this build, so this GOG/InnoSetup installer can't be unpacked in-app. You can still install it by running %1\$s on a Windows PC.", archive.name),
                             color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp,
                         )
                     }
@@ -766,7 +756,7 @@ fun UnpackArchiveScreen(
                             Checkbox(checked = alsoExtractDlc, onCheckedChange = { alsoExtractDlc = it })
                             Spacer(Modifier.width(4.dp))
                             Text(
-                                "Also extract $dlcCount DLC setup${if (dlcCount == 1) "" else "s"} found in this folder",
+                                (if (dlcCount == 1) L("Also extract %1\$s DLC setup found in this folder", dlcCount) else L("Also extract %1\$s DLC setups found in this folder", dlcCount)),
                                 color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp,
                             )
                         }
@@ -779,7 +769,7 @@ fun UnpackArchiveScreen(
                         Icon(Icons.Filled.Unarchive, null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            if (batchDlc) "Unpack game + $dlcCount DLC (innoextract)" else "Unpack game files (innoextract)",
+                            if (batchDlc) L("Unpack game + %1\$s DLC (innoextract)", dlcCount) else L("Unpack game files (innoextract)"),
                             fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                         )
                     }
@@ -792,13 +782,13 @@ fun UnpackArchiveScreen(
                 if (isPayload && probe != null) {
                     SectionCard {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Partitions", style = sectionTitle(), modifier = Modifier.weight(1f))
+                            Text(L("Partitions"), style = sectionTitle(), modifier = Modifier.weight(1f))
                             val extractable = probe.partitions.filter { !it.incremental }.map { it.name }.toSet()
                             OutlinedButton(
                                 onClick = { chosenParts = if (chosenParts.size == extractable.size) emptySet() else extractable },
                                 border = bfeCardBorder(BorderStroke(1.dp, MaterialTheme.colorScheme.outline)),
                             ) {
-                                Text(if (chosenParts.size == extractable.size) "None" else "All", color = MaterialTheme.colorScheme.onBackground)
+                                Text(if (chosenParts.size == extractable.size) L("None") else L("All"), color = MaterialTheme.colorScheme.onBackground)
                             }
                         }
                         Spacer(Modifier.height(4.dp))
@@ -815,7 +805,7 @@ fun UnpackArchiveScreen(
                                     modifier = Modifier.weight(1f),
                                 )
                                 Text(
-                                    if (part.incremental) "incremental — needs the phone's image" else StringUtils.formatBytes(part.size),
+                                    if (part.incremental) L("incremental — needs the phone's image") else StringUtils.formatBytes(part.size),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp,
                                 )
                             }
@@ -831,7 +821,7 @@ fun UnpackArchiveScreen(
                     Icon(Icons.Filled.Unarchive, null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        if (isPayload) "Extract ${chosenParts.size} partition image${if (chosenParts.size == 1) "" else "s"}" else "Extract",
+                        if (isPayload) (if (chosenParts.size == 1) L("Extract %1\$s partition image", chosenParts.size) else L("Extract %1\$s partition images", chosenParts.size)) else L("Extract"),
                         fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
                     )
                 }
@@ -846,7 +836,7 @@ fun UnpackArchiveScreen(
                         scope.launch {
                             val r = withContext(Dispatchers.IO) { SpaceSaver.abandon(context, spaceTarget, File(destPath)) }
                             abandoning = false
-                            AppSnackbar.show(context, if (r.exitCode == 0) "Put back: ${spaceTarget.name} holds the rest again" else SpaceSaver.explain(r.errorCode, r.message))
+                            AppSnackbar.show(context, if (r.exitCode == 0) L("Put back: %1\$s holds the rest again", spaceTarget.name) else SpaceSaver.explain(r.errorCode, r.message))
                             planTick++
                         }
                     })
@@ -857,22 +847,21 @@ fun UnpackArchiveScreen(
                 ) {
                     Icon(Icons.Filled.Unarchive, null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(if (spaceMode) "Extract and delete the download" else "Extract", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(if (spaceMode) L("Extract and delete the download") else L("Extract"), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
             if (confirmSpace) {
                 AlertDialog(
                     onDismissRequest = { confirmSpace = false },
-                    title = { Text("Delete the download while unpacking?") },
+                    title = { Text(L("Delete the download while unpacking?")) },
                     text = {
                         Text(
-                            "${spaceTarget.name} will be deleted bit by bit while it unpacks, and is gone at the end. " +
-                                "If it stops (cancel, no space, phone restart), open it here again to continue" +
-                                (if (spacePlan?.stream == true) "." else ", or to put what's left back as a smaller archive."),
+                            L("%1\$s will be deleted bit by bit while it unpacks, and is gone at the end. If it stops (cancel, no space, phone restart), open it here again to continue", spaceTarget.name) +
+                                (if (spacePlan?.stream == true) "." else ", " + L("or to put what's left back as a smaller archive.")),
                         )
                     },
-                    confirmButton = { TextButton(onClick = { confirmSpace = false; startSpace() }) { Text("Unpack and delete") } },
-                    dismissButton = { TextButton(onClick = { confirmSpace = false }) { Text("Keep it") } },
+                    confirmButton = { TextButton(onClick = { confirmSpace = false; startSpace() }) { Text(L("Unpack and delete")) } },
+                    dismissButton = { TextButton(onClick = { confirmSpace = false }) { Text(L("Keep it")) } },
                 )
             }
 
@@ -883,10 +872,10 @@ fun UnpackArchiveScreen(
                     val listing = state.phase != UnpackPhase.EXTRACTING
                     Text(
                         when {
-                            state.phase == UnpackPhase.WAITING -> "Waiting for its turn"
-                            listing -> "Reading archive…"
-                            state.paused -> "Paused — ${state.percent}%"
-                            else -> "Extracting — ${state.percent}%"
+                            state.phase == UnpackPhase.WAITING -> L("Waiting for its turn")
+                            listing -> L("Reading archive…")
+                            state.paused -> L("Paused — %1\$s%%", state.percent)
+                            else -> L("Extracting — %1\$s%%", state.percent)
                         },
                         color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp, fontWeight = FontWeight.Medium,
                     )
@@ -905,11 +894,11 @@ fun UnpackArchiveScreen(
                             if (state.speedBps > 0) append("${StringUtils.formatBytes(state.speedBps)}/s")
                             if (state.etaSeconds >= 0) {
                                 if (isNotEmpty()) append("  •  ")
-                                append("ETA ${humanDuration(state.etaSeconds * 1000)}")
+                                append(L("ETA %1\$s", humanDuration(state.etaSeconds * 1000)))
                             }
                             if (state.filesExtracted > 0) {
                                 if (isNotEmpty()) append("  •  ")
-                                append("${state.filesExtracted} files")
+                                append(L("%1\$s files", state.filesExtracted))
                             }
                         },
                         color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp,
@@ -920,8 +909,7 @@ fun UnpackArchiveScreen(
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "Safe to leave — this keeps running in the background. Reopen it from the progress " +
-                            "pill or the notification.",
+                        L("Safe to leave — this keeps running in the background. Reopen it from the progress pill or the notification."),
                         color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp,
                     )
                     Spacer(Modifier.height(10.dp))
@@ -929,9 +917,9 @@ fun UnpackArchiveScreen(
                         OutlinedButton(
                             onClick = { UnpackService.cancel(context, state.id) },
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
-                        ) { Text("Cancel", color = MaterialTheme.colorScheme.error) }
+                        ) { Text(L("Cancel"), color = MaterialTheme.colorScheme.error) }
                         Spacer(Modifier.width(8.dp))
-                        Button(onClick = onClose) { Text("Minimize") }
+                        Button(onClick = onClose) { Text(L("Minimize")) }
                     }
                 }
             }
@@ -942,15 +930,15 @@ fun UnpackArchiveScreen(
                     UnpackPhase.DONE -> {
                         Spacer(Modifier.height(4.dp))
                         SectionCard {
-                            Text("Done", color = MaterialTheme.colorScheme.primary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            Text(L("Done"), color = MaterialTheme.colorScheme.primary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                "${state.filesExtracted} files • ${StringUtils.formatBytes(state.archiveSize)} in ${humanDuration(state.elapsedMs)}",
+                                L("%1\$s files • %2\$s in %3\$s", state.filesExtracted, StringUtils.formatBytes(state.archiveSize), humanDuration(state.elapsedMs)),
                                 color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp,
                             )
                             if (state.engine == SpaceSaver.ENGINE) {
                                 Spacer(Modifier.height(2.dp))
-                                Text("The download was deleted as it unpacked.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                                Text(L("The download was deleted as it unpacked."), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                             }
                             Spacer(Modifier.height(2.dp))
                             Text(state.destPath, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, fontFamily = FontFamily.Monospace, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -964,21 +952,20 @@ fun UnpackArchiveScreen(
                                 // installer: in Bannerlator on this device, or on a PC.
                                 val freeArc = state.engine == Unarc.ENGINE || state.engine == Unarc.ENGINE_LAYERS
                                 Text(
-                                    if (freeArc) "Couldn't decode this FreeArc repack" else "Couldn't unpack this InnoSetup repack",
+                                    if (freeArc) L("Couldn't decode this FreeArc repack") else L("Couldn't unpack this InnoSetup repack"),
                                     color = MaterialTheme.colorScheme.error, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                                 )
                                 Spacer(Modifier.height(6.dp))
                                 Text(
                                     when {
-                                        bannerlator != null -> "Its own installer can still run: open ${archive.name} in ${bannerlator.label} and install it there."
-                                        freeArc -> "It may use a layer BFE can't decode. Install Bannerlator to run ${archive.name} on " +
-                                            "this device, or run it on a Windows PC."
-                                        else -> "This InnoSetup repack must be installed by running ${archive.name} (Bannerlator, or a Windows PC)."
+                                        bannerlator != null -> L("Its own installer can still run: open %1\$s in %2\$s and install it there.", archive.name, bannerlator.label)
+                                        freeArc -> L("It may use a layer BFE can't decode. Install Bannerlator to run %1\$s on this device, or run it on a Windows PC.", archive.name)
+                                        else -> L("This InnoSetup repack must be installed by running %1\$s (Bannerlator, or a Windows PC).", archive.name)
                                     },
                                     color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp,
                                 )
                             } else {
-                                Text("Extraction failed", color = MaterialTheme.colorScheme.error, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                Text(L("Extraction failed"), color = MaterialTheme.colorScheme.error, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                             }
                             state.errorTail?.let {
                                 Spacer(Modifier.height(6.dp))
@@ -990,14 +977,14 @@ fun UnpackArchiveScreen(
                             Button(onClick = runInBannerlator, modifier = Modifier.fillMaxWidth().height(52.dp)) {
                                 Icon(Icons.Filled.PlayArrow, null, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text("Run ${archive.name} in ${bannerlator.label}", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                Text(L("Run %1\$s in %2\$s", archive.name, bannerlator.label), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
                     UnpackPhase.CANCELLED -> {
                         Spacer(Modifier.height(4.dp))
                         SectionCard {
-                            Text("Cancelled", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+                            Text(L("Cancelled"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
                         }
                     }
                     else -> Unit
@@ -1052,20 +1039,19 @@ private fun SpaceSaverCard(
     val small = MaterialTheme.colorScheme.onSurfaceVariant
     if (plan.supported && plan.resume) {
         WarnCard {
-            Text("Space-saving unpack stopped part-way", color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(L("Space-saving unpack stopped part-way"), color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Text(
-                if (plan.stream) "Part of the download is already freed, so it can only be continued."
-                else "${plan.done} of ${plan.pieces} pieces are unpacked and their part of the download is freed. " +
-                    "Continue, or put what's left back as a smaller archive (the unpacked files stay).",
+                if (plan.stream) L("Part of the download is already freed, so it can only be continued.")
+                else L("%1\$s of %2\$s pieces are unpacked and their part of the download is freed. Continue, or put what's left back as a smaller archive (the unpacked files stay).", plan.done, plan.pieces),
                 color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp,
             )
             Spacer(Modifier.height(10.dp))
             Row {
-                Button(onClick = onContinue, enabled = canContinue && !abandoning) { Text("Continue") }
+                Button(onClick = onContinue, enabled = canContinue && !abandoning) { Text(L("Continue")) }
                 if (!plan.stream) {
                     Spacer(Modifier.width(8.dp))
-                    OutlinedButton(onClick = onPutBack, enabled = !abandoning) { Text(if (abandoning) "Putting back…" else "Put back what's left") }
+                    OutlinedButton(onClick = onPutBack, enabled = !abandoning) { Text(if (abandoning) L("Putting back…") else L("Put back what's left")) }
                 }
             }
         }
@@ -1076,7 +1062,7 @@ private fun SpaceSaverCard(
     SectionCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("Unpack and delete the download as it goes", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text(L("Unpack and delete the download as it goes"), color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             }
             Switch(checked = on, onCheckedChange = onToggle, enabled = plan.usable)
         }
@@ -1084,19 +1070,19 @@ private fun SpaceSaverCard(
         val need = if (plan.totalOut >= 0) StringUtils.formatBytes(plan.totalOut + SpaceSaver.KEEP_FREE) else null
         if (!plan.fitsNormal && need != null) {
             Text(
-                "Not enough space to unpack normally: that needs about $need free (with 2 GB spare), ${StringUtils.formatBytes(plan.free)} is free.",
+                L("Not enough space to unpack normally: that needs about %1\$s free (with 2 GB spare), %2\$s is free.", need, StringUtils.formatBytes(plan.free)),
                 color = MaterialTheme.colorScheme.error, fontSize = 12.sp,
             )
             Spacer(Modifier.height(4.dp))
         }
         Text(
             when {
-                !plan.sameStorage -> plan.reason ?: "Only works when the files land on the same storage as the download."
-                plan.stream -> "BFE reads the download from the start and frees what it has read, so it needs much less free space. The download is gone at the end."
+                !plan.sameStorage -> plan.reason ?: L("Only works when the files land on the same storage as the download.")
+                plan.stream -> L("BFE reads the download from the start and frees what it has read, so it needs much less free space. The download is gone at the end.")
                 plan.shrinks && plan.format in setOf("7z", "freearc") ->
-                    "BFE unpacks the download block by block and frees each block's space as soon as it's unpacked, so it needs much less free space. The download is gone at the end."
-                plan.shrinks -> "BFE unpacks the download piece by piece and, once space gets tight, frees the part already unpacked, so it needs much less free space. The download is gone at the end."
-                else -> "This archive is one solid block: it still needs the full space, and the download is only deleted at the end."
+                    L("BFE unpacks the download block by block and frees each block's space as soon as it's unpacked, so it needs much less free space. The download is gone at the end.")
+                plan.shrinks -> L("BFE unpacks the download piece by piece and, once space gets tight, frees the part already unpacked, so it needs much less free space. The download is gone at the end.")
+                else -> L("This archive is one solid block: it still needs the full space, and the download is only deleted at the end.")
             },
             color = small, fontSize = 11.sp,
         )
@@ -1105,7 +1091,7 @@ private fun SpaceSaverCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = eager, onCheckedChange = onEager)
                 Text(
-                    "Delete as it goes even while there's room",
+                    L("Delete as it goes even while there's room"),
                     color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp,
                     modifier = Modifier.weight(1f),
                 )
@@ -1113,7 +1099,7 @@ private fun SpaceSaverCard(
         }
         if (plan.sameStorage && !plan.fits) {
             Spacer(Modifier.height(4.dp))
-            Text("Even this way it's ${StringUtils.formatBytes(plan.short)} short. Free some space first.", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+            Text(L("Even this way it's %1\$s short. Free some space first.", StringUtils.formatBytes(plan.short)), color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
         }
     }
     Spacer(Modifier.height(12.dp))

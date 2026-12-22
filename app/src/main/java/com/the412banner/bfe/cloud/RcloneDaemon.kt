@@ -1,5 +1,6 @@
 package com.the412banner.bfe.cloud
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
@@ -63,7 +64,7 @@ object RcloneDaemon {
         val running = rcd?.takeIf { it.isAlive }
         if (running != null) return@withLock RcloneApi(running.client)
         val app = ctx.applicationContext
-        if (!RcloneManager.isInstalled(app)) throw IOException("rclone isn't installed")
+        if (!RcloneManager.isInstalled(app)) throw IOException(L("rclone isn't installed"))
         val started = withContext(Dispatchers.IO) {
             val bin = RcloneManager.binary(app)
             // Encrypt / check rclone.conf first and get its password from the vault.

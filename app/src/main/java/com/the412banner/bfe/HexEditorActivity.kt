@@ -1,5 +1,6 @@
 package com.the412banner.bfe
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -22,7 +23,7 @@ class HexEditorActivity : ComponentActivity() {
         val uri = intent.data
         val path = intent.getStringExtra(EXTRA_PATH)
         if (uri == null && path == null) { finish(); return }
-        val name = intent.getStringExtra(EXTRA_NAME) ?: path?.substringAfterLast('/') ?: "File"
+        val name = intent.getStringExtra(EXTRA_NAME) ?: path?.substringAfterLast('/') ?: L("File")
         val writable = intent.getBooleanExtra(EXTRA_WRITABLE, false)
         setContent {
             BfeTheme {

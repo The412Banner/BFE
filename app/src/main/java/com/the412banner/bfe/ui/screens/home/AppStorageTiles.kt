@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.screens.home
 
+import com.the412banner.bfe.i18n.L
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -97,38 +98,38 @@ internal fun rememberHomeAppStorage(refreshKey: Any, onOpen: (FmLocationRequest)
     val pins = remember(tick, refreshKey) { PinnedStorage.list(context) }
     var showAdd by remember { mutableStateOf(false) }
     var confirmRemove by remember { mutableStateOf<PinnedLocation?>(null) }
-    var pendingLabel by remember { mutableStateOf("App storage") }
+    var pendingLabel by remember { mutableStateOf(L("App storage")) }
     var pendingPkg by remember { mutableStateOf<String?>(null) }
 
     val treeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
             PinnedStorage.add(context, pendingLabel, uri, pendingPkg)
             tick++
-            AppSnackbar.show(context, "Added $pendingLabel to Home")
+            AppSnackbar.show(context, L("Added %1\$s to Home", pendingLabel))
         }
     }
 
     fun pickSaf(provider: DocProviderApp?) {
-        pendingLabel = provider?.label ?: "App storage"
+        pendingLabel = provider?.label ?: L("App storage")
         pendingPkg = provider?.packageName
         val initial = provider?.let { DocumentsProviderApps.initialTreeUri(context, it.authority) }
-        runCatching { treeLauncher.launch(initial) }.onFailure { AppSnackbar.show(context, "No folder picker available") }
+        runCatching { treeLauncher.launch(initial) }.onFailure { AppSnackbar.show(context, L("No folder picker available")) }
     }
 
     // Root: pin /data/data/<pkg> straight away (no folder picker), plus its external data folder if any.
     fun pickRoot(app: InstalledApp) {
         scope.launch {
             if (!withContext(Dispatchers.IO) { RootAccess.ensure() }) {
-                AppSnackbar.show(context, "Root access unavailable — grant BFE root in Magisk to browse app data", long = true)
+                AppSnackbar.show(context, L("Root access unavailable — grant BFE root in Magisk to browse app data"), long = true)
                 return@launch
             }
             PinnedStorage.addRoot(context, app.label, "/data/data/${app.packageName}", app.packageName)
             val ext = "/storage/emulated/0/Android/data/${app.packageName}"
             if (withContext(Dispatchers.IO) { RootBackend.stat(ext)?.isDir == true }) {
-                PinnedStorage.addRoot(context, "${app.label} — external data", ext, app.packageName)
+                PinnedStorage.addRoot(context, L("%1\$s — external data", app.label), ext, app.packageName)
             }
             tick++
-            AppSnackbar.show(context, "Added ${app.label} to Home")
+            AppSnackbar.show(context, L("Added %1\$s to Home", app.label))
         }
     }
 
@@ -136,17 +137,17 @@ internal fun rememberHomeAppStorage(refreshKey: Any, onOpen: (FmLocationRequest)
         scope.launch {
             if (p.isRoot) {
                 if (!withContext(Dispatchers.IO) { RootAccess.ensure() }) {
-                    AppSnackbar.show(context, "Root access unavailable — grant BFE root in Magisk to browse app data", long = true)
+                    AppSnackbar.show(context, L("Root access unavailable — grant BFE root in Magisk to browse app data"), long = true)
                     return@launch
                 }
                 val root = withContext(Dispatchers.IO) { p.path?.let { RootBackend.stat(it) } }
                 if (root != null && root.isDir) onOpen(FmLocationRequest.alt(root, p.label))
-                else AppSnackbar.show(context, "Can't open ${p.label} — ${p.path} isn't a folder", long = true)
+                else AppSnackbar.show(context, L("Can't open %1\$s — %2\$s isn't a folder", p.label, p.path), long = true)
             } else {
                 val uri = p.treeUri ?: return@launch
                 val root = withContext(Dispatchers.IO) { SafBackend.rootLoc(context, uri, p.label) }
                 if (root != null) onOpen(FmLocationRequest.alt(root, p.label))
-                else AppSnackbar.show(context, "Can't open ${p.label} — access may have been revoked", long = true)
+                else AppSnackbar.show(context, L("Can't open %1\$s — access may have been revoked", p.label), long = true)
             }
         }
     }
@@ -161,18 +162,17 @@ internal fun rememberHomeAppStorage(refreshKey: Any, onOpen: (FmLocationRequest)
     confirmRemove?.let { p ->
         OutlinedAlertDialog(
             onDismissRequest = { confirmRemove = null },
-            title = { Text("Remove ${p.label}?") },
+            title = { Text(L("Remove %1\$s?", p.label)) },
             text = {
                 Text(
-                    "It comes off Home and the file manager's storage list. Nothing in the app's storage is deleted; " +
-                        "you can add it again any time.",
+                    L("It comes off Home and the file manager's storage list. Nothing in the app's storage is deleted; you can add it again any time."),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             },
             confirmButton = {
-                TextButton(onClick = { PinnedStorage.remove(context, p); tick++; confirmRemove = null }) { Text("Remove") }
+                TextButton(onClick = { PinnedStorage.remove(context, p); tick++; confirmRemove = null }) { Text(L("Remove")) }
             },
-            dismissButton = { TextButton(onClick = { confirmRemove = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmRemove = null }) { Text(L("Cancel")) } },
         )
     }
 
@@ -205,7 +205,7 @@ internal fun AppStorageTileCard(pin: PinnedLocation, onClick: () -> Unit, onLong
         Spacer(Modifier.height(4.dp))
         HomeTileLabel(pin.label)
         Spacer(Modifier.height(2.dp))
-        HomeTileStats(if (pin.isRoot) "App data · root" else "App storage")
+        HomeTileStats(if (pin.isRoot) L("App data · root") else L("App storage"))
     }
 }
 
@@ -215,7 +215,7 @@ internal fun AddAppStorageTile(onClick: () -> Unit) {
     HomeTileFrame(onClick = onClick, onLongClick = null, dashed = true) {
         Icon(Icons.Filled.Add, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
         Spacer(Modifier.height(4.dp))
-        HomeTileLabel("Add app storage")
+        HomeTileLabel(L("Add app storage"))
     }
 }
 

@@ -4,6 +4,7 @@
 
 package com.the412banner.bfe.ui.screens
 
+import com.the412banner.bfe.i18n.L
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -104,24 +105,24 @@ internal fun CompressDialog(
 
     OutlinedAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (format.isWcp) "Create Winlator pack" else "Compress") },
+        title = { Text(if (format.isWcp) L("Create Winlator pack") else L("Compress")) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(
-                    "$itemCount item${if (itemCount == 1) "" else "s"} → $fileName",
+                    (if (itemCount == 1) L("%1\$s item → %2\$s", itemCount, fileName) else L("%1\$s items → %2\$s", itemCount, fileName)),
                     color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp,
                 )
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = base,
                     onValueChange = { base = it },
-                    label = { Text("Archive name") },
+                    label = { Text(L("Archive name")) },
                     suffix = { Text(format.ext, color = MaterialTheme.colorScheme.onSurfaceVariant) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(10.dp))
-                Text("Format", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(L("Format"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
                     PackFormat.values().forEach { f ->
                         FilterChip(
@@ -134,7 +135,7 @@ internal fun CompressDialog(
                 }
                 if (format.supportsLevel) {
                     Spacer(Modifier.height(8.dp))
-                    Text("Compression", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(L("Compression"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                         PackLevel.values().forEachIndexed { i, l ->
                             SegmentedButton(
@@ -150,30 +151,30 @@ internal fun CompressDialog(
                     OutlinedTextField(
                         value = password,
                         onValueChange = { password = it },
-                        label = { Text("Password (optional)") },
+                        label = { Text(L("Password (optional)")) },
                         singleLine = true,
                         visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         trailingIcon = {
                             TextButton(onClick = { showPassword = !showPassword }) {
-                                Text(if (showPassword) "Hide" else "Show", fontSize = 11.sp)
+                                Text(if (showPassword) L("Hide") else L("Show"), fontSize = 11.sp)
                             }
                         },
                         supportingText = {
-                            if (format == PackFormat.SEVEN_Z && password.isNotEmpty()) Text("7z: file names are encrypted too (-mhe)", fontSize = 11.sp)
+                            if (format == PackFormat.SEVEN_Z && password.isNotEmpty()) Text(L("7z: file names are encrypted too (-mhe)"), fontSize = 11.sp)
                         },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
                 if (otherPaneName != null) {
                     Spacer(Modifier.height(8.dp))
-                    Text("Save to", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(L("Save to"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                         SegmentedButton(selected = !toOther, onClick = { toOther = false }, shape = SegmentedButtonDefaults.itemShape(0, 2)) {
-                            Text("This folder", fontSize = 11.sp)
+                            Text(L("This folder"), fontSize = 11.sp)
                         }
                         SegmentedButton(selected = toOther, onClick = { toOther = true }, shape = SegmentedButtonDefaults.itemShape(1, 2)) {
-                            Text("Other pane: $otherPaneName", fontSize = 11.sp, maxLines = 1)
+                            Text(L("Other pane: %1\$s", otherPaneName), fontSize = 11.sp, maxLines = 1)
                         }
                     }
                 }
@@ -181,8 +182,8 @@ internal fun CompressDialog(
                     Spacer(Modifier.height(10.dp))
                     Text("profile.json", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
                     Text(
-                        if (itemCount == 1) "The selected folder's contents are packed at the archive root next to profile.json."
-                        else "The selected items are packed at the archive root next to profile.json.",
+                        if (itemCount == 1) L("The selected folder's contents are packed at the archive root next to profile.json.")
+                        else L("The selected items are packed at the archive root next to profile.json."),
                         fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(6.dp))
@@ -199,7 +200,7 @@ internal fun CompressDialog(
                         value = wcpVersionName, onValueChange = { wcpVersionName = it },
                         label = { Text("versionName") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                         supportingText = {
-                            if (wineLike) Text("Wine/Proton: use <wine|proton>-<ver>-<x86|x86_64|arm64ec> to be launchable", fontSize = 11.sp)
+                            if (wineLike) Text(L("Wine/Proton: use <wine|proton>-<ver>-<x86|x86_64|arm64ec> to be launchable"), fontSize = 11.sp)
                         },
                     )
                     Spacer(Modifier.height(6.dp))
@@ -224,7 +225,7 @@ internal fun CompressDialog(
                     } else {
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "files[] is derived from the pack layout: system32/, syswow64/, lib/, bin/, share/ map to the installer's \${system32} \${syswow64} \${libdir} \${bindir} \${sharedir}.",
+                            L("files[] is derived from the pack layout: system32/, syswow64/, lib/, bin/, share/ map to the installer's \${system32} \${syswow64} \${libdir} \${bindir} \${sharedir}."),
                             fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -252,8 +253,8 @@ internal fun CompressDialog(
                         )
                     )
                 },
-            ) { Text(if (format.isWcp) "Create pack" else "Compress") }
+            ) { Text(if (format.isWcp) L("Create pack") else L("Compress")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L("Cancel")) } },
     )
 }

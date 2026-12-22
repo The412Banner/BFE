@@ -1,5 +1,6 @@
 package com.the412banner.bfe.apk
 
+import com.the412banner.bfe.i18n.L
 import com.android.apksig.ApkSigner
 import com.android.apksig.ApkVerifier
 import com.android.apksig.KeyConfig
@@ -26,7 +27,7 @@ object ApkSigning {
      * native libs in place (extractNativeLibs=false), else 4096.
      */
     fun sign(input: File, output: File, key: KeyRef, schemes: SignSchemes, libPageAlignment: Int) {
-        if (!schemes.v1 && !schemes.v2 && !schemes.v3) throw IOException("Pick at least one signature scheme")
+        if (!schemes.v1 && !schemes.v2 && !schemes.v3) throw IOException(L("Pick at least one signature scheme"))
         val loaded = SigningKeys.load(key)
         val config = ApkSigner.SignerConfig.Builder(
             key.alias.replace(Regex("[^A-Za-z0-9_-]"), "_").ifBlank { "KEY" }.uppercase().take(8),
@@ -78,7 +79,7 @@ object ApkSigning {
                 if (tail[i] == 0x50.toByte() && tail[i + 1] == 0x4B.toByte() && tail[i + 2] == 0x05.toByte() && tail[i + 3] == 0x06.toByte()) { eocd = len - maxBack + i; break }
                 i--
             }
-            if (eocd < 0) throw IOException("Not a zip: no end-of-central-directory")
+            if (eocd < 0) throw IOException(L("Not a zip: no end-of-central-directory"))
             raf.seek(eocd + 10)
             val entries = readU16(raf)
             raf.seek(eocd + 16)
@@ -86,7 +87,7 @@ object ApkSigning {
             raf.seek(cdOffset)
             repeat(entries) {
                 val sig = readU32(raf)
-                if (sig != 0x02014b50L) throw IOException("Bad central directory")
+                if (sig != 0x02014b50L) throw IOException(L("Bad central directory"))
                 raf.skipBytes(6)            // versions + flags
                 val method = readU16(raf)
                 raf.skipBytes(16)           // time, date, crc, csize, usize
@@ -102,7 +103,7 @@ object ApkSigning {
                     val lNameLen = readU16(raf); val lExtraLen = readU16(raf)
                     val dataOff = lho + 30 + lNameLen + lExtraLen
                     val want = if (name.startsWith("lib/") && name.endsWith(".so")) libPageAlignment else 4
-                    if (dataOff % want != 0L) bad += "$name (offset $dataOff, wanted ×$want)"
+                    if (dataOff % want != 0L) bad += L("%1\$s (offset %2\$s, wanted ×%3\$s)", name, dataOff, want)
                     raf.seek(here)
                 }
             }

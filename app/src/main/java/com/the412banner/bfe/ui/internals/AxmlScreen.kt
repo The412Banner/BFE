@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.internals
 
+import com.the412banner.bfe.i18n.L
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -64,14 +65,14 @@ internal fun AxmlScreen(source: InternalsSource, onClose: () -> Unit) {
         val bytes = withContext(Dispatchers.Default) {
             runCatching { if (st.binary) Axml.encode(text, st.table) else text.toByteArray(Charsets.UTF_8) }
         }.getOrElse {
-            AppSnackbar.show(context, "Couldn't compile the XML: ${it.message ?: it.javaClass.simpleName}", long = true)
+            AppSnackbar.show(context, L("Couldn't compile the XML: %1\$s", it.message ?: it.javaClass.simpleName), long = true)
             return false
         }
         val entry = source.entry
         if (entry == null) {
             return withContext(Dispatchers.IO) { runCatching { saveStandalone(context, source.file, bytes) } }
-                .onSuccess { AppSnackbar.show(context, if (it == source.file) "Saved" else "Saved as ${it.absolutePath}", long = it != source.file) }
-                .onFailure { AppSnackbar.show(context, "Couldn't save: ${it.message ?: it.javaClass.simpleName}", long = true) }
+                .onSuccess { AppSnackbar.show(context, if (it == source.file) L("Saved") else L("Saved as %1\$s", it.absolutePath), long = it != source.file) }
+                .onFailure { AppSnackbar.show(context, L("Couldn't save: %1\$s", it.message ?: it.javaClass.simpleName), long = true) }
                 .isSuccess
         }
         val d = CompletableDeferred<ApkSaveChoice?>()
@@ -85,18 +86,18 @@ internal fun AxmlScreen(source: InternalsSource, onClose: () -> Unit) {
         AxmlState.Loading -> Column(Modifier.fillMaxSize()) {
             BackHandler { onClose() }
             DocTopBar(source.name, null, onBack = onClose) {}
-            DocNotice(Icons.Filled.Code, "Decoding ${source.name}…", null)
+            DocNotice(Icons.Filled.Code, L("Decoding %1\$s…", source.name), null)
         }
         is AxmlState.Failed -> Column(Modifier.fillMaxSize()) {
             BackHandler { onClose() }
             DocTopBar(source.name, null, onBack = onClose) {}
-            DocNotice(Icons.Filled.ErrorOutline, "Couldn't decode ${source.name}", st.message)
+            DocNotice(Icons.Filled.ErrorOutline, L("Couldn't decode %1\$s", source.name), st.message)
         }
         is AxmlState.Ready -> CodeScreen(
             title = source.name,
             subtitle = listOfNotNull(
-                if (st.binary) "Binary XML" else "Text XML",
-                source.entry?.let { "in ${source.file.name}" },
+                if (st.binary) L("Binary XML") else L("Text XML"),
+                source.entry?.let { L("in %1\$s", source.file.name) },
             ).joinToString(" · "),
             text = st.text,
             lang = CodeLang.XML,

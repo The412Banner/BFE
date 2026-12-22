@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.screens
 
+import com.the412banner.bfe.i18n.L
 import android.os.Build
 import android.app.Activity
 import android.content.Intent
@@ -452,17 +453,17 @@ fun describeLocation(file: File): FavLocation {
 
     val internal = "/storage/emulated/0"
     if (abs == internal || abs.startsWith("$internal/")) {
-        return FavLocation(FavStorage.INTERNAL, "Internal", abs)
+        return FavLocation(FavStorage.INTERNAL, L("Internal"), abs)
     }
 
     if (abs.startsWith("/storage/")) {
         val name = abs.removePrefix("/storage/").substringBefore('/')
         if (name.isNotEmpty() && name != "emulated" && name != "self") {
-            return FavLocation(FavStorage.SD, "SD card", abs)
+            return FavLocation(FavStorage.SD, L("SD card"), abs)
         }
     }
 
-    return FavLocation(FavStorage.OTHER, "Storage", abs)
+    return FavLocation(FavStorage.OTHER, L("Storage"), abs)
 }
 
 // Semantic identity colours for the favourite-card drive badge. Intentionally NOT theme
@@ -685,7 +686,7 @@ fun FileManagerScreen(
     var pinnedTick by remember { mutableIntStateOf(0) }
     val pinned = remember(pinnedTick) { PinnedStorage.list(context) }
     var showAddStorage by remember { mutableStateOf(false) }
-    var pendingLabel by remember { mutableStateOf("App storage") }
+    var pendingLabel by remember { mutableStateOf(L("App storage")) }
     var pendingPkg by remember { mutableStateOf<String?>(null) }
     val activeState = rememberUpdatedState(active)
 
@@ -704,17 +705,17 @@ fun FileManagerScreen(
             if (p.isRoot) {
                 val ok = withContext(Dispatchers.IO) { RootAccess.ensure() }
                 if (!ok) {
-                    AppSnackbar.show(context, "Root access unavailable — grant BFE root in Magisk to browse app data", long = true)
+                    AppSnackbar.show(context, L("Root access unavailable — grant BFE root in Magisk to browse app data"), long = true)
                     return@launch
                 }
                 val root = withContext(Dispatchers.IO) { RootBackend.stat(p.path ?: return@withContext null) }
                 if (root != null && root.isDir) activeState.value.openAltRoot(root, p.label)
-                else AppSnackbar.show(context, "Can't open ${p.label} — ${p.path} isn't a directory", long = true)
+                else AppSnackbar.show(context, L("Can't open %1\$s — %2\$s isn't a directory", p.label, p.path), long = true)
             } else {
                 val uri = p.treeUri ?: return@launch
                 val root = withContext(Dispatchers.IO) { SafBackend.rootLoc(context, uri, p.label) }
                 if (root != null) activeState.value.openAltRoot(root, p.label)
-                else AppSnackbar.show(context, "Can't open ${p.label} — access may have been revoked", long = true)
+                else AppSnackbar.show(context, L("Can't open %1\$s — access may have been revoked", p.label), long = true)
             }
         }
     }
@@ -725,18 +726,18 @@ fun FileManagerScreen(
         scope.launch {
             val ok = withContext(Dispatchers.IO) { RootAccess.ensure() }
             if (!ok) {
-                AppSnackbar.show(context, "Root access unavailable — grant BFE root in Magisk to browse app data", long = true)
+                AppSnackbar.show(context, L("Root access unavailable — grant BFE root in Magisk to browse app data"), long = true)
                 return@launch
             }
             val priv = "/data/data/${app.packageName}"
             val ext = "/storage/emulated/0/Android/data/${app.packageName}"
             PinnedStorage.addRoot(context, app.label, priv, app.packageName)
             val hasExt = withContext(Dispatchers.IO) { RootBackend.stat(ext)?.isDir == true }
-            if (hasExt) PinnedStorage.addRoot(context, "${app.label} — external data", ext, app.packageName)
+            if (hasExt) PinnedStorage.addRoot(context, L("%1\$s — external data", app.label), ext, app.packageName)
             pinnedTick++
             val root = withContext(Dispatchers.IO) { RootBackend.stat(priv) }
             if (root != null && root.isDir) activeState.value.openAltRoot(root, app.label)
-            else AppSnackbar.show(context, "Can't open ${app.label}'s data directory", long = true)
+            else AppSnackbar.show(context, L("Can't open %1\$s's data directory", app.label), long = true)
         }
     }
 
@@ -752,11 +753,11 @@ fun FileManagerScreen(
         }
     }
     fun launchTreePicker(provider: DocProviderApp?) {
-        pendingLabel = provider?.label ?: "App storage"
+        pendingLabel = provider?.label ?: L("App storage")
         pendingPkg = provider?.packageName
         val initial = provider?.let { DocumentsProviderApps.initialTreeUri(context, it.authority) }
         runCatching { treeLauncher.launch(initial) }
-            .onFailure { AppSnackbar.show(context, "No folder picker available") }
+            .onFailure { AppSnackbar.show(context, L("No folder picker available")) }
     }
 
     val accent = MaterialTheme.colorScheme.primary
@@ -830,19 +831,19 @@ fun FileManagerScreen(
         if (showSideRail && !aurora) {
             val railState = rememberRailState("filemanager")
             val storageItems = buildList {
-                add(RailItem("Internal", Icons.Filled.Smartphone, false) { active.exitAlt(); active.onOpenDrive(File("/storage/emulated/0")) })
+                add(RailItem(L("Internal"), Icons.Filled.Smartphone, false) { active.exitAlt(); active.onOpenDrive(File("/storage/emulated/0")) })
                 drives.filter { it.removable }.forEach { d ->
                     add(RailItem(d.label, Icons.Filled.SdStorage, false) { if (d.readable) { active.exitAlt(); active.onOpenDrive(d.dir) } })
                 }
                 pinned.forEach { p ->
                     add(RailItem(p.label, if (p.isRoot) Icons.Filled.Security else Icons.Filled.Cloud, active.isAlt && active.altLabel == p.label) { openPinned(p) })
                 }
-                add(RailItem("Add app storage", Icons.Filled.Add, false) { showAddStorage = true })
+                add(RailItem(L("Add app storage"), Icons.Filled.Add, false) { showAddStorage = true })
             }
             CollapsibleRail(
                 state = railState,
-                title = "Files",
-                sections = listOf(RailSection("STORAGE", storageItems)),
+                title = L("Files"),
+                sections = listOf(RailSection(L("STORAGE"), storageItems)),
                 outlinedItems = true,
             )
         }
@@ -967,26 +968,24 @@ internal fun AddAppStorageDialog(
 
     OutlinedAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add app storage") },
+        title = { Text(L("Add app storage")) },
         text = {
             Column(modifier = Modifier.heightIn(max = 480.dp)) {
                 // Section switch.
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    SegmentedButton(selected = !rootTab, onClick = { rootTab = false }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text("Storage apps", fontSize = 12.sp) }
-                    SegmentedButton(selected = rootTab, onClick = { rootTab = true }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text("All apps (root)", fontSize = 12.sp) }
+                    SegmentedButton(selected = !rootTab, onClick = { rootTab = false }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text(L("Storage apps"), fontSize = 12.sp) }
+                    SegmentedButton(selected = rootTab, onClick = { rootTab = true }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text(L("All apps (root)"), fontSize = 12.sp) }
                 }
                 Spacer(Modifier.height(8.dp))
                 if (!rootTab) {
                     Text(
-                        "Pick an app that provides storage. Android will then ask you to confirm the folder " +
-                            "(the picker opens at the app's root — just tap \"Use this folder\"). That confirmation " +
-                            "is Android's consent step; the root section below skips it entirely.",
+                        L("Pick an app that provides storage. Android will then ask you to confirm the folder (the picker opens at the app's root — just tap \"Use this folder\"). That confirmation is Android's consent step; the root section below skips it entirely."),
                         color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp,
                     )
                     Spacer(Modifier.height(8.dp))
                     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                         if (safApps.isEmpty()) {
-                            Text("No storage apps found — you can still pick any folder below.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                            Text(L("No storage apps found — you can still pick any folder below."), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                         }
                         safApps.forEach { app ->
                             Row(
@@ -1009,20 +1008,18 @@ internal fun AddAppStorageDialog(
                         ) {
                             BfeIcon(FileIcons.FOLDER, size = 24.dp)
                             Spacer(Modifier.width(10.dp))
-                            Text("Choose a folder…", color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp)
+                            Text(L("Choose a folder…"), color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp)
                         }
                     }
                 } else {
                     Text(
-                        "Pick any app — its private data (/data/data) is pinned and opened immediately, no " +
-                            "folder picker. Needs root (Magisk will ask once). Files BFE writes there are handed " +
-                            "back to the app's own user so the app keeps working.",
+                        L("Pick any app — its private data (/data/data) is pinned and opened immediately, no folder picker. Needs root (Magisk will ask once). Files BFE writes there are handed back to the app's own user so the app keeps working."),
                         color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp,
                     )
                     Spacer(Modifier.height(6.dp))
                     OutlinedTextField(
                         value = filter, onValueChange = { filter = it }, singleLine = true,
-                        placeholder = { Text("Filter apps", fontSize = 13.sp) },
+                        placeholder = { Text(L("Filter apps"), fontSize = 13.sp) },
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(6.dp))
@@ -1045,7 +1042,7 @@ internal fun AddAppStorageDialog(
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L("Cancel")) } },
     )
 }
 
@@ -1115,7 +1112,7 @@ private fun SharedToolbar(
     @Composable
     fun HomeButton() {
         if (onHome != null) IconButton(onClick = onHome) {
-            Icon(Icons.Filled.Home, "Home", tint = MaterialTheme.colorScheme.primary)
+            Icon(Icons.Filled.Home, L("Home"), tint = MaterialTheme.colorScheme.primary)
         }
     }
 
@@ -1131,7 +1128,7 @@ private fun SharedToolbar(
             },
             enabled = active.canGoUp,
         ) {
-            Icon(Icons.Filled.ArrowBack, "Back", tint = MaterialTheme.colorScheme.primary)
+            Icon(Icons.Filled.ArrowBack, L("Back"), tint = MaterialTheme.colorScheme.primary)
         }
     }
 
@@ -1186,7 +1183,7 @@ private fun SharedToolbar(
         // Current folder name (or the Favorites label) — takes whatever width the row has left.
         if (selection != null) {
             Text(
-                "${selection.count} selected",
+                L("%1\$s selected", selection.count),
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -1196,7 +1193,7 @@ private fun SharedToolbar(
             )
         } else if (active.showFavorites) {
             Text(
-                "★ Favorites",
+                L("★ Favorites"),
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -1224,7 +1221,7 @@ private fun SharedToolbar(
         Box {
             if (iconOnly) {
                 IconButton(onClick = { showNewMenu = true }) {
-                    Icon(Icons.Filled.CreateNewFolder, "New folder or file", tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Filled.CreateNewFolder, L("New folder or file"), tint = MaterialTheme.colorScheme.primary)
                 }
             } else {
                 OutlinedButton(
@@ -1235,7 +1232,7 @@ private fun SharedToolbar(
                 ) {
                     Icon(Icons.Filled.CreateNewFolder, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(5.dp))
-                    Text("New ▾", color = MaterialTheme.colorScheme.onBackground, fontSize = 12.sp)
+                    Text(L("New ▾"), color = MaterialTheme.colorScheme.onBackground, fontSize = 12.sp)
                 }
             }
             BfeDropdownMenu(expanded = showNewMenu, onDismissRequest = { showNewMenu = false }, modifier = Modifier.outlinedMenuCard()) {
@@ -1258,7 +1255,7 @@ private fun SharedToolbar(
                     FmViewMode.LIST -> Icons.Filled.ViewList
                     FmViewMode.COMPACT -> Icons.Filled.DensitySmall
                 },
-                "View mode",
+                L("View mode"),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -1267,7 +1264,7 @@ private fun SharedToolbar(
     @Composable
     fun SearchButton() {
         IconButton(onClick = { active.showSearch = !active.showSearch; if (!active.showSearch) active.searchQuery = "" }) {
-            Icon(Icons.Filled.Search, "Search", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.Filled.Search, L("Search"), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 
@@ -1275,7 +1272,7 @@ private fun SharedToolbar(
     fun SortButton() {
         Box {
             IconButton(onClick = { showSortMenu = true }) {
-                Icon(Icons.Filled.Sort, "Sort", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Icons.Filled.Sort, L("Sort"), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             BfeDropdownMenu(expanded = showSortMenu, onDismissRequest = { showSortMenu = false }) {
                 FmSortMenuItems(active, prefs, onDone = { showSortMenu = false })
@@ -1287,9 +1284,9 @@ private fun SharedToolbar(
     fun FavoritesButton() {
         IconButton(onClick = { active.showFavorites = !active.showFavorites }) {
             if (active.showFavorites) {
-                Icon(Icons.Filled.Star, "Hide favorites", tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Filled.Star, L("Hide favorites"), tint = MaterialTheme.colorScheme.primary)
             } else {
-                Icon(Icons.Filled.StarBorder, "Show favorites", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Icons.Filled.StarBorder, L("Show favorites"), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -1299,7 +1296,7 @@ private fun SharedToolbar(
         IconButton(onClick = onToggleDualPane) {
             Icon(
                 Icons.Filled.ViewColumn,
-                if (dualPane) "Single pane" else "Dual pane",
+                if (dualPane) L("Single pane") else L("Dual pane"),
                 tint = if (dualPane) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -1314,7 +1311,7 @@ private fun SharedToolbar(
         // Overflow: New, APK tools that aren't tied to a file in the list, and Settings / About.
         Box {
             IconButton(onClick = { showTools = true }) {
-                Icon(Icons.Filled.MoreVert, "More", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Icons.Filled.MoreVert, L("More"), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             BfeDropdownMenu(expanded = showTools, onDismissRequest = { showTools = false }, modifier = Modifier.outlinedMenuCard()) {
                 FmToolsMenuItems(active, browsing, onOpenSettings, onDone = { showTools = false })
@@ -1417,10 +1414,10 @@ private fun SelectionMenuButton(sel: PaneSelectionUi) {
 
     Box {
         IconButton(onClick = { open = true }) {
-            Icon(Icons.Filled.Menu, "Selection actions", tint = cs.primary)
+            Icon(Icons.Filled.Menu, L("Selection actions"), tint = cs.primary)
         }
         BfeDropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.outlinedMenuCard()) {
-            Item(if (sel.allSelected) "Select none" else "Select all", if (sel.allSelected) Icons.Filled.Deselect else Icons.Filled.SelectAll, action = sel.onToggleAll)
+            Item(if (sel.allSelected) L("Select none") else L("Select all"), if (sel.allSelected) Icons.Filled.Deselect else Icons.Filled.SelectAll, action = sel.onToggleAll)
             if (sel.single.isNotEmpty()) {
                 MenuItemDivider()
                 sel.single.forEach { a -> Item(a.label, a.icon, a.enabled, a.tone, a.onClick) }
@@ -1435,7 +1432,7 @@ private fun SelectionMenuButton(sel: PaneSelectionUi) {
                 danger.forEach { a -> Item(a.label, a.icon, a.enabled, a.tone, a.onClick) }
             }
             MenuItemDivider()
-            Item("Done", Icons.Filled.Close, action = sel.onDone)
+            Item(L("Done"), Icons.Filled.Close, action = sel.onDone)
         }
     }
 }
@@ -1567,7 +1564,7 @@ fun BrowserPane(
         loadError = if (result.isFailure) {
             if (loc is Loc.RemoteLoc) com.the412banner.bfe.cloud.CloudSetup.friendly(result.exceptionOrNull()?.message).also { shown ->
                 com.the412banner.bfe.util.ErrorLog.cloud(context, "Remote folder listing", listOf(loc.remote), result.exceptionOrNull(), shown)
-            } else "Couldn't read this folder"
+            } else L("Couldn't read this folder")
         } else null
         loading = false
         if (reset) {
@@ -1757,7 +1754,7 @@ fun BrowserPane(
         operationJob = scope.launch {
             operationProgress = 0f
             operationDeterminate = true
-            operationLabel = if (files.size == 1) "Extracting ${files[0].name}…" else "Extracting ${files.size} files…"
+            operationLabel = if (files.size == 1) L("Extracting %1\$s…", files[0].name) else L("Extracting %1\$s files…", files.size)
             isOperationRunning = true
             val out = try {
                 archivePane.extractForView(files) { pct -> operationProgress = pct / 100f }
@@ -1773,7 +1770,7 @@ fun BrowserPane(
     // A tap on a file inside an archive: extract it to the cache, then BFE's Open with sheet for the copy.
     fun openArchiveEntry(loc: Loc.ArchiveLoc) = withArchiveCopies(listOf(loc)) { files ->
         val copy = Loc.FileLoc(files.first())
-        withViewUri(copy, "Couldn't open ${loc.name}") { uri ->
+        withViewUri(copy, L("Couldn't open %1\$s", loc.name)) { uri ->
             openWithReq = OpenWithRequest(copy, uri, guessMime(copy.name, context.contentResolver.getType(uri)), fromArchive = loc)
         }
     }
@@ -1789,7 +1786,7 @@ fun BrowserPane(
         operationJob = scope.launch {
             operationProgress = 0f
             operationDeterminate = false
-            operationLabel = if (files.size == 1) "Fetching ${files[0].name}…" else "Fetching ${files.size} files…"
+            operationLabel = if (files.size == 1) L("Fetching %1\$s…", files[0].name) else L("Fetching %1\$s files…", files.size)
             isOperationRunning = true
             val out = try {
                 withContext(Dispatchers.IO) {
@@ -1803,7 +1800,7 @@ fun BrowserPane(
             } catch (e: Exception) {
                 val why = com.the412banner.bfe.cloud.CloudSetup.friendly(e.message)
                 com.the412banner.bfe.util.ErrorLog.cloud(context, "Remote file fetch", files.map { it.remote }, e, why, listOf("Files: ${files.size}, bytes: ${files.sumOf { it.size }}"))
-                AppSnackbar.show(context, "Couldn't fetch ${files[0].name}: $why", long = true)
+                AppSnackbar.show(context, L("Couldn't fetch %1\$s: %2\$s", files[0].name, why), long = true)
                 null
             } finally {
                 isOperationRunning = false
@@ -1821,7 +1818,7 @@ fun BrowserPane(
     fun openWith(loc: Loc) {
         if (loc is Loc.ArchiveLoc) { openArchiveEntry(loc); return }
         if (loc is Loc.RemoteLoc) { withRemoteCopies(listOf(loc)) { openWith(Loc.FileLoc(it.first())) }; return }
-        withViewUri(loc, "Couldn't open ${loc.name}") { uri ->
+        withViewUri(loc, L("Couldn't open %1\$s", loc.name)) { uri ->
             openWithReq = OpenWithRequest(loc, uri, guessMime(loc.name, context.contentResolver.getType(uri)))
         }
     }
@@ -1854,11 +1851,11 @@ fun BrowserPane(
     fun shareFile(loc: Loc) {
         if (loc is Loc.ArchiveLoc) { withArchiveCopies(listOf(loc)) { shareFile(Loc.FileLoc(it.first())) }; return }
         if (loc is Loc.RemoteLoc) { withRemoteCopies(listOf(loc)) { shareFile(Loc.FileLoc(it.first())) }; return }
-        withViewUri(loc, "Couldn't share ${loc.name}") { uri ->
+        withViewUri(loc, L("Couldn't share %1\$s", loc.name)) { uri ->
             context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
                 type = context.contentResolver.getType(uri) ?: "*/*"
                 putExtra(Intent.EXTRA_STREAM, uri); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }, "Share ${loc.name}"))
+            }, L("Share %1\$s", loc.name)))
         }
     }
 
@@ -1885,8 +1882,8 @@ fun BrowserPane(
                 context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND_MULTIPLE).apply {
                     type = "*/*"; putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }, "Share ${files.size} files"))
-            }.onFailure { AppSnackbar.show(context, "Couldn't share the selection") }
+                }, L("Share %1\$s files", files.size)))
+            }.onFailure { AppSnackbar.show(context, L("Couldn't share the selection")) }
         }
     }
 
@@ -1898,7 +1895,7 @@ fun BrowserPane(
     // Install an .apk via the system package installer (needs REQUEST_INSTALL_PACKAGES).
     fun installApk(loc: Loc) {
         if (loc is Loc.RemoteLoc) { withRemoteCopies(listOf(loc)) { installApk(Loc.FileLoc(it.first())) }; return }
-        withViewUri(loc, "Couldn't start the installer for ${loc.name}") { uri ->
+        withViewUri(loc, L("Couldn't start the installer for %1\$s", loc.name)) { uri ->
             context.startActivity(Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, "application/vnd.android.package-archive")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -1918,7 +1915,7 @@ fun BrowserPane(
                 com.the412banner.bfe.unpack.SevenZip.isSupported(f) && !com.the412banner.bfe.unpack.SevenZip.isInnoSetup(f)
             }
             if (browsable) { browseArchive(f!!); return@launch }
-            withViewUri(loc, "Couldn't open ${loc.name}") { uri ->
+            withViewUri(loc, L("Couldn't open %1\$s", loc.name)) { uri ->
                 val mime = guessMime(loc.name, context.contentResolver.getType(uri))
                 val media = MediaTypes.typeOf(loc.name, mime)
                 when {
@@ -1948,7 +1945,7 @@ fun BrowserPane(
             if (tool != null && com.the412banner.bfe.apk.internals.ApkEntries.isZip(loc.archive)) {
                 runCatching {
                     context.startActivity(com.the412banner.bfe.ApkInternalsActivity.intent(context, tool, loc.archive.absolutePath, null, loc.name, loc.inner))
-                }.onFailure { AppSnackbar.show(context, "Couldn't open ${loc.name}") }
+                }.onFailure { AppSnackbar.show(context, L("Couldn't open %1\$s", loc.name)) }
                 return
             }
             withArchiveCopies(listOf(loc)) { files -> openBuiltInOrSheet(Loc.FileLoc(files.first()), fromArchive = loc) }
@@ -1993,7 +1990,7 @@ fun BrowserPane(
                 if (job.phase == com.the412banner.bfe.unpack.UnpackPhase.DONE) {
                     isOperationRunning = true
                     operationDeterminate = false
-                    operationLabel = "Copying extracted files into ${target.name}…"
+                    operationLabel = L("Copying extracted files into %1\$s…", target.name)
                     val ok = withContext(Dispatchers.IO) {
                         val extracted = File(job.destPath)
                         val r = StorageTransfer.copyInto(context, Loc.FileLoc(extracted), target, extracted.name)
@@ -2002,7 +1999,7 @@ fun BrowserPane(
                     }
                     isOperationRunning = false
                     onRequestOtherReload()
-                    AppSnackbar.show(context, if (ok) "Extracted into ${target.name}" else "Some extracted files couldn't be copied", long = true)
+                    AppSnackbar.show(context, if (ok) L("Extracted into %1\$s", target.name) else L("Some extracted files couldn't be copied"), long = true)
                 } else {
                     withContext(Dispatchers.IO) { tmp.deleteRecursively() }
                 }
@@ -2014,19 +2011,19 @@ fun BrowserPane(
     fun launchFastExtract(loc: Loc) {
         showMenuFor = null
         val file = (loc as? Loc.FileLoc)?.file ?: run {
-            AppSnackbar.show(context, "Extraction from app storage isn't supported yet"); return
+            AppSnackbar.show(context, L("Extraction from app storage isn't supported yet")); return
         }
         val dest = extractDest()
         scope.launch {
             when (val o = com.the412banner.bfe.unpack.FastExtract.start(context, file, dest)) {
                 is com.the412banner.bfe.unpack.FastExtract.Outcome.Started -> {
-                    AppSnackbar.show(context, "Unpacking ${o.name}…")
+                    AppSnackbar.show(context, L("Unpacking %1\$s…", o.name))
                     if (dualPane) onRequestOtherReload()
                 }
                 com.the412banner.bfe.unpack.FastExtract.Outcome.Busy ->
-                    AppSnackbar.show(context, "This file is already being unpacked")
+                    AppSnackbar.show(context, L("This file is already being unpacked"))
                 is com.the412banner.bfe.unpack.FastExtract.Outcome.NotArchive ->
-                    AppSnackbar.show(context, "Not a recognized archive — nothing to unpack")
+                    AppSnackbar.show(context, L("Not a recognized archive — nothing to unpack"))
                 is com.the412banner.bfe.unpack.FastExtract.Outcome.OpenScreen -> {
                     o.toast?.let { AppSnackbar.show(context, it) }
                     context.startActivity(
@@ -2065,7 +2062,7 @@ fun BrowserPane(
                 if (p.tmpArchive != null) {
                     isOperationRunning = true
                     operationDeterminate = false
-                    operationLabel = "Copying ${p.tmpArchive.name} into ${p.dest.name}…"
+                    operationLabel = L("Copying %1\$s into %2\$s…", p.tmpArchive.name, p.dest.name)
                     ok = withContext(Dispatchers.IO) {
                         val name = uniqueName(p.dest, p.tmpArchive.name)
                         val r = StorageTransfer.copyInto(context, Loc.FileLoc(p.tmpArchive), p.dest, name)
@@ -2076,7 +2073,7 @@ fun BrowserPane(
                 }
                 withContext(Dispatchers.IO) { p.stagedInputs?.deleteRecursively() }
                 if (p.toOther) onRequestOtherReload() else paneState.requestReload()
-                AppSnackbar.show(context, if (ok) "Created ${packState.archiveName}" else "Archive was built but couldn't be copied into ${p.dest.name}", long = true)
+                AppSnackbar.show(context, if (ok) L("Created %1\$s", packState.archiveName) else L("Archive was built but couldn't be copied into %1\$s", p.dest.name), long = true)
             }
             com.the412banner.bfe.pack.PackPhase.ERROR, com.the412banner.bfe.pack.PackPhase.CANCELLED -> {
                 pendingPack = null
@@ -2085,7 +2082,7 @@ fun BrowserPane(
                     p.stagedInputs?.deleteRecursively()
                 }
                 if (packState.phase == com.the412banner.bfe.pack.PackPhase.ERROR) {
-                    AppSnackbar.show(context, "Compression failed: ${packState.errorTail?.lineSequence()?.lastOrNull { it.isNotBlank() } ?: "unknown error"}", long = true)
+                    AppSnackbar.show(context, L("Compression failed: %1\$s", packState.errorTail?.lineSequence()?.lastOrNull { it.isNotBlank() } ?: L("unknown error")), long = true)
                 }
             }
             else -> Unit
@@ -2107,7 +2104,7 @@ fun BrowserPane(
             var staged: File? = null
             isOperationRunning = true
             operationDeterminate = false
-            operationLabel = "Preparing ${sources.size} item${if (sources.size == 1) "" else "s"}…"
+            operationLabel = (if (sources.size == 1) L("Preparing %1\$s item…", sources.size) else L("Preparing %1\$s items…", sources.size))
             val prepared: Result<List<File>> = withContext(Dispatchers.IO) {
                 runCatching {
                     val direct = sources.mapNotNull { (it as? Loc.FileLoc)?.file }
@@ -2117,7 +2114,7 @@ fun BrowserPane(
                     staged = dir
                     val stagedDir = Loc.FileLoc(dir)
                     for (s in sources) {
-                        if (!StorageTransfer.copyInto(context, s, stagedDir, s.name)) throw java.io.IOException("Couldn't read ${s.name}")
+                        if (!StorageTransfer.copyInto(context, s, stagedDir, s.name)) throw java.io.IOException(L("Couldn't read %1\$s", s.name))
                     }
                     dir.listFiles()?.toList() ?: emptyList()
                 }.onFailure { staged?.deleteRecursively() }
@@ -2125,7 +2122,7 @@ fun BrowserPane(
             val preparedFiles = prepared.getOrNull()
             if (preparedFiles.isNullOrEmpty()) {
                 isOperationRunning = false
-                AppSnackbar.show(context, prepared.exceptionOrNull()?.message ?: "Couldn't prepare the selection", long = true)
+                AppSnackbar.show(context, prepared.exceptionOrNull()?.message ?: L("Couldn't prepare the selection"), long = true)
                 return@launch
             }
 
@@ -2162,7 +2159,7 @@ fun BrowserPane(
             pendingPack = PendingPack(jobId, tmpArchive, dest, staged, req.toOtherPane)
             selectionMode = false
             selectedIds = emptySet()
-            AppSnackbar.show(context, "Compressing to ${req.fileName}…")
+            AppSnackbar.show(context, L("Compressing to %1\$s…", req.fileName))
         }
     }
 
@@ -2173,7 +2170,7 @@ fun BrowserPane(
             val ok = withContext(Dispatchers.IO) { Storage.backend(loc).delete(context, loc) }
             isOperationRunning = false
             paneState.requestReload()
-            if (!ok) AppSnackbar.show(context, "Delete failed")
+            if (!ok) AppSnackbar.show(context, L("Delete failed"))
         }
     }
 
@@ -2194,7 +2191,7 @@ fun BrowserPane(
         operationJob = scope.launch {
             operationProgress = 0f
             operationDeterminate = false
-            operationLabel = "Extracting…"
+            operationLabel = L("Extracting…")
             isOperationRunning = true
             val dstBackend = Storage.backend(dstDir)
             var applyToAll: ConflictChoice? = null
@@ -2230,7 +2227,7 @@ fun BrowserPane(
             selectedIds = emptySet()
             paneState.requestReload()
             onDone()
-            val text = listOfNotNull(msg, if (skipped > 0) "$skipped skipped" else null).joinToString(", ")
+            val text = listOfNotNull(msg, if (skipped > 0) L("%1\$s skipped", skipped) else null).joinToString(", ")
             if (text.isNotEmpty()) AppSnackbar.show(context, text, long = true)
         }
     }
@@ -2245,7 +2242,7 @@ fun BrowserPane(
         operationJob = scope.launch {
             operationProgress = 0f
             operationDeterminate = false
-            operationLabel = "Checking ${dstDir.name.ifBlank { "the destination" }}…"
+            operationLabel = L("Checking %1\$s…", dstDir.name.ifBlank { L("the destination") })
             isOperationRunning = true
             var applyToAll: ConflictChoice? = null
             var failed = 0; var skipped = 0
@@ -2276,14 +2273,14 @@ fun BrowserPane(
             selectionMode = false
             selectedIds = emptySet()
             com.the412banner.bfe.cloud.CloudTransfers.enqueue(context, queue)
-            val verb = if (cut) "Moving" else "Copying"
+            val verb = if (cut) L("Moving") else L("Copying")
             val message = buildString {
                 when {
-                    queue.size == 1 -> append("$verb ${queue[0].name} in the background")
-                    queue.isNotEmpty() -> append("$verb ${queue.size} items in the background")
+                    queue.size == 1 -> append(L("%1\$s %2\$s in the background", verb, queue[0].name))
+                    queue.isNotEmpty() -> append(L("%1\$s %2\$s items in the background", verb, queue.size))
                 }
-                if (skipped > 0) { if (isNotEmpty()) append(", "); append("$skipped skipped") }
-                if (failed > 0) { if (isNotEmpty()) append(", "); append("$failed can't go there") }
+                if (skipped > 0) { if (isNotEmpty()) append(", "); append(L("%1\$s skipped", skipped)) }
+                if (failed > 0) { if (isNotEmpty()) append(", "); append(L("%1\$s can't go there", failed)) }
             }
             if (message.isNotEmpty()) AppSnackbar.show(context, message)
         }
@@ -2330,7 +2327,7 @@ fun BrowserPane(
                 }
 
                 operationLabel = buildString {
-                    append(if (cut) "Moving" else "Copying")
+                    append(if (cut) L("Moving") else L("Copying"))
                     if (sources.size > 1) append(" ${done + 1}/${sources.size}")
                     append(" — ").append(src.name)
                 }
@@ -2368,9 +2365,9 @@ fun BrowserPane(
             onDone()
 
             val message = when {
-                failed > 0 -> "$done done, $failed failed"
-                skipped > 0 -> "$done done, $skipped skipped"
-                sources.size > 1 -> "$done items ${if (cut) "moved" else "copied"}"
+                failed > 0 -> L("%1\$s done, %2\$s failed", done, failed)
+                skipped > 0 -> L("%1\$s done, %2\$s skipped", done, skipped)
+                sources.size > 1 -> (if (cut) L("%1\$s items moved", done) else L("%1\$s items copied", done))
                 else -> null
             }
             if (message != null) AppSnackbar.show(context, message)
@@ -2405,14 +2402,14 @@ fun BrowserPane(
             }
             isOperationRunning = false
             paneState.requestReload()
-            if (!ok) AppSnackbar.show(context, "Couldn't rename to \"$newName\"")
+            if (!ok) AppSnackbar.show(context, L("Couldn't rename to \"%1\$s\"", newName))
         }
     }
 
     fun createFolder(parent: Loc, name: String) {
         scope.launch {
             isOperationRunning = true
-            operationLabel = "Creating folder..."
+            operationLabel = L("Creating folder...")
             val backend = Storage.backend(parent)
             val ok = withContext(Dispatchers.IO) {
                 if (backend.childNamed(context, parent, name) != null) false
@@ -2420,7 +2417,7 @@ fun BrowserPane(
             }
             isOperationRunning = false
             paneState.requestReload()
-            if (!ok) AppSnackbar.show(context, "Could not create \"$name\"")
+            if (!ok) AppSnackbar.show(context, L("Could not create \"%1\$s\"", name))
         }
     }
 
@@ -2437,20 +2434,20 @@ fun BrowserPane(
         scope.launch {
             var staged: File? = null
             isOperationRunning = true; operationDeterminate = false
-            operationLabel = "Preparing ${sources.size} video${if (sources.size == 1) "" else "s"}…"
+            operationLabel = (if (sources.size == 1) L("Preparing %1\$s video…", sources.size) else L("Preparing %1\$s videos…", sources.size))
             // ffmpeg needs real paths: File inputs go straight in; SAF/root inputs are staged first.
             val inputs: List<File>? = withContext(Dispatchers.IO) {
                 runCatching {
                     sources.map { src ->
                         (src as? Loc.FileLoc)?.file ?: run {
                             val dir = staged ?: File(context.cacheDir, "convert-src-${System.currentTimeMillis()}").apply { mkdirs() }.also { staged = it }
-                            if (!StorageTransfer.copyInto(context, src, Loc.FileLoc(dir), src.name)) throw java.io.IOException("Couldn't read ${src.name}")
+                            if (!StorageTransfer.copyInto(context, src, Loc.FileLoc(dir), src.name)) throw java.io.IOException(L("Couldn't read %1\$s", src.name))
                             File(dir, src.name)
                         }
                     }
                 }.onFailure { staged?.deleteRecursively() }.getOrNull()
             }
-            if (inputs == null) { isOperationRunning = false; AppSnackbar.show(context, "Couldn't prepare the selection", long = true); return@launch }
+            if (inputs == null) { isOperationRunning = false; AppSnackbar.show(context, L("Couldn't prepare the selection"), long = true); return@launch }
             val (outDir, tmpDir) = withContext(Dispatchers.IO) {
                 when (dest) {
                     is Loc.FileLoc -> dest.file to null
@@ -2474,7 +2471,7 @@ fun BrowserPane(
             )
             pendingConvert = PendingConvert(jobId, tmpDir, dest, staged, choice.toOtherPane)
             selectionMode = false; selectedIds = emptySet()
-            AppSnackbar.show(context, "Converting ${inputs.size} video${if (inputs.size == 1) "" else "s"} — see the pill for progress")
+            AppSnackbar.show(context, (if (inputs.size == 1) L("Converting %1\$s video — see the pill for progress", inputs.size) else L("Converting %1\$s videos — see the pill for progress", inputs.size)))
         }
     }
 
@@ -2488,7 +2485,7 @@ fun BrowserPane(
                 var copyFailed = 0
                 if (p.tmpDir != null && convertState.outputs.isNotEmpty()) {
                     isOperationRunning = true; operationDeterminate = false
-                    operationLabel = "Copying converted videos into ${p.dest.name}…"
+                    operationLabel = L("Copying converted videos into %1\$s…", p.dest.name)
                     copyFailed = withContext(Dispatchers.IO) {
                         var f = 0
                         for (o in convertState.outputs) {
@@ -2502,10 +2499,10 @@ fun BrowserPane(
                 withContext(Dispatchers.IO) { p.tmpDir?.deleteRecursively(); p.stagedInputs?.deleteRecursively() }
                 if (p.toOther) onRequestOtherReload() else paneState.requestReload()
                 val msg = when (convertState.phase) {
-                    com.the412banner.bfe.video.ConvertPhase.DONE -> "Converted ${convertState.done} video${if (convertState.done == 1) "" else "s"}" +
-                        (if (convertState.failed > 0) ", ${convertState.failed} failed" else "") + (if (copyFailed > 0) ", $copyFailed couldn't be copied" else "")
-                    com.the412banner.bfe.video.ConvertPhase.CANCELLED -> "Conversion cancelled"
-                    else -> "Conversion failed: ${convertState.errorTail ?: "ffmpeg error"}"
+                    com.the412banner.bfe.video.ConvertPhase.DONE -> (if (convertState.done == 1) L("Converted %1\$s video", convertState.done) else L("Converted %1\$s videos", convertState.done)) +
+                        (if (convertState.failed > 0) ", " + L("%1\$s failed", convertState.failed) else "") + (if (copyFailed > 0) ", " + L("%1\$s couldn't be copied", copyFailed) else "")
+                    com.the412banner.bfe.video.ConvertPhase.CANCELLED -> L("Conversion cancelled")
+                    else -> L("Conversion failed: %1\$s", convertState.errorTail ?: L("ffmpeg error"))
                 }
                 AppSnackbar.show(context, msg, long = true)
             }
@@ -2542,7 +2539,7 @@ fun BrowserPane(
     // Parse an APK (+ optional splits) and open the editor for it; dest = where the output lands.
     fun openApkEditor(base: File, splits: List<File>, kind: com.the412banner.bfe.apk.ApkJobKind, dest: Loc, staged: File?) {
         scope.launch {
-            isOperationRunning = true; operationDeterminate = false; operationLabel = "Reading ${base.name}…"
+            isOperationRunning = true; operationDeterminate = false; operationLabel = L("Reading %1\$s…", base.name)
             val meta = withContext(Dispatchers.IO) {
                 runCatching {
                     com.the412banner.bfe.apk.SigningKeys.builtIn(context)   // mint the test key off the UI thread
@@ -2551,14 +2548,14 @@ fun BrowserPane(
             }
             isOperationRunning = false
             meta.onSuccess { apkEditor = ApkEditorTarget(it, kind, base, splits, dest, staged) }
-                .onFailure { AppSnackbar.show(context, "Couldn't read ${base.name}: ${it.message}", long = true) }
+                .onFailure { AppSnackbar.show(context, L("Couldn't read %1\$s: %2\$s", base.name, it.message), long = true) }
         }
     }
 
     fun openApkEditorFor(loc: Loc, kind: com.the412banner.bfe.apk.ApkJobKind) {
         showMenuFor = null
         scope.launch {
-            val (file, staged) = realApkFile(loc) ?: run { AppSnackbar.show(context, "Couldn't read ${loc.name}"); return@launch }
+            val (file, staged) = realApkFile(loc) ?: run { AppSnackbar.show(context, L("Couldn't read %1\$s", loc.name)); return@launch }
             openApkEditor(file, emptyList(), kind, currentLoc, staged)
         }
     }
@@ -2566,7 +2563,7 @@ fun BrowserPane(
     fun openInstalledClone(app: com.the412banner.bfe.storage.InstalledApp) {
         showInstalledPicker = false
         val info = runCatching { context.packageManager.getApplicationInfo(app.packageName, 0) }.getOrNull() ?: run {
-            AppSnackbar.show(context, "Can't read ${app.label}'s APK"); return
+            AppSnackbar.show(context, L("Can't read %1\$s's APK", app.label)); return
         }
         val base = File(info.sourceDir)
         val splits = info.splitSourceDirs?.map { File(it) }?.filter { it.isFile } ?: emptyList()
@@ -2578,7 +2575,7 @@ fun BrowserPane(
     fun openSign(loc: Loc) {
         showMenuFor = null
         scope.launch {
-            val (file, staged) = realApkFile(loc) ?: run { AppSnackbar.show(context, "Couldn't read ${loc.name}"); return@launch }
+            val (file, staged) = realApkFile(loc) ?: run { AppSnackbar.show(context, L("Couldn't read %1\$s", loc.name)); return@launch }
             withContext(Dispatchers.IO) { runCatching { com.the412banner.bfe.apk.SigningKeys.builtIn(context) } }
             apkSignTarget = file to currentLoc
             if (staged != null) pendingApk = PendingApk(0L, null, currentLoc, staged)   // remembered for cleanup
@@ -2603,7 +2600,7 @@ fun BrowserPane(
                 com.the412banner.bfe.apk.ApkJobRequest(kind, base.absolutePath, splits.map { it.absolutePath }, out.absolutePath, edits, key, schemes, install),
             )
             pendingApk = PendingApk(jobId, tmp, dest, staged)
-            AppSnackbar.show(context, "${kind.name.lowercase().replaceFirstChar { it.uppercase() }} job started — see the pill for progress")
+            AppSnackbar.show(context, L("%1\$s job started — see the pill for progress", kind.name.lowercase().replaceFirstChar { it.uppercase() }))
         }
     }
 
@@ -2618,7 +2615,7 @@ fun BrowserPane(
                 var resultLoc: Loc? = null
                 if (p.tmpOut != null) {
                     isOperationRunning = true; operationDeterminate = false
-                    operationLabel = "Copying ${p.tmpOut.name} into ${p.dest.name}…"
+                    operationLabel = L("Copying %1\$s into %2\$s…", p.tmpOut.name, p.dest.name)
                     resultLoc = withContext(Dispatchers.IO) {
                         val name = uniqueName(p.dest, p.tmpOut.name)
                         val ok = StorageTransfer.copyInto(context, Loc.FileLoc(p.tmpOut), p.dest, name)
@@ -2627,7 +2624,7 @@ fun BrowserPane(
                         loc
                     }
                     isOperationRunning = false
-                    if (resultLoc == null) AppSnackbar.show(context, "APK was built but couldn't be copied into ${p.dest.name}", long = true)
+                    if (resultLoc == null) AppSnackbar.show(context, L("APK was built but couldn't be copied into %1\$s", p.dest.name), long = true)
                 } else resultLoc = Loc.FileLoc(File(report.outputPath))
                 withContext(Dispatchers.IO) { p.stagedSource?.deleteRecursively() }
                 paneState.requestReload()
@@ -2639,7 +2636,7 @@ fun BrowserPane(
             com.the412banner.bfe.apk.ApkJobStage.ERROR, com.the412banner.bfe.apk.ApkJobStage.CANCELLED -> {
                 pendingApk = null
                 withContext(Dispatchers.IO) { p.tmpOut?.parentFile?.deleteRecursively(); p.stagedSource?.deleteRecursively() }
-                if (apkState.stage == com.the412banner.bfe.apk.ApkJobStage.ERROR) AppSnackbar.show(context, "APK job failed: ${apkState.error ?: "unknown error"}", long = true)
+                if (apkState.stage == com.the412banner.bfe.apk.ApkJobStage.ERROR) AppSnackbar.show(context, L("APK job failed: %1\$s", apkState.error ?: L("unknown error")), long = true)
             }
             else -> Unit
         }
@@ -2653,7 +2650,7 @@ fun BrowserPane(
     fun createFile(parent: Loc, rawName: String) {
         scope.launch {
             isOperationRunning = true
-            operationLabel = "Creating file..."
+            operationLabel = L("Creating file...")
             val backend = Storage.backend(parent)
             val created: Loc? = withContext(Dispatchers.IO) {
                 runCatching {
@@ -2670,14 +2667,14 @@ fun BrowserPane(
             }
             isOperationRunning = false
             if (created == null) {
-                AppSnackbar.show(context, "Could not create \"$rawName\"")
+                AppSnackbar.show(context, L("Could not create \"%1\$s\"", rawName))
             } else {
                 highlightId = created.id
                 paneState.requestReload()
                 // Text-like files get a one-tap jump into an editor.
                 val ext = created.name.substringAfterLast('.', "").lowercase()
                 if (ext in TEXT_LIKE_EXTS) newFileOpenOffer = created
-                else AppSnackbar.show(context, "Created ${created.name}")
+                else AppSnackbar.show(context, L("Created %1\$s", created.name))
             }
         }
     }
@@ -2685,21 +2682,21 @@ fun BrowserPane(
     // ── Dialogs ──
 
     if (paneState.showNewFileDialog) {
-        var fileName by remember { mutableStateOf("new file.txt") }
+        var fileName by remember { mutableStateOf(L("new file.txt")) }
         val problem = when {
-            fileName.isBlank() -> "Name is empty"
-            fileName.contains('/') -> "A name can't contain /"
-            fileName.trim() == "." || fileName.trim() == ".." -> "Not a valid name"
+            fileName.isBlank() -> L("Name is empty")
+            fileName.contains('/') -> L("A name can't contain /")
+            fileName.trim() == "." || fileName.trim() == ".." -> L("Not a valid name")
             else -> null
         }
         OutlinedAlertDialog(
             onDismissRequest = { paneState.showNewFileDialog = false },
-            title = { Text("New File") },
+            title = { Text(L("New File")) },
             text = {
                 OutlinedTextField(
                     value = fileName,
                     onValueChange = { fileName = it },
-                    label = { Text("File name (with extension)") },
+                    label = { Text(L("File name (with extension)")) },
                     singleLine = true,
                     isError = problem != null,
                     supportingText = { if (problem != null) Text(problem, fontSize = 11.sp) },
@@ -2709,19 +2706,19 @@ fun BrowserPane(
                 TextButton(enabled = problem == null, onClick = {
                     paneState.showNewFileDialog = false
                     createFile(currentLoc, fileName.trim())
-                }) { Text("Create") }
+                }) { Text(L("Create")) }
             },
-            dismissButton = { TextButton(onClick = { paneState.showNewFileDialog = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { paneState.showNewFileDialog = false }) { Text(L("Cancel")) } },
         )
     }
 
     newFileOpenOffer?.let { created ->
         OutlinedAlertDialog(
             onDismissRequest = { newFileOpenOffer = null },
-            title = { Text("Created ${created.name}") },
-            text = { Text("Open it in a text editor now?", fontSize = 13.sp) },
-            confirmButton = { TextButton(onClick = { newFileOpenOffer = null; openWith(created) }) { Text("Open with…") } },
-            dismissButton = { TextButton(onClick = { newFileOpenOffer = null }) { Text("Not now") } },
+            title = { Text(L("Created %1\$s", created.name)) },
+            text = { Text(L("Open it in a text editor now?"), fontSize = 13.sp) },
+            confirmButton = { TextButton(onClick = { newFileOpenOffer = null; openWith(created) }) { Text(L("Open with…")) } },
+            dismissButton = { TextButton(onClick = { newFileOpenOffer = null }) { Text(L("Not now")) } },
         )
     }
 
@@ -2729,12 +2726,12 @@ fun BrowserPane(
         var folderName by remember { mutableStateOf("") }
         OutlinedAlertDialog(
             onDismissRequest = { paneState.showNewFolderDialog = false },
-            title = { Text("New Folder") },
+            title = { Text(L("New Folder")) },
             text = {
                 OutlinedTextField(
                     value = folderName,
                     onValueChange = { folderName = it },
-                    label = { Text("Folder name") },
+                    label = { Text(L("Folder name")) },
                     singleLine = true,
                 )
             },
@@ -2742,9 +2739,9 @@ fun BrowserPane(
                 TextButton(onClick = {
                     paneState.showNewFolderDialog = false
                     if (folderName.isNotBlank()) createFolder(currentLoc, folderName)
-                }) { Text("Create") }
+                }) { Text(L("Create")) }
             },
-            dismissButton = { TextButton(onClick = { paneState.showNewFolderDialog = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { paneState.showNewFolderDialog = false }) { Text(L("Cancel")) } },
         )
     }
 
@@ -2752,12 +2749,12 @@ fun BrowserPane(
         var newName by remember(renameTarget) { mutableStateOf(renameTarget?.name ?: "") }
         OutlinedAlertDialog(
             onDismissRequest = { renameTarget = null },
-            title = { Text("Rename") },
+            title = { Text(L("Rename")) },
             text = {
                 OutlinedTextField(
                     value = newName,
                     onValueChange = { newName = it },
-                    label = { Text("New name") },
+                    label = { Text(L("New name")) },
                     singleLine = true,
                 )
             },
@@ -2766,9 +2763,9 @@ fun BrowserPane(
                     val file = renameTarget
                     renameTarget = null
                     if (file != null && newName.isNotBlank()) performRename(file, newName)
-                }) { Text("Rename") }
+                }) { Text(L("Rename")) }
             },
-            dismissButton = { TextButton(onClick = { renameTarget = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { renameTarget = null }) { Text(L("Cancel")) } },
         )
     }
 
@@ -2837,12 +2834,12 @@ fun BrowserPane(
     LaunchedEffect(bundleRequest) {
         val req = bundleRequest ?: return@LaunchedEffect
         val (loc, convert) = req
-        isOperationRunning = true; operationDeterminate = false; operationLabel = "Reading ${loc.name}\u2026"
+        isOperationRunning = true; operationDeterminate = false; operationLabel = L("Reading %1\$s\u2026", loc.name)
         try {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val (file, staged) = if (loc is Loc.FileLoc) loc.file to null
-                        else realApkFile(loc) ?: throw java.io.IOException("couldn't copy it from ${loc.name}")
+                        else realApkFile(loc) ?: throw java.io.IOException(L("couldn't copy it from %1\$s", loc.name))
                     try {
                         loadBundle(context, file, loc.name, staged)
                     } catch (e: Exception) {
@@ -2854,7 +2851,7 @@ fun BrowserPane(
                 if (convert) bundleConvert = t to t.info.parts.filter { it.entry in t.autoSelected } else bundleTarget = t
             }.onFailure { e ->
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                AppSnackbar.show(context, "Couldn't read ${loc.name} as an app bundle: ${e.message ?: e.javaClass.simpleName}", long = true)
+                AppSnackbar.show(context, L("Couldn't read %1\$s as an app bundle: %2\$s", loc.name, e.message ?: e.javaClass.simpleName), long = true)
             }
         } finally {
             // A newer request (another tap) owns the bar and the slot from here on.
@@ -2865,13 +2862,13 @@ fun BrowserPane(
     fun startBundleConvert(t: BundleTarget, parts: List<com.the412banner.bfe.apk.bundle.Bundles.Part>, outName: String, key: com.the412banner.bfe.apk.KeyRef, schemes: com.the412banner.bfe.apk.SignSchemes, install: Boolean) {
         com.the412banner.bfe.apk.ApkJobService.busyReason()?.let { AppSnackbar.show(context, it); dropStaged(t); return }
         scope.launch {
-            isOperationRunning = true; operationDeterminate = false; operationLabel = "Reading the parts of ${t.name}\u2026"
+            isOperationRunning = true; operationDeterminate = false; operationLabel = L("Reading the parts of %1\$s\u2026", t.name)
             val res = withContext(Dispatchers.IO) {
                 runCatching {
                     val dir = File(context.cacheDir, "bundle-parts-${System.currentTimeMillis()}").apply { mkdirs() }
                     val zip = if (t.info.isFolder) null else java.util.zip.ZipFile(t.info.source)
                     try {
-                        val base = t.info.base ?: throw java.io.IOException("no base APK")
+                        val base = t.info.base ?: throw java.io.IOException(L("no base APK"))
                         fun extract(p: com.the412banner.bfe.apk.bundle.Bundles.Part, f: File): File {
                             com.the412banner.bfe.apk.bundle.Bundles.open(t.info, p.entry, zip).use { i -> f.outputStream().use { o -> i.copyTo(o, 1 shl 20) } }
                             return f
@@ -2897,7 +2894,7 @@ fun BrowserPane(
                     com.the412banner.bfe.apk.ApkEdits(null, null, null, null, null, null, null, null, null, null),
                     outName, dest, key, schemes, install, dir,
                 )
-            }.onFailure { e -> AppSnackbar.show(context, "Couldn't read the parts of ${t.name}: ${e.message}", long = true) }
+            }.onFailure { e -> AppSnackbar.show(context, L("Couldn't read the parts of %1\$s: %2\$s", t.name, e.message), long = true) }
         }
     }
     bundleTarget?.let { t ->
@@ -2976,10 +2973,10 @@ fun BrowserPane(
         val file = selectedEntry ?: return
         OutlinedAlertDialog(
             onDismissRequest = { selectedEntry = null },
-            title = { Text("Delete?") },
+            title = { Text(L("Delete?")) },
             text = {
                 Column {
-                    Text("Delete \"${file.name}\" permanently?")
+                    Text(L("Delete \"%1\$s\" permanently?", file.name))
                     Spacer(Modifier.height(6.dp))
                     FreesLine(rememberLocSize(listOf(file)))
                 }
@@ -2988,9 +2985,9 @@ fun BrowserPane(
                 TextButton(onClick = {
                     selectedEntry = null
                     performDelete(file)
-                }) { Text("Delete") }
+                }) { Text(L("Delete")) }
             },
-            dismissButton = { TextButton(onClick = { selectedEntry = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { selectedEntry = null }) { Text(L("Cancel")) } },
         )
     }
 
@@ -2998,10 +2995,10 @@ fun BrowserPane(
         val victims = pendingBulkDelete
         OutlinedAlertDialog(
             onDismissRequest = { pendingBulkDelete = emptyList() },
-            title = { Text("Delete ${victims.size} item${if (victims.size == 1) "" else "s"}?") },
+            title = { Text((if (victims.size == 1) L("Delete %1\$s item?", victims.size) else L("Delete %1\$s items?", victims.size))) },
             text = {
                 Column {
-                    Text("This can't be undone.")
+                    Text(L("This can't be undone."))
                     Spacer(Modifier.height(6.dp))
                     FreesLine(rememberLocSize(victims))
                     Spacer(Modifier.height(6.dp))
@@ -3011,7 +3008,7 @@ fun BrowserPane(
                     }
                     if (victims.size > 5) {
                         Text(
-                            "…and ${victims.size - 5} more",
+                            L("…and %1\$s more", victims.size - 5),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 12.sp,
                         )
@@ -3027,19 +3024,19 @@ fun BrowserPane(
                         isOperationRunning = true
                         var failed = 0
                         victims.forEachIndexed { i, f ->
-                            operationLabel = "Deleting ${i + 1}/${victims.size} — ${f.name}"
+                            operationLabel = L("Deleting %1\$s/%2\$s — %3\$s", i + 1, victims.size, f.name)
                             if (!withContext(Dispatchers.IO) { Storage.backend(f).delete(context, f) }) failed++
                         }
                         isOperationRunning = false
                         operationJob = null
                         paneState.requestReload()
                         if (failed > 0) {
-                            AppSnackbar.show(context, "$failed couldn't be deleted")
+                            AppSnackbar.show(context, L("%1\$s couldn't be deleted", failed))
                         }
                     }
-                }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                }) { Text(L("Delete"), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { pendingBulkDelete = emptyList() }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { pendingBulkDelete = emptyList() }) { Text(L("Cancel")) } },
         )
     }
 
@@ -3048,12 +3045,12 @@ fun BrowserPane(
         val isDir = conflict.isDir
         OutlinedAlertDialog(
             onDismissRequest = { pendingConflict = null },
-            title = { Text("\"${conflict.name}\" already exists") },
+            title = { Text(L("\"%1\$s\" already exists", conflict.name)) },
             text = {
                 Column {
                     Text(
-                        if (isDir) "Merge adds and replaces files inside the existing folder."
-                        else "Overwrite replaces the existing file.",
+                        if (isDir) L("Merge adds and replaces files inside the existing folder.")
+                        else L("Overwrite replaces the existing file."),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp,
                     )
@@ -3064,15 +3061,15 @@ fun BrowserPane(
                                 checked = conflictApplyToAll,
                                 onCheckedChange = { conflictApplyToAll = it },
                             )
-                            Text("Apply to all conflicts", fontSize = 12.sp)
+                            Text(L("Apply to all conflicts"), fontSize = 12.sp)
                         }
                     }
                     Spacer(Modifier.height(4.dp))
                     listOf(
                         (if (isDir) ConflictChoice.MERGE else ConflictChoice.OVERWRITE) to
-                            (if (isDir) "Merge" else "Overwrite"),
-                        ConflictChoice.KEEP_BOTH to "Keep both",
-                        ConflictChoice.SKIP to "Skip",
+                            (if (isDir) L("Merge") else L("Overwrite")),
+                        ConflictChoice.KEEP_BOTH to L("Keep both"),
+                        ConflictChoice.SKIP to L("Skip"),
                     ).forEach { (choice, label) ->
                         TextButton(
                             modifier = Modifier.fillMaxWidth(),
@@ -3084,7 +3081,7 @@ fun BrowserPane(
             confirmButton = {},
             dismissButton = {
                 TextButton(onClick = { conflictChoice = ConflictChoice.SKIP; pendingConflict = null }) {
-                    Text("Cancel")
+                    Text(L("Cancel"))
                 }
             },
         )
@@ -3106,7 +3103,7 @@ fun BrowserPane(
                 // Web pages open in BFE's own viewer first (scripts on, relative files load).
                 if (com.the412banner.bfe.HtmlViewerActivity.isHtmlName(loc.name)) {
                     add(SheetAction(
-                        "View page",
+                        L("View page"),
                         SheetIcons.Web,
                         component = android.content.ComponentName(context, com.the412banner.bfe.HtmlViewerActivity::class.java),
                         componentLabel = context.getString(com.the412banner.bfe.R.string.html_viewer_label),
@@ -3121,32 +3118,32 @@ fun BrowserPane(
                 if (fromArchive != null) {
                     // BFE's cache copy of an entry inside an archive: browse it when it's an archive
                     // itself, install an APK, extract the entry somewhere real, or look at its details.
-                    if (f != null && com.the412banner.bfe.unpack.SevenZip.looksLikeArchive(f)) add(SheetAction("Open as folder", SheetIcons.Browse) { browseArchive(f) })
-                    if (lower.endsWith(".apk")) add(SheetAction("Install", SheetIcons.Install) { installApk(loc) })
+                    if (f != null && com.the412banner.bfe.unpack.SevenZip.looksLikeArchive(f)) add(SheetAction(L("Open as folder"), SheetIcons.Browse) { browseArchive(f) })
+                    if (lower.endsWith(".apk")) add(SheetAction(L("Install"), SheetIcons.Install) { installApk(loc) })
                     if (com.the412banner.bfe.apk.bundle.Bundles.isBundleName(lower)) add(SheetAction("Install\u2026", SheetIcons.Install) { openBundle(loc, false) })
-                    add(SheetAction("Extract to\u2026", SheetIcons.ExtractTo) { archivePane.extractTargets = listOf(fromArchive) })
-                    add(SheetAction("Properties", SheetIcons.Properties) { propertiesTarget = fromArchive })
+                    add(SheetAction(L("Extract to\u2026"), SheetIcons.ExtractTo) { archivePane.extractTargets = listOf(fromArchive) })
+                    add(SheetAction(L("Properties"), SheetIcons.Properties) { propertiesTarget = fromArchive })
                     return@buildList
                 }
                 val isInno = f != null && com.the412banner.bfe.unpack.SevenZip.isInnoSetup(f)
                 if (f != null && (isInno || com.the412banner.bfe.unpack.SevenZip.looksLikeArchive(f))) {
                     // First for any archive 7-Zip lists (InnoSetup/FreeArc installers are unpack-only).
-                    if (!isInno) add(SheetAction("Open as folder", SheetIcons.Browse) { browseArchive(f) })
-                    add(SheetAction(if (dualPane) "Extract to the other pane" else "Extract here", SheetIcons.ExtractHere) { launchFastExtract(loc) })
-                    add(SheetAction(if (isInno) "Unpack / Install\u2026" else "Extract to\u2026", SheetIcons.ExtractTo) { launchUnpack(loc) })
+                    if (!isInno) add(SheetAction(L("Open as folder"), SheetIcons.Browse) { browseArchive(f) })
+                    add(SheetAction(if (dualPane) L("Extract to the other pane") else L("Extract here"), SheetIcons.ExtractHere) { launchFastExtract(loc) })
+                    add(SheetAction(if (isInno) L("Unpack / Install\u2026") else L("Extract to\u2026"), SheetIcons.ExtractTo) { launchUnpack(loc) })
                 }
                 if (lower.endsWith(".apk")) {
-                    add(SheetAction("Install", SheetIcons.Install) { installApk(loc) })
-                    add(SheetAction("Clone APK\u2026", Icons.Filled.FileCopy) { openApkEditorFor(loc, com.the412banner.bfe.apk.ApkJobKind.CLONE) })
+                    add(SheetAction(L("Install"), SheetIcons.Install) { installApk(loc) })
+                    add(SheetAction(L("Clone APK\u2026"), Icons.Filled.FileCopy) { openApkEditorFor(loc, com.the412banner.bfe.apk.ApkJobKind.CLONE) })
                 }
                 if (com.the412banner.bfe.apk.bundle.Bundles.isBundleName(lower)) {
                     add(SheetAction("Install\u2026", SheetIcons.Install) { openBundle(loc, false) })
-                    add(SheetAction("Convert to one APK\u2026", Icons.Filled.FileCopy) { openBundle(loc, true) })
+                    add(SheetAction(L("Convert to one APK\u2026"), Icons.Filled.FileCopy) { openBundle(loc, true) })
                 }
                 if (com.the412banner.bfe.video.VideoFormats.isVideoName(loc.name) || com.the412banner.bfe.video.VideoFormats.isBink2Name(loc.name)) {
-                    add(SheetAction("Convert to MP4\u2026", SheetIcons.Convert) { convertTargets = listOf(loc) })
+                    add(SheetAction(L("Convert to MP4\u2026"), SheetIcons.Convert) { convertTargets = listOf(loc) })
                 }
-                if (f != null) add(SheetAction("Properties", SheetIcons.Properties) { propertiesTarget = loc })
+                if (f != null) add(SheetAction(L("Properties"), SheetIcons.Properties) { propertiesTarget = loc })
             }
         }
         // "Open in BFE as": every built-in tool for any file, whatever its extension (OpenAsTools.kt).
@@ -3184,36 +3181,36 @@ fun BrowserPane(
         val other = if (dualPane) otherPaneDir() else null
         val arrow = if (paneState.isRightPane) "\u2190" else "\u2192"
         val acts = buildList {
-            add(SelAction("Copy", Icons.Filled.FileCopy, any) {
+            add(SelAction(L("Copy"), Icons.Filled.FileCopy, any) {
                 clipboard = picked(); isCutOperation = false; selectionMode = false; selectedIds = emptySet()
             })
             if (paneState.isArchive) add(SelAction("Extract\u2026", Icons.Filled.Unarchive, any, SelTone.ACCENT) {
                 archivePane.extractTargets = picked().filterIsInstance<Loc.ArchiveLoc>()
             })
-            else add(SelAction("Cut", Icons.Filled.ContentCut, any) {
+            else add(SelAction(L("Cut"), Icons.Filled.ContentCut, any) {
                 clipboard = picked(); isCutOperation = true; selectionMode = false; selectedIds = emptySet()
             })
             if (other != null) {
-                add(SelAction(if (paneState.isArchive) "Extract $arrow" else "Copy $arrow", Icons.Filled.FileCopy, any, SelTone.ACCENT) { crossPaneTransfer(cut = false) })
-                if (!paneState.isArchive) add(SelAction("Move $arrow", Icons.Filled.ContentCut, any, SelTone.ACCENT) { crossPaneTransfer(cut = true) })
+                add(SelAction(if (paneState.isArchive) L("Extract %1\$s", arrow) else L("Copy %1\$s", arrow), Icons.Filled.FileCopy, any, SelTone.ACCENT) { crossPaneTransfer(cut = false) })
+                if (!paneState.isArchive) add(SelAction(L("Move %1\$s", arrow), Icons.Filled.ContentCut, any, SelTone.ACCENT) { crossPaneTransfer(cut = true) })
             }
-            add(SelAction("Share", Icons.Filled.Share, entries.any { !it.isDir && it.id in selectedIds }) { shareFiles(picked()) })
+            add(SelAction(L("Share"), Icons.Filled.Share, entries.any { !it.isDir && it.id in selectedIds }) { shareFiles(picked()) })
             // Compress / Convert work on files on this device; on a remote, copy them over first.
             if (!pickMode && !paneState.isArchive && currentLoc !is Loc.RemoteLoc) {
-                add(SelAction("Compress", Icons.Filled.Archive, any) { compressTargets = picked() })
+                add(SelAction(L("Compress"), Icons.Filled.Archive, any) { compressTargets = picked() })
                 fun videoSel() = entries.filter { it.id in selectedIds && !it.isDir && (com.the412banner.bfe.video.VideoFormats.isVideoName(it.name) || com.the412banner.bfe.video.VideoFormats.isBink2Name(it.name)) }
-                if (videoSel().isNotEmpty()) add(SelAction("Convert", Icons.Filled.Movie, true) { convertTargets = videoSel() })
+                if (videoSel().isNotEmpty()) add(SelAction(L("Convert"), Icons.Filled.Movie, true) { convertTargets = videoSel() })
             }
-            if (!paneState.isArchive) add(SelAction("Delete", Icons.Filled.Delete, any, SelTone.DANGER) { pendingBulkDelete = picked() })
-            if (!paneState.isArchive && selectedIds.size > 1) add(SelAction("Properties", Icons.Filled.Info, true) { selectionProperties = picked() })
+            if (!paneState.isArchive) add(SelAction(L("Delete"), Icons.Filled.Delete, any, SelTone.DANGER) { pendingBulkDelete = picked() })
+            if (!paneState.isArchive && selectedIds.size > 1) add(SelAction(L("Properties"), Icons.Filled.Info, true) { selectionProperties = picked() })
         }
         // Exactly one item picked: its own extras too (Classic's ☰ menu lists them first).
         val one = picked().singleOrNull()
         val single = if (one == null) emptyList() else buildList {
-            if (!one.isDir) add(SelAction("Open with…", Icons.Filled.OpenInNew, true) { picked().singleOrNull()?.let { openWith(it) } })
-            if (!paneState.isArchive && !pickMode) add(SelAction("Rename", Icons.Filled.Edit, true) { renameTarget = picked().singleOrNull() })
-            if (one is Loc.FileLoc || one is Loc.ArchiveLoc || one is Loc.RemoteLoc) add(SelAction("Properties", Icons.Filled.Info, true) { propertiesTarget = picked().singleOrNull() })
-            else if (one is Loc.SafLoc || one is Loc.RootLoc) add(SelAction("Properties", Icons.Filled.Info, true) { selectionProperties = picked() })
+            if (!one.isDir) add(SelAction(L("Open with…"), Icons.Filled.OpenInNew, true) { picked().singleOrNull()?.let { openWith(it) } })
+            if (!paneState.isArchive && !pickMode) add(SelAction(L("Rename"), Icons.Filled.Edit, true) { renameTarget = picked().singleOrNull() })
+            if (one is Loc.FileLoc || one is Loc.ArchiveLoc || one is Loc.RemoteLoc) add(SelAction(L("Properties"), Icons.Filled.Info, true) { propertiesTarget = picked().singleOrNull() })
+            else if (one is Loc.SafLoc || one is Loc.RootLoc) add(SelAction(L("Properties"), Icons.Filled.Info, true) { selectionProperties = picked() })
         }
         PaneSelectionUi(
             count = selectedIds.size,
@@ -3273,7 +3270,7 @@ fun BrowserPane(
                 val nowFav = toggleFav(file)
                 favTick++
                 showMenuFor = null
-                AppSnackbar.show(context, if (nowFav) "Added \"${file.name}\" to Favorites" else "Removed \"${file.name}\" from Favorites")
+                AppSnackbar.show(context, if (nowFav) L("Added \"%1\$s\" to Favorites", file.name) else L("Removed \"%1\$s\" from Favorites", file.name))
             },
             onProperties = { propertiesTarget = file; showMenuFor = null },
             onBrowse = { if (file is Loc.ArchiveLoc) browseArchiveEntry(file) else (file as? Loc.FileLoc)?.let { browseArchive(it.file) } },
@@ -3326,14 +3323,14 @@ fun BrowserPane(
                 currentFile?.let {
                     FavoritesStore.add(context, it.absolutePath)
                     favTick++
-                    AppSnackbar.show(context, "Added \"${it.name}\" to Favorites")
+                    AppSnackbar.show(context, L("Added \"%1\$s\" to Favorites", it.name))
                 }
             },
             onJumpFavorite = { dir -> paneState.showFavorites = false; openDrive(dir) },
             onUnpinFavorite = { dir ->
                 FavoritesStore.remove(context, dir.absolutePath)
                 favTick++
-                AppSnackbar.show(context, "Removed \"${dir.name}\" from Favorites")
+                AppSnackbar.show(context, L("Removed \"%1\$s\" from Favorites", dir.name))
             },
         )
         return
@@ -3363,7 +3360,7 @@ fun BrowserPane(
             ) {
                 BfeIcon(FileIcons.FOLDER, size = 18.dp)
                 Spacer(Modifier.width(8.dp))
-                Text("Select this folder")
+                Text(L("Select this folder"))
             }
         }
         // ── Search field ── (toggled by the shared toolbar) filters the current folder only.
@@ -3372,7 +3369,7 @@ fun BrowserPane(
                 value = paneState.searchQuery,
                 onValueChange = { paneState.searchQuery = it },
                 singleLine = true,
-                placeholder = { Text("Filter this folder", fontSize = 13.sp) },
+                placeholder = { Text(L("Filter this folder"), fontSize = 13.sp) },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
             )
         }
@@ -3426,7 +3423,7 @@ fun BrowserPane(
                     ArchiveCrumbBadge(currentLoc)
                 } else if (freeSpace > 0) {
                     Text(
-                        "${StringUtils.formatBytes(freeSpace)} free",
+                        L("%1\$s free", StringUtils.formatBytes(freeSpace)),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 11.sp,
                         maxLines = 1,
@@ -3447,16 +3444,16 @@ fun BrowserPane(
                     .clickable { performPaste() }
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
-                Icon(Icons.Filled.ContentPaste, "Paste", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.ContentPaste, L("Paste"), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 val what = if (clipboard.size == 1) clipboard.first().name
-                else "${clipboard.size} items"
+                else L("%1\$s items", clipboard.size)
                 Text(
-                    "Paste $what${if (isCutOperation) " (move)" else ""} here",
+                    (if (isCutOperation) L("Paste %1\$s (move) here", what) else L("Paste %1\$s here", what)),
                     color = MaterialTheme.colorScheme.onBackground, fontSize = 13.sp, modifier = Modifier.weight(1f),
                 )
                 TextButton(onClick = { clipboard = emptyList(); isCutOperation = false }) {
-                    Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    Text(L("Cancel"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 }
             }
         }
@@ -3488,7 +3485,7 @@ fun BrowserPane(
                             isOperationRunning = false
                             operationDeterminate = false
                             paneState.requestReload()
-                        }) { Text("Cancel", fontSize = 12.sp) }
+                        }) { Text(L("Cancel"), fontSize = 12.sp) }
                     }
                 }
                 Spacer(Modifier.height(4.dp))
@@ -3520,7 +3517,7 @@ fun BrowserPane(
                     currentFile?.let {
                         FavoritesStore.add(context, it.absolutePath)
                         favTick++
-                        AppSnackbar.show(context, "Added \"${it.name}\" to Favorites")
+                        AppSnackbar.show(context, L("Added \"%1\$s\" to Favorites", it.name))
                     }
                 },
                 onJump = { dir ->
@@ -3530,7 +3527,7 @@ fun BrowserPane(
                 onUnpin = { dir ->
                     FavoritesStore.remove(context, dir.absolutePath)
                     favTick++
-                    AppSnackbar.show(context, "Removed \"${dir.name}\" from Favorites")
+                    AppSnackbar.show(context, L("Removed \"%1\$s\" from Favorites", dir.name))
                 },
                 modifier = Modifier.fillMaxSize(),
             )
@@ -3557,19 +3554,19 @@ fun BrowserPane(
             } else if (loadError != null && entries.isEmpty()) {
                 PaneMessage(
                     icon = Icons.Filled.FolderOff,
-                    title = loadError ?: "Couldn't read this folder",
-                    detail = if (inArchive != null) "BFE's 7-Zip couldn't open ${inArchive.archive.name}. It may be damaged, incomplete, or a format 7-Zip can extract but not list."
+                    title = loadError ?: L("Couldn't read this folder"),
+                    detail = if (inArchive != null) L("BFE's 7-Zip couldn't open %1\$s. It may be damaged, incomplete, or a format 7-Zip can extract but not list.", inArchive.archive.name)
                         else if (currentLoc is Loc.RemoteLoc) remoteErrorHint(context)
-                        else "It may need permissions BFE doesn't have, or it was removed.",
-                    actionLabel = if (inArchive != null) "Close archive" else "Try again",
+                        else L("It may need permissions BFE doesn't have, or it was removed."),
+                    actionLabel = if (inArchive != null) L("Close archive") else L("Try again"),
                     onAction = { if (inArchive != null) paneState.closeArchive(inArchive.archive) else paneState.requestReload() },
                 )
             } else if (entries.isNotEmpty() && shownEntries.isEmpty()) {
                 PaneMessage(
                     icon = Icons.Filled.SearchOff,
-                    title = "No matches",
-                    detail = "Nothing in this folder matches \u201C${paneState.searchQuery}\u201D.",
-                    actionLabel = "Clear filter",
+                    title = L("No matches"),
+                    detail = L("Nothing in this folder matches \u201C%1\$s\u201D.", paneState.searchQuery),
+                    actionLabel = L("Clear filter"),
                     onAction = { paneState.searchQuery = "" },
                 )
             } else if (paneState.viewMode.shownIn(dualPane) == FmViewMode.GRID && entries.isNotEmpty()) {
@@ -3638,8 +3635,8 @@ fun BrowserPane(
                                 val nowFav = toggleFav(file)
                                 favTick++
                                 showMenuFor = null
-                                AppSnackbar.show(context, if (nowFav) "Added \"${file.name}\" to Favorites"
-                                    else "Removed \"${file.name}\" from Favorites")
+                                AppSnackbar.show(context, if (nowFav) L("Added \"%1\$s\" to Favorites", file.name)
+                                    else L("Removed \"%1\$s\" from Favorites", file.name))
                             },
                             onProperties = { propertiesTarget = file; showMenuFor = null },
                             onBrowse = { if (file is Loc.ArchiveLoc) browseArchiveEntry(file) else (file as? Loc.FileLoc)?.let { browseArchive(it.file) } },
@@ -3652,7 +3649,7 @@ fun BrowserPane(
                 if (entries.isEmpty()) {
                     item {
                         Box(modifier = Modifier.fillParentMaxSize()) {
-                            PaneMessage(icon = Icons.Filled.FolderOpen, iconRes = FileIcons.FOLDER_OPEN, title = "This folder is empty")
+                            PaneMessage(icon = Icons.Filled.FolderOpen, iconRes = FileIcons.FOLDER_OPEN, title = L("This folder is empty"))
                         }
                     }
                 } else {
@@ -3721,8 +3718,8 @@ fun BrowserPane(
                                 val nowFav = toggleFav(file)
                                 favTick++
                                 showMenuFor = null
-                                AppSnackbar.show(context, if (nowFav) "Added \"${file.name}\" to Favorites"
-                                    else "Removed \"${file.name}\" from Favorites")
+                                AppSnackbar.show(context, if (nowFav) L("Added \"%1\$s\" to Favorites", file.name)
+                                    else L("Removed \"%1\$s\" from Favorites", file.name))
                             },
                             onProperties = { propertiesTarget = file; showMenuFor = null },
                             onBrowse = { if (file is Loc.ArchiveLoc) browseArchiveEntry(file) else (file as? Loc.FileLoc)?.let { browseArchive(it.file) } },
@@ -3811,17 +3808,17 @@ internal fun FileContextMenuItems(
 
     // ── Open ──
     if (!isDir) {
-        Item("Open with\u2026", Icons.Filled.OpenInNew, action = onOpenWith)
+        Item(L("Open with\u2026"), Icons.Filled.OpenInNew, action = onOpenWith)
         MenuItemDivider()
     }
     // ── Share / info ──
-    if (!isDir) Item("Share", Icons.Filled.Share, action = onShare)
+    if (!isDir) Item(L("Share"), Icons.Filled.Share, action = onShare)
     val isRemote = file is Loc.RemoteLoc
-    if (fileLoc != null || isRemote) Item("Properties", Icons.Filled.Info, action = onProperties)
+    if (fileLoc != null || isRemote) Item(L("Properties"), Icons.Filled.Info, action = onProperties)
     if (isDir && fileLoc != null) {
         // Favourites toggle dismisses itself (it posts a snackbar naming the folder).
         Item(
-            if (isFavorite) "Remove from Favorites" else "Add to Favorites",
+            if (isFavorite) L("Remove from Favorites") else L("Add to Favorites"),
             if (isFavorite) Icons.Filled.Star else Icons.Filled.StarBorder,
             dismiss = false,
             action = onToggleFavorite,
@@ -3830,43 +3827,43 @@ internal fun FileContextMenuItems(
     if (!isDir || fileLoc != null || isRemote) MenuItemDivider()
     // ── Type-specific tools ──
     if (isApk) {
-        Item("Install APK", Icons.Filled.Android, action = onInstallApk)
-        Item("Clone APK\u2026", Icons.Filled.FileCopy, action = onCloneApk)
-        Item("Edit APK\u2026", Icons.Filled.Edit, action = onEditApk)
-        Item("Sign APK\u2026", Icons.Filled.Security, action = onSignApk)
+        Item(L("Install APK"), Icons.Filled.Android, action = onInstallApk)
+        Item(L("Clone APK\u2026"), Icons.Filled.FileCopy, action = onCloneApk)
+        Item(L("Edit APK\u2026"), Icons.Filled.Edit, action = onEditApk)
+        Item(L("Sign APK\u2026"), Icons.Filled.Security, action = onSignApk)
         if (fileLoc != null) {
             val context = LocalContext.current
-            Item("APK internals\u2026", Icons.Filled.AccountTree) {
+            Item(L("APK internals\u2026"), Icons.Filled.AccountTree) {
                 runCatching {
                     context.startActivity(com.the412banner.bfe.ApkInternalsActivity.intent(context, com.the412banner.bfe.apk.internals.InternalsTool.HUB, fileLoc.absolutePath, null, file.name))
-                }.onFailure { AppSnackbar.show(context, "Couldn't open ${file.name}") }
+                }.onFailure { AppSnackbar.show(context, L("Couldn't open %1\$s", file.name)) }
             }
         }
     }
     if (isBundle || isApkFolder) {
-        Item(if (isBundle) "Install app bundle\u2026" else "Install APKs as one app\u2026", Icons.Filled.Android) { onBundle(false) }
-        Item("Convert to one APK\u2026", Icons.Filled.FileCopy) { onBundle(true) }
+        Item(if (isBundle) L("Install app bundle\u2026") else L("Install APKs as one app\u2026"), Icons.Filled.Android) { onBundle(false) }
+        Item(L("Convert to one APK\u2026"), Icons.Filled.FileCopy) { onBundle(true) }
     }
     if (isArchive) {
         // Browse it like a folder (read-only). InnoSetup/FreeArc installers are unpack-only.
-        if (!isInno) Item("Open as folder", Icons.Filled.FolderOpen, action = onBrowse)
-        Item("Fast Extract", Icons.Filled.Bolt, action = onFastExtract)
-        Item(if (isInno) "Unpack / Install\u2026" else "Unpack Archive\u2026", Icons.Filled.Unarchive, action = onUnpack)
+        if (!isInno) Item(L("Open as folder"), Icons.Filled.FolderOpen, action = onBrowse)
+        Item(L("Fast Extract"), Icons.Filled.Bolt, action = onFastExtract)
+        Item(if (isInno) L("Unpack / Install\u2026") else L("Unpack Archive\u2026"), Icons.Filled.Unarchive, action = onUnpack)
     }
     // Converting and compressing work on this device's storage (SAF/root items are staged to a temp
     // dir first); a remote item would have to be downloaded whole first, so it's copied over instead.
     if (!isRemote) {
-        if (isVideo) Item("Convert to MP4\u2026", Icons.Filled.Movie, action = onConvert)
+        if (isVideo) Item(L("Convert to MP4\u2026"), Icons.Filled.Movie, action = onConvert)
         Item("Compress\u2026", Icons.Filled.Archive, action = onCompress)
         MenuItemDivider()
     }
     // ── Organise ──
-    Item("Select", Icons.Filled.Checklist, action = onSelect)
-    Item("Rename", Icons.Filled.Edit, action = onRename)
-    Item("Copy", Icons.Filled.FileCopy, action = onCopy)
-    Item("Cut", Icons.Filled.ContentCut, action = onCut)
+    Item(L("Select"), Icons.Filled.Checklist, action = onSelect)
+    Item(L("Rename"), Icons.Filled.Edit, action = onRename)
+    Item(L("Copy"), Icons.Filled.FileCopy, action = onCopy)
+    Item(L("Cut"), Icons.Filled.ContentCut, action = onCut)
     MenuItemDivider()
-    Item("Delete", Icons.Filled.Delete, danger = true, action = onDelete)
+    Item(L("Delete"), Icons.Filled.Delete, danger = true, action = onDelete)
 }
 
 @Composable
@@ -3928,7 +3925,7 @@ private fun FileItemRow(
     if (isDir && itemCount == null) {
         LaunchedEffect(file.id, modified) { itemCount = ChildCount.count(rowContext, file) }
     }
-    val countLabel = itemCount?.takeIf { it >= 0 }?.let { if (it == 1) "1 item" else "$it items" }
+    val countLabel = itemCount?.takeIf { it >= 0 }?.let { if (it == 1) L("1 item") else L("%1\$s items", it) }
     // Left half of the detail line: item count for folders, size for files.
     val detailLabel = if (isDir) countLabel.orEmpty() else StringUtils.formatBytes(file.size)
     // Image files show a real thumbnail instead of the generic file icon (handy when picking a
@@ -4020,7 +4017,7 @@ private fun FileItemRow(
                     Box {
                         Icon(
                             Icons.Filled.MoreVert,
-                            "Actions",
+                            L("Actions"),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier
                                 .padding(start = 4.dp)
@@ -4165,11 +4162,11 @@ private fun FileItemRow(
                         .size(28.dp)
                         .clip(CircleShape)
                         .clickable(onClick = onMenu)
-                        .semantics { contentDescription = "Actions" },
+                        .semantics { contentDescription = L("Actions") },
                 ) {
                     Icon(Icons.Filled.MoreVert, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                 } else IconButton(onClick = onMenu) {
-                    Icon(Icons.Filled.MoreVert, "Actions", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Filled.MoreVert, L("Actions"), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                 }
                 BfeDropdownMenu(
                     expanded = menuExpanded,
@@ -4236,7 +4233,7 @@ private fun FavoritesList(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
                 Text(
-                    text = "Favorites",
+                    text = L("Favorites"),
                     color = MaterialTheme.colorScheme.onBackground,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -4249,7 +4246,7 @@ private fun FavoritesList(
                     Icon(Icons.Filled.PushPin, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "Pin current folder",
+                        text = L("Pin current folder"),
                         color = MaterialTheme.colorScheme.primary,
                         fontSize = 13.sp,
                     )
@@ -4264,7 +4261,7 @@ private fun FavoritesList(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = "No favorites yet — pin a folder with its ⋮ menu to jump back here fast.",
+                        text = L("No favorites yet — pin a folder with its ⋮ menu to jump back here fast."),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 13.sp,
                         modifier = Modifier.padding(horizontal = 32.dp),
@@ -4338,9 +4335,9 @@ private fun FavoriteCard(
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = when (loc.storage) {
-                            FavStorage.INTERNAL -> "Internal storage"
-                            FavStorage.SD -> "SD card"
-                            FavStorage.OTHER -> "Storage"
+                            FavStorage.INTERNAL -> L("Internal storage")
+                            FavStorage.SD -> L("SD card")
+                            FavStorage.OTHER -> L("Storage")
                         },
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 11.sp,
@@ -4359,7 +4356,7 @@ private fun FavoriteCard(
             IconButton(onClick = onUnpin) {
                 Icon(
                     Icons.Filled.Star,
-                    contentDescription = "Remove from favorites",
+                    contentDescription = L("Remove from favorites"),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(22.dp),
                 )
@@ -4527,7 +4524,7 @@ private fun FileGridTile(
                     .size(28.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .clickable { onMenu() }
-                    .semantics { contentDescription = "Actions" },
+                    .semantics { contentDescription = L("Actions") },
             ) {
                 Icon(Icons.Filled.MoreVert, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
             }
@@ -4590,7 +4587,7 @@ private fun FilePropertiesDialog(
 
     OutlinedAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Properties") },
+        title = { Text(L("Properties")) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 // ── Basic info ──
@@ -4603,27 +4600,27 @@ private fun FilePropertiesDialog(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(6.dp))
-                PropertyLine("Location", file.parent ?: "—")
+                PropertyLine(L("Location"), file.parent ?: "—")
                 // Full path including the name; tap copies it to the Android clipboard. Android 13+
                 // shows its own copy preview, so only older versions get our confirmation (ours would
                 // otherwise sit under this dialog's scrim, half covered by the system preview).
                 PropertyLine("Path", file.absolutePath, maxLines = 4) {
                     clipboard.setText(AnnotatedString(file.absolutePath))
-                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) AppSnackbar.show(context, "Path copied")
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) AppSnackbar.show(context, L("Path copied"))
                 }
                 PropertyLine(
-                    "Type",
-                    if (file.isDirectory) "Folder"
-                    else file.extension.uppercase().let { if (it.isBlank()) "File" else "$it file" },
+                    L("Type"),
+                    if (file.isDirectory) L("Folder")
+                    else file.extension.uppercase().let { if (it.isBlank()) L("File") else L("%1\$s file", it) },
                 )
-                if (!file.isDirectory) PropertyLine("Size", StringUtils.formatBytes(file.length()))
+                if (!file.isDirectory) PropertyLine(L("Size"), StringUtils.formatBytes(file.length()))
                 else {
                     val size = rememberLocSize(listOf(Loc.FileLoc(file)))
-                    PropertyLine("Size", sizeText(size))
-                    if (size?.done == true) PropertyLine("Contains", containsText(size))
+                    PropertyLine(L("Size"), sizeText(size))
+                    if (size?.done == true) PropertyLine(L("Contains"), containsText(size))
                 }
-                created?.let { PropertyLine("Created", DateText.dateTime(context, it)) }
-                PropertyLine("Modified", DateText.dateTime(context, file.lastModified()))
+                created?.let { PropertyLine(L("Created"), DateText.dateTime(context, it)) }
+                PropertyLine(L("Modified"), DateText.dateTime(context, file.lastModified()))
 
                 Spacer(Modifier.height(10.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
@@ -4632,8 +4629,8 @@ private fun FilePropertiesDialog(
                 val state = attrs
                 // ── Read-only ── checked when the owner can't write.
                 AttributeToggleRow(
-                    label = "Read-only",
-                    description = "Stops apps from overwriting or deleting this file.",
+                    label = L("Read-only"),
+                    description = L("Stops apps from overwriting or deleting this file."),
                     checked = state?.readOnly == true,
                     enabled = state != null && !busy,
                     onToggle = { want ->
@@ -4645,14 +4642,14 @@ private fun FilePropertiesDialog(
                                 attrs = attrs?.copy(readOnly = want)
                                 onChanged()
                             } else {
-                                AppSnackbar.show(context, "Couldn't change Read-only")
+                                AppSnackbar.show(context, L("Couldn't change Read-only"))
                             }
                         }
                     },
                 )
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(L("Done")) } },
     )
 }
 
@@ -4669,8 +4666,8 @@ private fun rememberLocSize(locs: List<Loc>): SizeTotal? {
 
 private fun sizeText(t: SizeTotal?): String = when {
     t == null -> "Counting\u2026"
-    !t.done -> "Counting\u2026 ${StringUtils.formatBytes(t.bytes)}"
-    t.partial -> "At least ${StringUtils.formatBytes(t.bytes)}"
+    !t.done -> L("Counting\u2026 %1\$s", StringUtils.formatBytes(t.bytes))
+    t.partial -> L("At least %1\$s", StringUtils.formatBytes(t.bytes))
     else -> StringUtils.formatBytes(t.bytes)
 }
 
@@ -4684,8 +4681,8 @@ private fun FreesLine(t: SizeTotal?) {
     Text(
         text = when {
             t == null || !t.done -> sizeText(t)
-            t.partial -> "Frees at least ${StringUtils.formatBytes(t.bytes)}"
-            else -> "Frees ${StringUtils.formatBytes(t.bytes)}"
+            t.partial -> L("Frees at least %1\$s", StringUtils.formatBytes(t.bytes))
+            else -> L("Frees %1\$s", StringUtils.formatBytes(t.bytes))
         },
         color = MaterialTheme.colorScheme.onSurface,
         fontWeight = FontWeight.SemiBold,
@@ -4707,7 +4704,7 @@ private fun SelectionPropertiesDialog(locs: List<Loc>, onDismiss: () -> Unit) {
     }.distinct()
     OutlinedAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Properties") },
+        title = { Text(L("Properties")) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(
@@ -4719,14 +4716,14 @@ private fun SelectionPropertiesDialog(locs: List<Loc>, onDismiss: () -> Unit) {
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(6.dp))
-                if (locs.size > 1) PropertyLine("Selected", countText(locs.size - dirs, "file") + ", " + countText(dirs, "folder"))
-                else PropertyLine("Type", if (dirs == 1) "Folder" else "File")
-                parents.singleOrNull()?.let { PropertyLine("Location", it) }
-                PropertyLine("Size", sizeText(size))
-                if (size?.done == true && dirs > 0) PropertyLine("Contains", containsText(size))
+                if (locs.size > 1) PropertyLine(L("Selected"), countText(locs.size - dirs, "file") + ", " + countText(dirs, "folder"))
+                else PropertyLine(L("Type"), if (dirs == 1) L("Folder") else L("File"))
+                parents.singleOrNull()?.let { PropertyLine(L("Location"), it) }
+                PropertyLine(L("Size"), sizeText(size))
+                if (size?.done == true && dirs > 0) PropertyLine(L("Contains"), containsText(size))
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(L("Done")) } },
     )
 }
 
@@ -4853,7 +4850,7 @@ private fun PaneDivider(onDrag: (Float) -> Unit, onDragEnd: () -> Unit, onReset:
                 onDragStopped = { onDragEnd() },
             )
             .pointerInput(Unit) { detectTapGestures(onDoubleTap = { onReset() }) }
-            .semantics { contentDescription = "Resize panes" },
+            .semantics { contentDescription = L("Resize panes") },
     ) {
         Box(
             modifier = Modifier
@@ -4867,5 +4864,5 @@ private fun PaneDivider(onDrag: (Float) -> Unit, onDragEnd: () -> Unit, onReset:
 
 /** The pane's second line under a remote folder's error: what to try, and where the details went. */
 internal fun remoteErrorHint(context: android.content.Context): String =
-    "The server or the connection had a problem. Try again in a moment." +
+    L("The server or the connection had a problem. Try again in a moment.") +
         if (com.the412banner.bfe.util.ErrorLog.isEnabled(context)) " Details were saved in Download/BFE." else ""

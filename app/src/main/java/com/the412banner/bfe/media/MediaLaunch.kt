@@ -1,5 +1,6 @@
 package com.the412banner.bfe.media
 
+import com.the412banner.bfe.i18n.L
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -52,7 +53,7 @@ object MediaLaunch {
     fun open(ctx: Context, type: MediaType, items: List<MediaRef>, index: Int) {
         if (items.isEmpty()) return
         runCatching { ctx.startActivity(intent(ctx, type, items, index)) }
-            .onFailure { AppSnackbar.show(ctx, "Couldn't open ${items.getOrNull(index)?.name ?: "the file"}") }
+            .onFailure { AppSnackbar.show(ctx, L("Couldn't open %1\$s", items.getOrNull(index)?.name ?: L("the file"))) }
     }
 
     /** Opens just [file] (an archive entry's or a cloud file's cache copy). */

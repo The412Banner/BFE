@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.docs
 
+import com.the412banner.bfe.i18n.L
 import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.graphics.pdf.PdfRenderer
@@ -111,20 +112,20 @@ internal class PdfDoc private constructor(private val pfd: ParcelFileDescriptor,
         /** Opens [file]; a password-protected or damaged PDF throws a [DocException] saying so. */
         fun open(file: File): PdfDoc {
             val pfd = try { ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY) } catch (e: IOException) {
-                throw DocException("The PDF couldn't be opened.", e)
+                throw DocException(L("The PDF couldn't be opened."), e)
             }
             val renderer = try {
                 PdfRenderer(pfd)
             } catch (e: SecurityException) {
                 pfd.close()
-                throw DocException("This PDF is password-protected. BFE's viewer can't open protected PDFs; open it with another app.", e)
+                throw DocException(L("This PDF is password-protected. BFE's viewer can't open protected PDFs; open it with another app."), e)
             } catch (e: Exception) {
                 pfd.close()
-                throw DocException("This PDF is damaged or isn't really a PDF.", e)
+                throw DocException(L("This PDF is damaged or isn't really a PDF."), e)
             }
             return try { PdfDoc(pfd, renderer) } catch (e: Exception) {
                 runCatching { renderer.close() }; pfd.close()
-                throw DocException("This PDF is damaged or isn't really a PDF.", e)
+                throw DocException(L("This PDF is damaged or isn't really a PDF."), e)
             }
         }
     }
@@ -360,7 +361,7 @@ private fun PdfPageView(doc: PdfDoc, index: Int, targetW: Int, cache: PageCache,
         if (b != null) {
             Image(
                 b.asImageBitmap(),
-                contentDescription = "Page ${index + 1}",
+                contentDescription = L("Page %1\$s", index + 1),
                 contentScale = ContentScale.FillBounds,
                 colorFilter = if (night) NightFilter else null,
                 modifier = Modifier.fillMaxSize(),

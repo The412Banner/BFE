@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.screens
 
+import com.the412banner.bfe.i18n.L
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
@@ -427,7 +428,7 @@ internal fun AuroraPaneLayout(
         }
         if (pickDirMode && currentFile != null) {
             AccentButton(
-                "Select this folder",
+                L("Select this folder"),
                 onClick = { onPickFolder(currentFile) },
                 icon = Icons.Filled.Check,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
@@ -442,16 +443,16 @@ internal fun AuroraPaneLayout(
             GlassSearchField(
                 value = paneState.searchQuery,
                 onValueChange = { paneState.searchQuery = it },
-                placeholder = "Filter this folder",
+                placeholder = L("Filter this folder"),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
             )
         }
         CapsuleSlot(visible = clipboard.isNotEmpty()) {
-            val what = if (clipboard.size == 1) clipboard.first().name else "${clipboard.size} items"
+            val what = if (clipboard.size == 1) clipboard.first().name else L("%1\$s items", clipboard.size)
             InfoCapsule(
                 icon = Icons.Filled.ContentPaste,
-                text = "Paste $what${if (isCut) " (move)" else ""} here",
-                actionLabel = "Cancel",
+                text = (if (isCut) L("Paste %1\$s (move) here", what) else L("Paste %1\$s here", what)),
+                actionLabel = L("Cancel"),
                 onAction = onCancelPaste,
                 onClick = onPaste,
             )
@@ -485,17 +486,17 @@ internal fun AuroraPaneLayout(
                             loadError != null && entries.isEmpty() -> PaneMessage(
                                 icon = Icons.Filled.FolderOff,
                                 title = loadError,
-                                detail = if (inArchive != null) "BFE's 7-Zip couldn't open ${inArchive.archive.name}. It may be damaged, incomplete, or a format 7-Zip can extract but not list."
+                                detail = if (inArchive != null) L("BFE's 7-Zip couldn't open %1\$s. It may be damaged, incomplete, or a format 7-Zip can extract but not list.", inArchive.archive.name)
                                 else if (currentLoc is Loc.RemoteLoc) remoteErrorHint(LocalContext.current)
-                                else "It may need permissions BFE doesn't have, or it was removed.",
-                                actionLabel = if (inArchive != null) "Close archive" else "Try again",
+                                else L("It may need permissions BFE doesn't have, or it was removed."),
+                                actionLabel = if (inArchive != null) L("Close archive") else L("Try again"),
                                 onAction = { if (inArchive != null) paneState.closeArchive(inArchive.archive) else paneState.requestReload() },
                             )
                             entries.isNotEmpty() && shownEntries.isEmpty() -> PaneMessage(
                                 icon = Icons.Filled.SearchOff,
-                                title = "No matches",
-                                detail = "Nothing in this folder matches “${paneState.searchQuery}”.",
-                                actionLabel = "Clear filter",
+                                title = L("No matches"),
+                                detail = L("Nothing in this folder matches “%1\$s”.", paneState.searchQuery),
+                                actionLabel = L("Clear filter"),
                                 onAction = { paneState.searchQuery = "" },
                             )
                             else -> AnimatedListing(
@@ -588,7 +589,7 @@ private fun AnimatedListing(
         fun stagger() = android.os.SystemClock.uptimeMillis() - bornAt < 500
         val bottom = chrome.listBottomPadding
         if (l.entries.isEmpty() && empty) {
-            PaneMessage(icon = Icons.Filled.FolderOpen, iconRes = FileIcons.FOLDER_OPEN, title = "This folder is empty")
+            PaneMessage(icon = Icons.Filled.FolderOpen, iconRes = FileIcons.FOLDER_OPEN, title = L("This folder is empty"))
         } else if (paneState.viewMode.shownIn(dualPane) == FmViewMode.GRID) {
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 100.dp),
@@ -664,19 +665,19 @@ private fun AuroraPaneHeader(paneState: PaneState, currentLoc: Loc, currentFile:
                 if (paneState.showFavorites) {
                     Icon(Icons.Filled.Star, null, tint = cs.primary, modifier = Modifier.padding(start = 4.dp).size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Favorites", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = cs.onSurface, modifier = Modifier.weight(1f))
-                    GlassIconButton(Icons.Filled.Close, "Hide favorites", onClick = { paneState.showFavorites = false }, size = 34.dp, iconSize = 18.dp)
+                    Text(L("Favorites"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = cs.onSurface, modifier = Modifier.weight(1f))
+                    GlassIconButton(Icons.Filled.Close, L("Hide favorites"), onClick = { paneState.showFavorites = false }, size = 34.dp, iconSize = 18.dp)
                 } else {
                     DriveChip(paneState, iconOnly = narrow)
                     PaneCrumbs(paneState, currentFile, onNavigate, Modifier.weight(1f))
-                    GlassIconButton(Icons.Filled.StarBorder, "Show favorites", onClick = { paneState.showFavorites = true }, size = 34.dp, iconSize = 18.dp)
+                    GlassIconButton(Icons.Filled.StarBorder, L("Show favorites"), onClick = { paneState.showFavorites = true }, size = 34.dp, iconSize = 18.dp)
                     GlassIconButton(
                         when (paneState.viewMode.shownIn(dualPane)) {
                             FmViewMode.GRID -> Icons.Filled.GridView
                             FmViewMode.LIST -> Icons.Filled.ViewList
                             FmViewMode.COMPACT -> Icons.Filled.DensitySmall
                         },
-                        "View mode",
+                        L("View mode"),
                         onClick = {
                             // Grid → List → Compact → Grid (List ⇄ Compact in dual pane), for both panes
                             // at once (they share the mode); also the default for a fresh start.
@@ -808,7 +809,7 @@ private fun rememberEntryVisual(file: Loc, apkIconPx: Int): EntryVisual {
     if (isDir && itemCount == null) {
         LaunchedEffect(file.id, modified) { itemCount = ChildCount.count(context, file) }
     }
-    val countLabel = itemCount?.takeIf { it >= 0 }?.let { if (it == 1) "1 item" else "$it items" }
+    val countLabel = itemCount?.takeIf { it >= 0 }?.let { if (it == 1) L("1 item") else L("%1\$s items", it) }
     val detail = if (isDir) countLabel.orEmpty() else StringUtils.formatBytes(file.size)
     val ext = File(file.name).extension.lowercase()
     var exeIcon by remember(file.id) { mutableStateOf<ImageBitmap?>(null) }
@@ -956,7 +957,7 @@ private fun AuroraFileRow(
         if (showActions) {
             Box {
                 GlassIconButton(
-                    Icons.Filled.MoreVert, "Actions",
+                    Icons.Filled.MoreVert, L("Actions"),
                     onClick = actions.onMenu,
                     size = if (dense || narrow) 30.dp else 38.dp,
                     iconSize = when { dense -> 16.dp; narrow -> 18.dp; else -> 19.dp },
@@ -1036,7 +1037,7 @@ private fun AuroraGridTile(
         ) { SelectionMark(selected, size = 20.dp) }
         if (showActions && !selectionMode) {
             GlassIconButton(
-                Icons.Filled.MoreVert, "Actions", onClick = actions.onMenu,
+                Icons.Filled.MoreVert, L("Actions"), onClick = actions.onMenu,
                 size = 30.dp, iconSize = 17.dp,
                 modifier = Modifier.align(Alignment.TopEnd).padding(4.dp),
             )
@@ -1069,7 +1070,7 @@ private fun AuroraFavoritesList(
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 2.dp), horizontalArrangement = Arrangement.End) {
                 GlassChip(
-                    "Pin current folder",
+                    L("Pin current folder"),
                     onClick = { if (!currentAlreadyPinned && currentDir != null) onPinCurrent() },
                     leading = { Icon(Icons.Filled.PushPin, null, tint = if (currentAlreadyPinned) cs.onSurfaceVariant else cs.primary, modifier = Modifier.size(15.dp)) },
                     modifier = Modifier.graphicsLayer { alpha = if (currentAlreadyPinned || currentDir == null) 0.5f else 1f },
@@ -1080,7 +1081,7 @@ private fun AuroraFavoritesList(
             item {
                 Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        "No favorites yet — pin a folder with its ⋮ menu to jump back here fast.",
+                        L("No favorites yet — pin a folder with its ⋮ menu to jump back here fast."),
                         color = cs.onSurfaceVariant, fontSize = 13.sp, textAlign = TextAlign.Center,
                         modifier = Modifier.padding(horizontal = 28.dp),
                     )
@@ -1114,7 +1115,7 @@ private fun AuroraFavoritesList(
                             Text(loc.displayPath, color = cs.onSurfaceVariant, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
-                    GlassIconButton(Icons.Filled.Star, "Remove from favorites", onClick = { onUnpin(file) }, tint = cs.primary, size = 40.dp, iconSize = 20.dp)
+                    GlassIconButton(Icons.Filled.Star, L("Remove from favorites"), onClick = { onUnpin(file) }, tint = cs.primary, size = 40.dp, iconSize = 20.dp)
                 }
             }
         }
@@ -1176,7 +1177,7 @@ private fun OperationCapsule(label: String, progress: Float?, onCancel: (() -> U
             Text("$label$pct", color = cs.onSurfaceVariant, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(vertical = 8.dp))
             if (onCancel != null) {
                 Text(
-                    "Cancel", color = cs.primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                    L("Cancel"), color = cs.primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(CapsuleShape).clickable(onClick = onCancel).padding(horizontal = 12.dp, vertical = 8.dp),
                 )
             }
@@ -1212,7 +1213,7 @@ internal fun GlassSearchField(value: String, onValueChange: (String) -> Unit, pl
             )
         }
         if (value.isNotEmpty()) {
-            GlassIconButton(Icons.Filled.Close, "Clear filter", onClick = { onValueChange("") }, size = 34.dp, iconSize = 16.dp)
+            GlassIconButton(Icons.Filled.Close, L("Clear filter"), onClick = { onValueChange("") }, size = 34.dp, iconSize = 16.dp)
         }
     }
 }
@@ -1230,7 +1231,7 @@ internal fun AuroraFmHeader(active: PaneState, pickMode: Boolean, onOpenServer: 
     val server by ServerManager.state.collectAsState()
     val driveLabel = if (active.isAlt && !active.isArchive) active.altLabel else describeLocation(File(active.path)).driveLabel
     val title = when {
-        active.showFavorites -> "Favorites"
+        active.showFavorites -> L("Favorites")
         active.isAlt -> active.currentLoc.name.ifBlank { active.altLabel }
         active.path == active.rootPath -> driveLabel
         else -> File(active.path).name.ifBlank { active.path }
@@ -1239,8 +1240,8 @@ internal fun AuroraFmHeader(active: PaneState, pickMode: Boolean, onOpenServer: 
         if (active.isAlt) 0L else runCatching { File(active.path).usableSpace }.getOrDefault(0L)
     }
     val subtitle = when {
-        active.isArchive -> "${(active.altStack.firstOrNull() as? Loc.ArchiveLoc)?.archive?.name ?: "Archive"} · read-only"
-        free > 0 -> "$driveLabel · ${StringUtils.formatBytes(free)} free"
+        active.isArchive -> L("%1\$s · read-only", (active.altStack.firstOrNull() as? Loc.ArchiveLoc)?.archive?.name ?: L("Archive"))
+        free > 0 -> L("%1\$s · %2\$s free", driveLabel, StringUtils.formatBytes(free))
         else -> driveLabel
     }
     Row(
@@ -1297,7 +1298,7 @@ internal fun AuroraFmChrome(
 
     val buttons: @Composable (vertical: Boolean, size: Dp) -> Unit = { vertical, size ->
         GlassIconButton(
-            Icons.Filled.ArrowBack, "Back",
+            Icons.Filled.ArrowBack, L("Back"),
             onClick = {
                 if (active.isAlt) active.altUp()
                 else {
@@ -1308,10 +1309,10 @@ internal fun AuroraFmChrome(
             enabled = active.canGoUp,
             size = size,
         )
-        if (onHome != null) GlassIconButton(Icons.Filled.Home, "Home", onClick = onHome, size = size)
-        if (vertical && !pickMode) GlassIconButton(Icons.Filled.ViewColumn, if (dualPane) "Single pane" else "Dual pane", onClick = onToggleDualPane, selected = dualPane, size = size)
+        if (onHome != null) GlassIconButton(Icons.Filled.Home, L("Home"), onClick = onHome, size = size)
+        if (vertical && !pickMode) GlassIconButton(Icons.Filled.ViewColumn, if (dualPane) L("Single pane") else L("Dual pane"), onClick = onToggleDualPane, selected = dualPane, size = size)
         GlassIconButton(
-            Icons.Filled.Search, "Search",
+            Icons.Filled.Search, L("Search"),
             onClick = { active.showSearch = !active.showSearch; if (!active.showSearch) active.searchQuery = "" },
             selected = active.showSearch,
             enabled = browsing,
@@ -1320,20 +1321,20 @@ internal fun AuroraFmChrome(
         if (!pickMode) {
             var newMenu by remember { mutableStateOf(false) }
             Box(Modifier.padding(if (vertical) PaddingValues(vertical = 3.dp) else PaddingValues(horizontal = 3.dp))) {
-                AccentFab(Icons.Filled.Add, "New folder or file", onClick = { newMenu = true }, enabled = canNew, size = size + 4.dp)
+                AccentFab(Icons.Filled.Add, L("New folder or file"), onClick = { newMenu = true }, enabled = canNew, size = size + 4.dp)
                 BfeDropdownMenu(expanded = newMenu, onDismissRequest = { newMenu = false }) { FmNewMenuItems(active, onDone = { newMenu = false }) }
             }
         }
         var sortMenu by remember { mutableStateOf(false) }
         Box {
-            GlassIconButton(Icons.Filled.Sort, "Sort", onClick = { sortMenu = true }, enabled = browsing, size = size)
+            GlassIconButton(Icons.Filled.Sort, L("Sort"), onClick = { sortMenu = true }, enabled = browsing, size = size)
             BfeDropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) { FmSortMenuItems(active, prefs, onDone = { sortMenu = false }) }
         }
-        if (!vertical && !pickMode) GlassIconButton(Icons.Filled.ViewColumn, if (dualPane) "Single pane" else "Dual pane", onClick = onToggleDualPane, selected = dualPane, size = size)
+        if (!vertical && !pickMode) GlassIconButton(Icons.Filled.ViewColumn, if (dualPane) L("Single pane") else L("Dual pane"), onClick = onToggleDualPane, selected = dualPane, size = size)
         if (!pickMode) {
             var tools by remember { mutableStateOf(false) }
             Box {
-                GlassIconButton(Icons.Filled.MoreVert, "More", onClick = { tools = true }, size = size)
+                GlassIconButton(Icons.Filled.MoreVert, L("More"), onClick = { tools = true }, size = size)
                 BfeDropdownMenu(expanded = tools, onDismissRequest = { tools = false }) { FmToolsMenuItems(active, browsing, onOpenSettings, onDone = { tools = false }) }
             }
         }
@@ -1384,15 +1385,15 @@ private fun SelectionPill(sel: PaneSelectionUi, wide: Boolean, modifier: Modifie
             .padding(horizontal = 8.dp, vertical = 6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            GlassIconButton(Icons.Filled.Close, "Done", onClick = sel.onDone, size = 32.dp, iconSize = 17.dp)
+            GlassIconButton(Icons.Filled.Close, L("Done"), onClick = sel.onDone, size = 32.dp, iconSize = 17.dp)
             Spacer(Modifier.width(4.dp))
             AnimatedContent(targetState = sel.count, label = "selCount", transitionSpec = {
                 (slideInVertically { if (targetState > initialState) it else -it } + fadeIn()) togetherWith
                     (slideOutVertically { if (targetState > initialState) -it else it } + fadeOut())
-            }) { n -> Text("$n selected", color = cs.onSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+            }) { n -> Text(L("%1\$s selected", n), color = cs.onSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
             Spacer(Modifier.width(8.dp))
             Text(
-                if (sel.allSelected) "None" else "All",
+                if (sel.allSelected) L("None") else L("All"),
                 color = cs.primary, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clip(CapsuleShape).clickable(onClick = sel.onToggleAll).padding(horizontal = 10.dp, vertical = 6.dp),
             )
@@ -1489,7 +1490,7 @@ internal fun AuroraPaneDivider(
                 },
             )
             .pointerInput(Unit) { detectTapGestures(onDoubleTap = { settleTo(0.5f, 0f) }) }
-            .semantics { contentDescription = "Resize panes" },
+            .semantics { contentDescription = L("Resize panes") },
     ) {
         Box(
             Modifier

@@ -1,5 +1,6 @@
 package com.the412banner.bfe.nearby
 
+import com.the412banner.bfe.i18n.L
 import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.IOException
@@ -26,7 +27,7 @@ object NearbyClient {
             raw.soTimeout = HANDSHAKE_MS
             val s = identity.wrap(raw, server = false)
             s.startHandshake()
-            if (NearbyIdentity.peerId(s) != expectedId) throw IOException("A different device answered")
+            if (NearbyIdentity.peerId(s) != expectedId) throw IOException(L("A different device answered"))
             return s
         } catch (e: Throwable) {
             runCatching { raw.close() }
@@ -68,7 +69,7 @@ object NearbyClient {
                 val first = post(s, input, JSONObject().put("name", myName).put("commit", NearbyPairing.commit(identity.id, mine)))
                     ?: return PairResult.Busy
                 val theirs = NearbyPairing.unhex(first.optString("nonce"))?.takeIf { it.size == NearbyPairing.NONCE_BYTES }
-                    ?: throw IOException("Unreadable answer")
+                    ?: throw IOException(L("Unreadable answer"))
                 showCode(NearbyPairing.code(identity.id, peerId, mine, theirs))
                 val answer = post(s, input, JSONObject().put("nonce", NearbyIdentity.hex(mine)))
                 if (answer?.optBoolean("ok") != true) return PairResult.Declined
@@ -104,18 +105,18 @@ object NearbyClient {
     }
 
     private fun readReply(input: InputStream): Pair<Int, JSONObject> {
-        val status = NearbyServer.readLine(input)?.split(' ')?.getOrNull(1)?.toIntOrNull() ?: throw IOException("The other device closed the connection")
+        val status = NearbyServer.readLine(input)?.split(' ')?.getOrNull(1)?.toIntOrNull() ?: throw IOException(L("The other device closed the connection"))
         var length = 0
         while (true) {
-            val l = NearbyServer.readLine(input) ?: throw IOException("The other device closed the connection")
+            val l = NearbyServer.readLine(input) ?: throw IOException(L("The other device closed the connection"))
             if (l.isEmpty()) break
             if (l.startsWith("content-length:", true)) length = l.substringAfter(':').trim().toIntOrNull()?.takeIf { it in 0..65536 } ?: 0
         }
         val b = ByteArray(length)
         var n = 0
-        while (n < length) { val r = input.read(b, n, length - n); if (r < 0) throw IOException("The other device closed the connection"); n += r }
+        while (n < length) { val r = input.read(b, n, length - n); if (r < 0) throw IOException(L("The other device closed the connection")); n += r }
         if (status == 429) return status to JSONObject()
-        if (status != 200) throw IOException("The other device refused ($status)")
+        if (status != 200) throw IOException(L("The other device refused (%1\$s)", status))
         return status to JSONObject(String(b, Charsets.UTF_8))
     }
 }

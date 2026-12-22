@@ -1,5 +1,6 @@
 package com.the412banner.bfe.apk
 
+import com.the412banner.bfe.i18n.L
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -116,7 +117,7 @@ class ApkJobService : Service() {
 
         @Volatile private var cancelled = false
 
-        fun busyReason(): String? = if (ApkJobManager.current.isRunning) "Another APK job is already running" else null
+        fun busyReason(): String? = if (ApkJobManager.current.isRunning) L("Another APK job is already running") else null
 
         fun start(ctx: Context, req: ApkJobRequest): Long {
             val app = ctx.applicationContext
@@ -151,8 +152,8 @@ class ApkJobService : Service() {
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         if (nm.getNotificationChannel(CHANNEL_ID) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "APK tools", NotificationManager.IMPORTANCE_LOW).apply {
-                    description = "Shows APK clone / sign progress and keeps it running in the background"
+                NotificationChannel(CHANNEL_ID, L("APK tools"), NotificationManager.IMPORTANCE_LOW).apply {
+                    description = L("Shows APK clone / sign progress and keeps it running in the background")
                     setShowBadge(false)
                 }
             )
@@ -207,7 +208,7 @@ class ApkJobService : Service() {
                 } else if (req.kind == ApkJobKind.PATCH) {
                     stage(ApkJobStage.WRITING)
                     ApkPatch.write(File(req.input), req.replacements.mapValues { File(it.value) }, unsigned) { cancelled }
-                    fixups += req.replacements.keys.sorted().map { "Replaced $it" }
+                    fixups += req.replacements.keys.sorted().map { L("Replaced %1\$s", it) }
                     extractNative = runCatching { ApkRewriter.inspect(unsigned).extractNativeLibs }.getOrNull()
                     toSign = unsigned
                 } else {
@@ -227,14 +228,14 @@ class ApkJobService : Service() {
                 if (cancelled) throw ApkRewriter.Cancelled()
                 stage(ApkJobStage.VERIFYING)
                 val v = ApkSigning.verify(out)
-                if (!v.verified) throw IOException("Signature didn't verify: ${v.errors.firstOrNull() ?: "unknown"}")
+                if (!v.verified) throw IOException(L("Signature didn't verify: %1\$s", v.errors.firstOrNull() ?: "unknown"))
                 val misaligned = runCatching { ApkSigning.misalignedEntries(out, pageAlign) }.getOrDefault(emptyList())
-                if (misaligned.isNotEmpty()) warnings += "Alignment audit: ${misaligned.size} stored entries off-boundary (${misaligned.first()})"
-                else fixups += "zip-aligned: stored entries on 4 bytes, native libs on ${pageAlign / 1024} KB pages"
-                fixups += "Signed with ${req.key.displayName} (" + listOfNotNull(
+                if (misaligned.isNotEmpty()) warnings += L("Alignment audit: %1\$s stored entries off-boundary (%2\$s)", misaligned.size, misaligned.first())
+                else fixups += L("zip-aligned: stored entries on 4 bytes, native libs on %1\$s KB pages", pageAlign / 1024)
+                fixups += L("Signed with %1\$s (", req.key.displayName) + listOfNotNull(
                     "v1".takeIf { v.v1 }, "v2".takeIf { v.v2 }, "v3".takeIf { v.v3 },
                 ).joinToString("+") + ")"
-                if (inPlace && !out.renameTo(finalOut)) throw IOException("Couldn't replace ${finalOut.name} (is its folder writable?)")
+                if (inPlace && !out.renameTo(finalOut)) throw IOException(L("Couldn't replace %1\$s (is its folder writable?)", finalOut.name))
                 val meta = runCatching { ApkRewriter.inspect(finalOut) }.getOrNull()
                 val report = ApkJobReport(
                     outputPath = finalOut.absolutePath, fixups = fixups, warnings = warnings,
@@ -295,7 +296,7 @@ class ApkJobService : Service() {
             .setOnlyAlertOnce(true)
             .setProgress(100, (s.fraction * 100).toInt(), false)
             .setContentIntent(tapIntent())
-            .addAction(Notification.Action.Builder(null, "Cancel", cancel).build())
+            .addAction(Notification.Action.Builder(null, L("Cancel"), cancel).build())
             .build()
     }
 
@@ -305,9 +306,9 @@ class ApkJobService : Service() {
 
     private fun postTerminal(s: ApkJobState) {
         val (title, text) = when (s.stage) {
-            ApkJobStage.DONE -> "APK ready" to "${File(s.outputPath).name}" + (s.report?.let { r -> " — ${r.packageName ?: ""} ${r.versionName ?: ""}" } ?: "")
-            ApkJobStage.CANCELLED -> "APK job cancelled" to s.sourceName
-            else -> "APK job failed" to (s.error ?: s.sourceName)
+            ApkJobStage.DONE -> L("APK ready") to "${File(s.outputPath).name}" + (s.report?.let { r -> " — ${r.packageName ?: ""} ${r.versionName ?: ""}" } ?: "")
+            ApkJobStage.CANCELLED -> L("APK job cancelled") to s.sourceName
+            else -> L("APK job failed") to (s.error ?: s.sourceName)
         }
         val n = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download_done)

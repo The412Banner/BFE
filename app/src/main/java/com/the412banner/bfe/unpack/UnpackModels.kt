@@ -1,5 +1,6 @@
 package com.the412banner.bfe.unpack
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import androidx.preference.PreferenceManager
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,9 +22,9 @@ enum class PowerMode { AUTO, MAX, MANUAL }
 
 /** The Read-buffer knob. Sizes the pipe drain in [SevenZip.extract]; a real FUSE-throughput lever. */
 enum class ReadBuffer(val bytes: Int, val label: String) {
-    KB256(256 * 1024, "256 KB"),
-    MB1(1024 * 1024, "1 MB"),
-    MB4(4 * 1024 * 1024, "4 MB"),
+    KB256(256 * 1024, L("256 KB")),
+    MB1(1024 * 1024, L("1 MB")),
+    MB4(4 * 1024 * 1024, L("4 MB")),
 }
 
 /**

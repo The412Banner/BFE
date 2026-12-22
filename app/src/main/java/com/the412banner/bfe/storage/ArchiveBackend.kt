@@ -1,5 +1,6 @@
 package com.the412banner.bfe.storage
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.util.Log
 import com.the412banner.bfe.core.FileUtils
@@ -24,7 +25,7 @@ import java.security.MessageDigest
 sealed class ArchiveException(message: String) : java.io.IOException(message) {
     /** The archive needs a password: none was given yet, or [wrong] = the one given didn't work. */
     class PasswordNeeded(val wrong: Boolean) :
-        ArchiveException(if (wrong) "Wrong password" else "This archive is password-protected")
+        ArchiveException(if (wrong) L("Wrong password") else L("This archive is password-protected"))
     class NotArchive(message: String) : ArchiveException(message)
     class NoSpace(message: String) : ArchiveException(message)
     class Failed(message: String) : ArchiveException(message)
@@ -61,7 +62,7 @@ class ArchiveIndex(
     fun loc(e: ArchiveEntry) = Loc.ArchiveLoc(source, e.path, e.name, e.isDir, e.size, e.modified)
     fun entryFor(loc: Loc.ArchiveLoc): ArchiveEntry? = tree.entry(loc.inner)
     /** "zip", or "tar in zstd" for an unpacked compressed tar. */
-    val formatLabel: String get() = listOfNotNull(type, outerType?.let { "in $it" }).joinToString(" ").ifEmpty { "archive" }
+    val formatLabel: String get() = listOfNotNull(type, outerType?.let { L("in %1\$s", it) }).joinToString(" ").ifEmpty { "archive" }
 }
 
 /** Runs the bundled 7zz for browsing: cancellable from a coroutine, stdin closed so it never prompts. */
@@ -163,10 +164,10 @@ object ArchiveIndexCache {
         ArchiveTool.run(ArchiveTool.process(context, ArchiveTool.listArgs(archive, password))) { ArchiveTool.readListing(it, name) }
 
     private suspend fun build(context: Context, archive: File, stage: Stage): ArchiveIndex {
-        if (!archive.isFile) throw ArchiveException.Failed("${archive.name} is no longer there")
-        if (!SevenZip.isAvailable(context)) throw ArchiveException.Failed("BFE's 7-Zip engine is missing from this install")
+        if (!archive.isFile) throw ArchiveException.Failed(L("%1\$s is no longer there", archive.name))
+        if (!SevenZip.isAvailable(context)) throw ArchiveException.Failed(L("BFE's 7-Zip engine is missing from this install"))
         val password = ArchivePasswords.get(archive) ?: ""
-        stage.update("Reading ${archive.name}…", -1)
+        stage.update(L("Reading %1\$s…", archive.name), -1)
         val l = list(context, archive, archive.name, password)
         val warning = when (val o = SltOutcome.of(l.exit, l.stderr, l.listing)) {
             is SltOutcome.NeedsPassword -> throw ArchiveException.PasswordNeeded(wrong = password.isNotEmpty())
@@ -215,9 +216,9 @@ object ArchiveIndexCache {
             ?: outer.props["Method"]?.let { CONTENT_SIZE.find(it)?.groupValues?.get(1)?.toLongOrNull() } ?: 0L
         if (need > 0 && need + ArchiveCache.SPACE_MARGIN > context.cacheDir.usableSpace) {
             dir.deleteRecursively()
-            throw ArchiveException.NoSpace("Opening ${archive.name} needs ${StringUtils.formatBytes(need)} free for its inner ${entry.name}")
+            throw ArchiveException.NoSpace(L("Opening %1\$s needs %2\$s free for its inner %3\$s", archive.name, StringUtils.formatBytes(need), entry.name))
         }
-        val label = "Unpacking ${entry.name}…"
+        val label = L("Unpacking %1\$s…", entry.name)
         stage.update(label, 0)
         try {
             val tmp = File(dir, "x")
@@ -264,7 +265,7 @@ internal object ArchiveCache {
     fun ensureSpace(dir: File, need: Long, what: String) {
         val free = runCatching { dir.usableSpace }.getOrDefault(0L)
         if (need > 0 && free > 0 && need + SPACE_MARGIN > free) {
-            throw ArchiveException.NoSpace("Not enough space for $what (${StringUtils.formatBytes(need)} needed, ${StringUtils.formatBytes(free)} free)")
+            throw ArchiveException.NoSpace(L("Not enough space for %1\$s (%2\$s needed, %3\$s free)", what, StringUtils.formatBytes(need), StringUtils.formatBytes(free)))
         }
     }
 }
@@ -313,7 +314,7 @@ object ArchiveExtract {
         }
         val text = synchronized(err) { err.toString() }
         if (text.contains("wrong password", ignoreCase = true)) throw ArchiveException.PasswordNeeded(wrong = password.isNotEmpty())
-        if (exit >= 2) throw ArchiveException.Failed(SltOutcome.lastMessage(text) ?: "7-Zip stopped with exit code $exit")
+        if (exit >= 2) throw ArchiveException.Failed(SltOutcome.lastMessage(text) ?: L("7-Zip stopped with exit code %1\$s", exit))
         Unit
     }
 
@@ -361,18 +362,18 @@ object ArchiveExtract {
         }
         if (todo.isNotEmpty()) {
             val pick = todo.map { entries[it] }
-            ArchiveCache.ensureSpace(context.cacheDir, pick.sumOf { it.size }, "BFE's cache")
+            ArchiveCache.ensureSpace(context.cacheDir, pick.sumOf { it.size }, L("BFE's cache"))
             val tmp = File(viewDir, ".x${System.nanoTime()}")
             try {
                 run(context, index.backing, index.tree.extractNames(pick), tmp, password, onPercent)
                 normaliseLayout(tmp, pick.asSequence())
                 for (i in todo) {
                     val e = entries[i]
-                    val got = produced(tmp, e) ?: throw ArchiveException.Failed("7-Zip didn't produce ${e.name}")
+                    val got = produced(tmp, e) ?: throw ArchiveException.Failed(L("7-Zip didn't produce %1\$s", e.name))
                     val want = File(viewDir, e.path)
                     want.parentFile?.mkdirs()
                     want.delete()
-                    if (!got.renameTo(want)) throw ArchiveException.Failed("Couldn't cache ${e.name}")
+                    if (!got.renameTo(want)) throw ArchiveException.Failed(L("Couldn't cache %1\$s", e.name))
                     result[i] = want
                 }
             } finally {
@@ -412,8 +413,8 @@ object ArchiveExtract {
             destFile != null -> File(destFile, ".bfe-extract-${System.currentTimeMillis()}")
             else -> File(context.cacheDir, "arc-extract-${System.currentTimeMillis()}")
         }
-        ArchiveCache.ensureSpace(if (destFile != null) destFile else context.cacheDir, need, dest.name.ifBlank { "the destination" })
-        val label = if (items.size == 1) "Extracting ${items[0].entry.name}" else "Extracting ${items.size} items"
+        ArchiveCache.ensureSpace(if (destFile != null) destFile else context.cacheDir, need, dest.name.ifBlank { L("the destination") })
+        val label = if (items.size == 1) L("Extracting %1\$s", items[0].entry.name) else L("Extracting %1\$s items", items.size)
         onStage(label, 0f)
         var failed = 0
         try {
@@ -428,7 +429,7 @@ object ArchiveExtract {
                     if (p.replace && target.isFile && got.isFile) target.delete()
                     FileUtils.moveWithProgress(got, target, null)
                 } else {
-                    onStage("Copying ${p.targetName} into ${dest.name}…", null)
+                    onStage(L("Copying %1\$s into %2\$s…", p.targetName, dest.name), null)
                     StorageTransfer.copyInto(context, Loc.FileLoc(got), dest, p.targetName)
                 }
                 if (!ok) failed++

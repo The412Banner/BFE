@@ -1,5 +1,6 @@
 package com.the412banner.bfe.pack
 
+import com.the412banner.bfe.i18n.L
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -50,10 +51,10 @@ enum class PackFormat(
  * zstd-jni (1 fastest … 19 slow; 19 is what the Winlator content catalogs ship at).
  */
 enum class PackLevel(val label: String, val mx: Int, val zstd: Int) {
-    STORE("Store", 0, 1),
-    FAST("Fast", 1, 3),
-    NORMAL("Normal", 5, 6),
-    MAX("Max", 9, 19),
+    STORE(L("Store"), 0, 1),
+    FAST(L("Fast"), 1, 3),
+    NORMAL(L("Normal"), 5, 6),
+    MAX(L("Max"), 9, 19),
 }
 
 /**

@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.svg
 
+import com.the412banner.bfe.i18n.L
 import android.net.Uri
 import android.util.Base64
 import android.webkit.WebView
@@ -65,37 +66,37 @@ internal fun SvgViewerScreen(path: String?, uri: Uri?, name: String, onClose: ()
         state = withContext<SvgState>(Dispatchers.IO) {
             runCatching<SvgState> {
                 val file = ToolFiles.readable(context, path, uri, name, "svg")
-                if (file.length() > MAX_SVG) return@runCatching SvgState.Failed("Too big to show", "SVG files up to 32 MB can be shown.")
+                if (file.length() > MAX_SVG) return@runCatching SvgState.Failed(L("Too big to show"), L("SVG files up to 32 MB can be shown."))
                 val bytes = readSvg(file)
                 val head = String(bytes, 0, minOf(bytes.size, 1 shl 20), Charsets.UTF_8)
                 if (!head.contains("<svg", ignoreCase = true)) {
-                    SvgState.Failed("This isn't an SVG drawing", "The file has no <svg> markup.")
+                    SvgState.Failed(L("This isn't an SVG drawing"), L("The file has no <svg> markup."))
                 } else {
                     SvgState.Ready(Base64.encodeToString(bytes, Base64.NO_WRAP), file.length())
                 }
-            }.getOrElse { SvgState.Failed("Couldn't open the file", it.message ?: "The file couldn't be read.") }
+            }.getOrElse { SvgState.Failed(L("Couldn't open the file"), it.message ?: L("The file couldn't be read.")) }
         }
     }
 
     Column(Modifier.fillMaxSize()) {
         DocTopBar(
             title = name,
-            subtitle = (state as? SvgState.Ready)?.let { "SVG · ${StringUtils.formatBytes(it.bytes)}" },
+            subtitle = (state as? SvgState.Ready)?.let { L("SVG · %1\$s", StringUtils.formatBytes(it.bytes)) },
             onBack = onClose,
         ) {
             if (state is SvgState.Ready) {
                 IconButton(onClick = { bg = SvgBackground.entries[(bg.ordinal + 1) % SvgBackground.entries.size] }) {
                     when (bg) {
-                        SvgBackground.LIGHT -> Icon(Icons.Filled.LightMode, "Background: light")
-                        SvgBackground.DARK -> Icon(Icons.Filled.DarkMode, "Background: dark")
-                        SvgBackground.CHECKER -> Icon(Icons.Filled.GridOn, "Background: checkerboard")
+                        SvgBackground.LIGHT -> Icon(Icons.Filled.LightMode, L("Background: light"))
+                        SvgBackground.DARK -> Icon(Icons.Filled.DarkMode, L("Background: dark"))
+                        SvgBackground.CHECKER -> Icon(Icons.Filled.GridOn, L("Background: checkerboard"))
                     }
                 }
             }
         }
         DocSurface(Modifier.weight(1f)) {
             when (val st = state) {
-                SvgState.Loading -> DocNotice(Icons.Filled.Brush, "Opening…", null)
+                SvgState.Loading -> DocNotice(Icons.Filled.Brush, L("Opening…"), null)
                 is SvgState.Failed -> DocNotice(Icons.Filled.ErrorOutline, st.title, st.message)
                 is SvgState.Ready -> {
                     var web by remember { mutableStateOf<WebView?>(null) }

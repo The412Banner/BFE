@@ -6,6 +6,7 @@
 
 package com.the412banner.bfe.ui.screens.categories
 
+import com.the412banner.bfe.i18n.L
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -251,11 +252,11 @@ fun CategoryScreen(
     fun openItem(item: MediaItem) {
         val f = item.file
         if (!f.exists()) {
-            AppSnackbar.show(context, "${item.name} is no longer there")
+            AppSnackbar.show(context, L("%1\$s is no longer there", item.name))
             reloadTick++
             return
         }
-        val uri = shareUri(context, f) ?: run { AppSnackbar.show(context, "Couldn't open ${item.name}"); return }
+        val uri = shareUri(context, f) ?: run { AppSnackbar.show(context, L("Couldn't open %1\$s", item.name)); return }
         openWith = CategoryOpenWith(item, uri, guessMime(item.name, item.mime))
     }
 
@@ -271,8 +272,8 @@ fun CategoryScreen(
         val send = if (uris.size == 1) Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris.first())
         else Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
         send.setType(type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        runCatching { context.startActivity(Intent.createChooser(send, if (uris.size == 1) "Share ${list.first().name}" else "Share ${uris.size} files")) }
-            .onFailure { AppSnackbar.show(context, "Couldn't share") }
+        runCatching { context.startActivity(Intent.createChooser(send, if (uris.size == 1) L("Share %1\$s", list.first().name) else L("Share %1\$s files", uris.size))) }
+            .onFailure { AppSnackbar.show(context, L("Couldn't share")) }
     }
 
     fun endSelection() { selectionMode = false; selected = emptySet() }
@@ -314,9 +315,9 @@ fun CategoryScreen(
             AppSnackbar.show(
                 context,
                 when {
-                    failed > 0 -> "$done $verb, $failed failed"
-                    skipped > 0 -> "$done $verb, $skipped already there"
-                    else -> "$done item${if (done == 1) "" else "s"} $verb to ${dest.name.ifBlank { dest.path }}"
+                    failed > 0 -> L("%1\$s %2\$s, %3\$s failed", done, verb, failed)
+                    skipped > 0 -> L("%1\$s %2\$s, %3\$s already there", done, verb, skipped)
+                    else -> (if (done == 1) L("%1\$s item %2\$s to %3\$s", done, verb, dest.name.ifBlank { dest.path }) else L("%1\$s items %2\$s to %3\$s", done, verb, dest.name.ifBlank { dest.path }))
                 },
             )
         }
@@ -329,14 +330,14 @@ fun CategoryScreen(
             var failed = 0
             val gone = HashSet<Long>()
             list.forEachIndexed { i, item ->
-                opLabel = "Deleting ${i + 1}/${list.size} — ${item.name}"
+                opLabel = L("Deleting %1\$s/%2\$s — %3\$s", i + 1, list.size, item.name)
                 val ok = withContext(Dispatchers.IO) { val f = item.file; !f.exists() || FileUtils.delete(f) }
                 if (ok) gone += item.id else failed++
             }
             MediaScannerConnection.scanFile(context.applicationContext, list.map { it.path }.toTypedArray(), null, null)
             allItems = allItems?.filterNot { it.id in gone }
             opJob = null
-            if (failed > 0) AppSnackbar.show(context, "$failed couldn't be deleted")
+            if (failed > 0) AppSnackbar.show(context, L("%1\$s couldn't be deleted", failed))
         }
     }
 
@@ -365,24 +366,24 @@ fun CategoryScreen(
                         }
                     })
                 }
-                add(SheetAction("Show in folder", Icons.Filled.FolderOpen) { f.parentFile?.let(onShowInFolder) })
+                add(SheetAction(L("Show in folder"), Icons.Filled.FolderOpen) { f.parentFile?.let(onShowInFolder) })
                 if (lower.endsWith(".apk")) {
-                    add(SheetAction("Install", SheetIcons.Install) {
+                    add(SheetAction(L("Install"), SheetIcons.Install) {
                         runCatching {
                             context.startActivity(Intent(Intent.ACTION_VIEW).apply {
                                 setDataAndType(req.uri, "application/vnd.android.package-archive")
                                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
                             })
-                        }.onFailure { AppSnackbar.show(context, "Couldn't start the installer") }
+                        }.onFailure { AppSnackbar.show(context, L("Couldn't start the installer")) }
                     })
                 }
                 val isInno = com.the412banner.bfe.unpack.SevenZip.isInnoSetup(f)
                 if (isInno || com.the412banner.bfe.unpack.SevenZip.looksLikeArchive(f)) {
-                    add(SheetAction(if (isInno) "Unpack / Install…" else "Extract to…", SheetIcons.ExtractTo) {
+                    add(SheetAction(if (isInno) L("Unpack / Install…") else L("Extract to…"), SheetIcons.ExtractTo) {
                         context.startActivity(UnpackArchiveActivity.intent(context, f.absolutePath))
                     })
                 }
-                add(SheetAction("Share", Icons.Filled.Share) { share(listOf(item)) })
+                add(SheetAction(L("Share"), Icons.Filled.Share) { share(listOf(item)) })
             }
         }
         OpenWithSheet(
@@ -399,39 +400,39 @@ fun CategoryScreen(
         val victims = pendingDelete
         OutlinedAlertDialog(
             onDismissRequest = { pendingDelete = emptyList() },
-            title = { Text("Delete ${victims.size} file${if (victims.size == 1) "" else "s"}?") },
+            title = { Text((if (victims.size == 1) L("Delete %1\$s file?", victims.size) else L("Delete %1\$s files?", victims.size))) },
             text = {
                 Column {
-                    Text("This can't be undone.")
+                    Text(L("This can't be undone."))
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "Frees ${StringUtils.formatBytes(victims.sumOf { it.size.coerceAtLeast(0L) })}",
+                        L("Frees %1\$s", StringUtils.formatBytes(victims.sumOf { it.size.coerceAtLeast(0L) })),
                         color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
                     )
                     Spacer(Modifier.height(6.dp))
                     victims.take(5).forEach { Text("• ${it.name}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
-                    if (victims.size > 5) Text("…and ${victims.size - 5} more", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    if (victims.size > 5) Text(L("…and %1\$s more", victims.size - 5), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 }
             },
             confirmButton = {
                 TextButton(onClick = { pendingDelete = emptyList(); delete(victims) }) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                    Text(L("Delete"), color = MaterialTheme.colorScheme.error)
                 }
             },
-            dismissButton = { TextButton(onClick = { pendingDelete = emptyList() }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { pendingDelete = emptyList() }) { Text(L("Cancel")) } },
         )
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             CategoryTopBar(
-                title = if (selectionMode) "${selected.size} selected" else category.title,
-                subtitle = if (selectionMode) null else allItems?.let { "${it.size} file${if (it.size == 1) "" else "s"} · ${StringUtils.formatBytes(totalBytes)}" },
+                title = if (selectionMode) L("%1\$s selected", selected.size) else category.title,
+                subtitle = if (selectionMode) null else allItems?.let { (if (it.size == 1) L("%1\$s file · %2\$s", it.size, StringUtils.formatBytes(totalBytes)) else L("%1\$s files · %2\$s", it.size, StringUtils.formatBytes(totalBytes))) },
                 selectionMode = selectionMode,
                 grid = grid,
                 sortBy = sortBy,
                 sortDesc = sortDesc,
-                dateLabel = if (category == MediaCategory.RECENT) "Date added" else "Date modified",
+                dateLabel = if (category == MediaCategory.RECENT) L("Date added") else L("Date modified"),
                 onBack = { if (selectionMode) endSelection() else onBack() },
                 onSearch = { showSearch = !showSearch; if (!showSearch) query = "" },
                 onToggleView = { grid = !grid; prefs.edit().putBoolean("${prefKey}_grid", grid).apply() },
@@ -447,7 +448,7 @@ fun CategoryScreen(
                     value = query,
                     onValueChange = { query = it },
                     singleLine = true,
-                    placeholder = { Text("Search ${category.title.lowercase()}", fontSize = 13.sp) },
+                    placeholder = { Text(L("Search %1\$s", category.title.lowercase()), fontSize = 13.sp) },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                 )
             }
@@ -463,16 +464,16 @@ fun CategoryScreen(
                         .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                 ) {
-                    OutlinedButton(enabled = sel.isNotEmpty(), onClick = { share(sel) }, contentPadding = pad) { Text("Share", fontSize = 12.sp) }
-                    OutlinedButton(enabled = sel.isNotEmpty(), onClick = { pendingTransfer = PendingTransfer(sel, false) }, contentPadding = pad) { Text("Copy to…", fontSize = 12.sp) }
-                    OutlinedButton(enabled = sel.isNotEmpty(), onClick = { pendingTransfer = PendingTransfer(sel, true) }, contentPadding = pad) { Text("Move to…", fontSize = 12.sp) }
+                    OutlinedButton(enabled = sel.isNotEmpty(), onClick = { share(sel) }, contentPadding = pad) { Text(L("Share"), fontSize = 12.sp) }
+                    OutlinedButton(enabled = sel.isNotEmpty(), onClick = { pendingTransfer = PendingTransfer(sel, false) }, contentPadding = pad) { Text(L("Copy to…"), fontSize = 12.sp) }
+                    OutlinedButton(enabled = sel.isNotEmpty(), onClick = { pendingTransfer = PendingTransfer(sel, true) }, contentPadding = pad) { Text(L("Move to…"), fontSize = 12.sp) }
                     OutlinedButton(
                         enabled = sel.isNotEmpty(),
                         onClick = { pendingDelete = sel },
                         contentPadding = pad,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
-                    ) { Text("Delete", color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
-                    OutlinedButton(onClick = { endSelection() }, contentPadding = pad) { Text("Done", fontSize = 12.sp) }
+                    ) { Text(L("Delete"), color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+                    OutlinedButton(onClick = { endSelection() }, contentPadding = pad) { Text(L("Done"), fontSize = 12.sp) }
                 }
             }
 
@@ -493,7 +494,7 @@ fun CategoryScreen(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(onClick = { opJob?.cancel(); opJob = null; reloadTick++ }) { Text("Cancel", fontSize = 12.sp) }
+                        TextButton(onClick = { opJob?.cancel(); opJob = null; reloadTick++ }) { Text(L("Cancel"), fontSize = 12.sp) }
                     }
                     if (opDeterminate) {
                         LinearProgressIndicator(progress = { opProgress }, modifier = Modifier.fillMaxWidth().height(4.dp))
@@ -507,13 +508,13 @@ fun CategoryScreen(
                 val list = allItems
                 when {
                     list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                    loadFailed -> CategoryMessage(Icons.Filled.SearchOff, "Couldn't read the media library", "Android didn't let BFE list these files.")
+                    loadFailed -> CategoryMessage(Icons.Filled.SearchOff, L("Couldn't read the media library"), L("Android didn't let BFE list these files."))
                     list.isEmpty() -> CategoryMessage(
                         HomeTileStyles.of(category).icon,
-                        "No ${category.title.lowercase()} yet",
-                        if (category == MediaCategory.RECENT) "Nothing was added in the last ${MediaQueries.RECENT_DAYS} days." else null,
+                        L("No %1\$s yet", category.title.lowercase()),
+                        if (category == MediaCategory.RECENT) L("Nothing was added in the last %1\$s days.", MediaQueries.RECENT_DAYS) else null,
                     )
-                    shown.isEmpty() -> CategoryMessage(Icons.Filled.SearchOff, "No matches", "Nothing here matches “$query”.")
+                    shown.isEmpty() -> CategoryMessage(Icons.Filled.SearchOff, L("No matches"), L("Nothing here matches “%1\$s”.", query))
                     grid -> LazyVerticalGrid(
                         columns = GridCells.Adaptive(minSize = if (visualDefault) 96.dp else 104.dp),
                         contentPadding = PaddingValues(if (visualDefault) 2.dp else 8.dp),
@@ -559,7 +560,7 @@ fun CategoryScreen(
         // Destination for Copy to… / Move to…: BFE's own folder picker (can choose Download/ and roots).
         pendingTransfer?.let { t ->
             FolderPickerOverlay(
-                title = if (t.move) "Move ${t.items.size} to…" else "Copy ${t.items.size} to…",
+                title = if (t.move) L("Move %1\$s to…", t.items.size) else L("Copy %1\$s to…", t.items.size),
                 onPick = { dir -> pendingTransfer = null; transfer(t.items, dir, t.move) },
                 onDismiss = { pendingTransfer = null },
             )
@@ -592,19 +593,19 @@ private fun CategoryTopBar(
         },
         navigationIcon = {
             IconButton(onClick = onBack) {
-                Icon(if (selectionMode) Icons.Filled.Close else Icons.Filled.ArrowBack, if (selectionMode) "End selection" else "Back")
+                Icon(if (selectionMode) Icons.Filled.Close else Icons.Filled.ArrowBack, if (selectionMode) L("End selection") else L("Back"))
             }
         },
         actions = {
             if (selectionMode) {
-                IconButton(onClick = onSelectAll) { Icon(Icons.Filled.SelectAll, "Select all") }
+                IconButton(onClick = onSelectAll) { Icon(Icons.Filled.SelectAll, L("Select all")) }
             } else {
-                IconButton(onClick = onSearch) { Icon(Icons.Filled.Search, "Search") }
-                IconButton(onClick = onToggleView) { Icon(if (grid) Icons.Filled.ViewList else Icons.Filled.GridView, if (grid) "List view" else "Grid view") }
+                IconButton(onClick = onSearch) { Icon(Icons.Filled.Search, L("Search")) }
+                IconButton(onClick = onToggleView) { Icon(if (grid) Icons.Filled.ViewList else Icons.Filled.GridView, if (grid) L("List view") else L("Grid view")) }
                 Box {
-                    IconButton(onClick = { sortMenu = true }) { Icon(Icons.Filled.Sort, "Sort") }
+                    IconButton(onClick = { sortMenu = true }) { Icon(Icons.Filled.Sort, L("Sort")) }
                     BfeDropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }, modifier = Modifier.outlinedMenuCard()) {
-                        listOf("name" to "Name", "date" to dateLabel, "size" to "Size").forEach { (key, label) ->
+                        listOf("name" to L("Name"), "date" to dateLabel, "size" to L("Size")).forEach { (key, label) ->
                             DropdownMenuItem(
                                 text = { Text(if (sortBy == key) "$label  ${if (sortDesc) "↓" else "↑"}" else label) },
                                 onClick = { sortMenu = false; onSort(key) },
@@ -774,7 +775,7 @@ private fun MediaListRow(
             }
             if (!selectionMode) Box {
                 IconButton(onClick = onMenu) {
-                    Icon(Icons.Filled.MoreVert, "Actions", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Filled.MoreVert, L("Actions"), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                 }
                 BfeDropdownMenu(expanded = menuExpanded, onDismissRequest = onDismissMenu, modifier = Modifier.outlinedMenuCard()) {
                     @Composable
@@ -786,14 +787,14 @@ private fun MediaListRow(
                             onClick = { onDismissMenu(); action() },
                         )
                     }
-                    Item("Open with…", Icons.Filled.OpenInNew, action = onOpenWith)
-                    Item("Show in folder", Icons.Filled.FolderOpen, action = onShowInFolder)
-                    Item("Share", Icons.Filled.Share, action = onShare)
+                    Item(L("Open with…"), Icons.Filled.OpenInNew, action = onOpenWith)
+                    Item(L("Show in folder"), Icons.Filled.FolderOpen, action = onShowInFolder)
+                    Item(L("Share"), Icons.Filled.Share, action = onShare)
                     MenuItemDivider()
-                    Item("Copy to…", Icons.Filled.FileCopy, action = onCopy)
-                    Item("Move to…", Icons.Filled.ContentCut, action = onMove)
+                    Item(L("Copy to…"), Icons.Filled.FileCopy, action = onCopy)
+                    Item(L("Move to…"), Icons.Filled.ContentCut, action = onMove)
                     MenuItemDivider()
-                    Item("Delete", Icons.Filled.Delete, danger = true, action = onDelete)
+                    Item(L("Delete"), Icons.Filled.Delete, danger = true, action = onDelete)
                 }
             }
         }

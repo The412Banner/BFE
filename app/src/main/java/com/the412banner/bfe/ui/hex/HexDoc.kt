@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.hex
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.net.Uri
 import android.os.ParcelFileDescriptor
@@ -84,7 +85,7 @@ internal class HexDoc private constructor(
      * is cleared by [afterSave] on the main thread.
      */
     fun save(changes: Map<Long, Byte>): Int {
-        val w = writer ?: throw IOException("The file is read-only")
+        val w = writer ?: throw IOException(L("The file is read-only"))
         val keys = changes.keys.sorted()
         var i = 0
         while (i < keys.size) {
@@ -218,9 +219,9 @@ internal class HexDoc private constructor(
             val cr = context.contentResolver
             // "rw" never truncates (that is "rwt"), so a write grant edits the bytes in place.
             val rw = if (allowWrite) runCatching { cr.openFileDescriptor(uri, "rw") }.getOrNull() else null
-            val pfd: ParcelFileDescriptor = rw ?: cr.openFileDescriptor(uri, "r") ?: throw IOException("The file couldn't be opened.")
+            val pfd: ParcelFileDescriptor = rw ?: cr.openFileDescriptor(uri, "r") ?: throw IOException(L("The file couldn't be opened."))
             val size = pfd.statSize
-            if (size < 0) { pfd.close(); throw IOException("This file can only be read from start to end, not opened in the hex editor.") }
+            if (size < 0) { pfd.close(); throw IOException(L("This file can only be read from start to end, not opened in the hex editor.")) }
             val input = FileInputStream(pfd.fileDescriptor)
             val output = if (rw != null) FileOutputStream(pfd.fileDescriptor) else null
             return HexDoc(input.channel, output?.channel, listOfNotNull(input, output, pfd), size)

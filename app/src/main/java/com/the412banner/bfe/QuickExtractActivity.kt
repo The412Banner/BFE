@@ -1,5 +1,6 @@
 package com.the412banner.bfe
 
+import com.the412banner.bfe.i18n.L
 import android.app.Activity
 import android.app.NotificationManager
 import android.content.Intent
@@ -27,7 +28,7 @@ class QuickExtractActivity : Activity() {
                 UnpackService.enqueue(this, uri)
                 Toast.makeText(
                     applicationContext,
-                    if (queued) "Added to BFE's extraction queue" else "Extracting in the background — see notifications",
+                    if (queued) L("Added to BFE's extraction queue") else L("Extracting in the background — see notifications"),
                     Toast.LENGTH_SHORT,
                 ).show()
             } else {

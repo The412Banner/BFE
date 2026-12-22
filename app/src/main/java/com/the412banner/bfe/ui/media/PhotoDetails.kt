@@ -2,6 +2,7 @@
 
 package com.the412banner.bfe.ui.media
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -84,7 +85,7 @@ internal fun PhotoDetailsSheet(item: MediaRef, onDismiss: () -> Unit) {
                 .navigationBarsPadding()
                 .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
         ) {
-            Text("Details", style = MaterialTheme.typography.titleMedium)
+            Text(L("Details"), style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(12.dp))
             val r = rows
             if (r == null) {
@@ -117,10 +118,10 @@ private fun open(context: Context, item: MediaRef): InputStream? =
 private fun photoDetails(context: Context, item: MediaRef): List<Pair<String, String>> {
     val out = ArrayList<Pair<String, String>>()
     val file = item.path?.let { File(it) }
-    out += "Name" to item.name
-    file?.parentFile?.let { out += "Folder" to it.absolutePath }
+    out += L("Name") to item.name
+    file?.parentFile?.let { out += L("Folder") to it.absolutePath }
     val size = file?.length() ?: item.size
-    if (size >= 0) out += "Size" to "${StringUtils.formatBytes(size)} (${"%,d".format(size)} bytes)"
+    if (size >= 0) out += L("Size") to L("%1\$s (%2\$s bytes)", StringUtils.formatBytes(size), "%,d".format(size))
 
     val exif = runCatching {
         if (file != null) ExifInterface(file.absolutePath) else open(context, item)?.use { ExifInterface(it) }
@@ -138,32 +139,32 @@ private fun photoDetails(context: Context, item: MediaRef): List<Pair<String, St
     if (turned) { val t = w; w = h; h = t }
     if (w > 0 && h > 0) {
         val mp = w.toLong() * h / 1_000_000.0
-        out += "Resolution" to "$w × $h" + if (mp >= 0.1) " (%.1f MP)".format(mp) else ""
+        out += L("Resolution") to "$w × $h" + if (mp >= 0.1) " (%.1f MP)".format(mp) else ""
     }
-    bounds.outMimeType?.let { out += "Type" to it }
+    bounds.outMimeType?.let { out += L("Type") to it }
 
     exif?.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)?.let { raw ->
         val parsed = runCatching { SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US).parse(raw) }.getOrNull()
-        out += "Taken" to (parsed?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(it) } ?: raw)
+        out += L("Taken") to (parsed?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(it) } ?: raw)
     }
     val modified = file?.lastModified() ?: item.modified
-    if (modified > 0) out += "Modified" to DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(modified))
+    if (modified > 0) out += L("Modified") to DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(modified))
 
     if (exif != null) {
         val make = exif.getAttribute(ExifInterface.TAG_MAKE)?.trim().orEmpty()
         val model = exif.getAttribute(ExifInterface.TAG_MODEL)?.trim().orEmpty()
         val camera = if (model.startsWith(make, ignoreCase = true)) model else "$make $model".trim()
-        if (camera.isNotEmpty()) out += "Camera" to camera
-        exif.getAttribute(ExifInterface.TAG_LENS_MODEL)?.trim()?.takeIf { it.isNotEmpty() }?.let { out += "Lens" to it }
+        if (camera.isNotEmpty()) out += L("Camera") to camera
+        exif.getAttribute(ExifInterface.TAG_LENS_MODEL)?.trim()?.takeIf { it.isNotEmpty() }?.let { out += L("Lens") to it }
         val parts = ArrayList<String>()
         exif.getAttributeDouble(ExifInterface.TAG_EXPOSURE_TIME, 0.0).takeIf { it > 0 }?.let { t ->
             parts += if (t < 1) "1/${(1 / t).roundToInt()} s" else "%.1f s".format(t)
         }
         exif.getAttributeDouble(ExifInterface.TAG_F_NUMBER, 0.0).takeIf { it > 0 }?.let { parts += "f/%.1f".format(it) }
-        exif.getAttributeInt(ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY, 0).takeIf { it > 0 }?.let { parts += "ISO $it" }
+        exif.getAttributeInt(ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY, 0).takeIf { it > 0 }?.let { parts += L("ISO %1\$s", it) }
         exif.getAttributeDouble(ExifInterface.TAG_FOCAL_LENGTH, 0.0).takeIf { it > 0 }?.let { parts += "%.1f mm".format(it) }
-        if (parts.isNotEmpty()) out += "Exposure" to parts.joinToString(" · ")
-        exif.latLong?.let { (lat, lon) -> out += "Location" to "%.5f, %.5f".format(lat, lon) }
+        if (parts.isNotEmpty()) out += L("Exposure") to parts.joinToString(" · ")
+        exif.latLong?.let { (lat, lon) -> out += L("Location") to "%.5f, %.5f".format(lat, lon) }
     }
     return out
 }

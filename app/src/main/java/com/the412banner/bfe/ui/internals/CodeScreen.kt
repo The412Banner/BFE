@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.internals
 
+import com.the412banner.bfe.i18n.L
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,7 +67,7 @@ internal fun CodeScreen(
     onBack: () -> Unit,
     onSave: (suspend (String) -> Boolean)? = null,
     saveIcon: ImageVector = Icons.Filled.Save,
-    saveLabel: String = "Save",
+    saveLabel: String = L("Save"),
     startEditing: Boolean = false,
     menuExtras: @Composable ColumnScope.(close: () -> Unit) -> Unit = {},
     bottom: @Composable () -> Unit = {},
@@ -119,30 +120,30 @@ internal fun CodeScreen(
         val ed = editor
         DocTopBar(
             title = title,
-            subtitle = ed?.let { e -> val (ln, col) = e.cursor(); "Ln $ln, Col $col${if (e.dirty) " · edited" else ""}" } ?: subtitle,
+            subtitle = ed?.let { e -> val (ln, col) = e.cursor(); (if (e.dirty) L("Ln %1\$s, Col %2\$s · edited", ln, col) else L("Ln %1\$s, Col %2\$s", ln, col)) } ?: subtitle,
             onBack = { when { editor != null -> closeEditor(onBack); finding -> closeFind(); else -> onBack() } },
         ) {
             if (ed != null) {
-                IconButton(onClick = { ed.undo() }, enabled = ed.canUndo) { Icon(Icons.AutoMirrored.Filled.Undo, "Undo") }
-                IconButton(onClick = { ed.redo() }, enabled = ed.canRedo) { Icon(Icons.AutoMirrored.Filled.Redo, "Redo") }
+                IconButton(onClick = { ed.undo() }, enabled = ed.canUndo) { Icon(Icons.AutoMirrored.Filled.Undo, L("Undo")) }
+                IconButton(onClick = { ed.redo() }, enabled = ed.canRedo) { Icon(Icons.AutoMirrored.Filled.Redo, L("Redo")) }
                 IconButton(onClick = { save() }, enabled = ed.dirty && !saving) { Icon(saveIcon, saveLabel) }
-                IconButton(onClick = { closeEditor() }) { Icon(Icons.Filled.Check, "Done editing") }
+                IconButton(onClick = { closeEditor() }) { Icon(Icons.Filled.Check, L("Done editing")) }
                 return@DocTopBar
             }
-            if (onSave != null) IconButton(onClick = { closeFind(); editor = EditorState(shown, TextEncoding.UTF8, false) }) { Icon(Icons.Filled.Edit, "Edit") }
-            IconButton(onClick = { if (finding) closeFind() else finding = true }) { Icon(Icons.Filled.Search, "Find") }
+            if (onSave != null) IconButton(onClick = { closeFind(); editor = EditorState(shown, TextEncoding.UTF8, false) }) { Icon(Icons.Filled.Edit, L("Edit")) }
+            IconButton(onClick = { if (finding) closeFind() else finding = true }) { Icon(Icons.Filled.Search, L("Find")) }
             TextSizeButton(textZoom, onZoom)
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, L("More")) }
                 BfeDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(
-                        text = { Text("Wrap lines") }, leadingIcon = { Icon(Icons.Filled.WrapText, null) },
-                        trailingIcon = if (wrap) ({ Icon(Icons.Filled.Check, "On", tint = MaterialTheme.colorScheme.primary) }) else null,
+                        text = { Text(L("Wrap lines")) }, leadingIcon = { Icon(Icons.Filled.WrapText, null) },
+                        trailingIcon = if (wrap) ({ Icon(Icons.Filled.Check, L("On"), tint = MaterialTheme.colorScheme.primary) }) else null,
                         onClick = { menu = false; wrap = !wrap; DocPrefs.setWrap(context, wrap) },
                     )
                     DropdownMenuItem(
-                        text = { Text("Line numbers") }, leadingIcon = { Icon(Icons.Filled.FormatListNumbered, null) },
-                        trailingIcon = if (lineNumbers) ({ Icon(Icons.Filled.Check, "On", tint = MaterialTheme.colorScheme.primary) }) else null,
+                        text = { Text(L("Line numbers")) }, leadingIcon = { Icon(Icons.Filled.FormatListNumbered, null) },
+                        trailingIcon = if (lineNumbers) ({ Icon(Icons.Filled.Check, L("On"), tint = MaterialTheme.colorScheme.primary) }) else null,
                         onClick = { menu = false; lineNumbers = !lineNumbers; DocPrefs.setLineNumbers(context, lineNumbers) },
                     )
                     menuExtras { menu = false }
@@ -175,13 +176,13 @@ internal fun CodeScreen(
     leaveEditor?.let { leave ->
         OutlinedAlertDialog(
             onDismissRequest = { leaveEditor = null },
-            title = { Text("Keep your changes?") },
-            text = { Text("$title has changes that aren't saved yet.") },
+            title = { Text(L("Keep your changes?")) },
+            text = { Text(L("%1\$s has changes that aren't saved yet.", title)) },
             confirmButton = { TextButton(onClick = { leaveEditor = null; save(leave) }) { Text(saveLabel) } },
             dismissButton = {
                 Row {
-                    TextButton(onClick = { leaveEditor = null; leave() }) { Text("Discard") }
-                    TextButton(onClick = { leaveEditor = null }) { Text("Keep editing") }
+                    TextButton(onClick = { leaveEditor = null; leave() }) { Text(L("Discard")) }
+                    TextButton(onClick = { leaveEditor = null }) { Text(L("Keep editing")) }
                 }
             },
         )

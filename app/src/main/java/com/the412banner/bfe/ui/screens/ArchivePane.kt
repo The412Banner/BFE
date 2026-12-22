@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.screens
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -140,7 +141,7 @@ internal class ArchivePaneState(private val context: Context) {
                     ArchivePasswords.set(archive, pw)
                 } catch (e: ArchiveException) {
                     ErrorLog.record(context, "Archive open (browse)", e, details = listOf(ErrorLog.archiveFacts(archive.name, archive.length())))
-                    return Open.Failed(e.message ?: "Couldn't open ${archive.name}")
+                    return Open.Failed(e.message ?: L("Couldn't open %1\$s", archive.name))
                 }
             }
         } finally {
@@ -203,7 +204,7 @@ internal class ArchivePaneState(private val context: Context) {
         } catch (e: ArchiveException) {
             ErrorLog.record(context, "Archive extract (to view)", e,
                 details = listOf(ErrorLog.archiveFacts(index.source.name, index.source.length()), "Entries: ${entries.size}, bytes: ${entries.sumOf { it.size }}"))
-            AppSnackbar.show(context, e.message ?: "Couldn't extract ${first.name}", long = true)
+            AppSnackbar.show(context, e.message ?: L("Couldn't extract %1\$s", first.name), long = true)
             null
         }
     }
@@ -230,14 +231,14 @@ internal class ArchivePaneState(private val context: Context) {
                     details = listOf(ErrorLog.archiveFacts(index.source.name, index.source.length()), "Destination: ${dest.javaClass.simpleName}"))
             }
             when {
-                failed > 0 -> "Extracted ${planned.size - failed} of ${planned.size} into $where"
-                planned.size == 1 -> "Extracted ${planned[0].targetName} into $where"
-                else -> "Extracted ${planned.size} items into $where"
+                failed > 0 -> L("Extracted %1\$s of %2\$s into %3\$s", planned.size - failed, planned.size, where)
+                planned.size == 1 -> L("Extracted %1\$s into %2\$s", planned[0].targetName, where)
+                else -> L("Extracted %1\$s items into %2\$s", planned.size, where)
             }
         } catch (e: ArchiveException) {
             ErrorLog.record(context, "Archive extract to folder", e,
                 details = listOf(ErrorLog.archiveFacts(index.source.name, index.source.length()), "Items: ${planned.size}, destination: ${dest.javaClass.simpleName}"))
-            e.message ?: "Extraction failed"
+            e.message ?: L("Extraction failed")
         }
     }
 }
@@ -261,13 +262,13 @@ internal fun ArchiveOpeningIndicator(state: ArchivePaneState, archiveName: Strin
         else CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(12.dp))
         Text(
-            (state.openingLabel ?: "Opening $archiveName…") + if (pct >= 0) "  $pct%" else "",
+            (state.openingLabel ?: L("Opening %1\$s…", archiveName)) + if (pct >= 0) "  $pct%" else "",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 13.sp,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(8.dp))
-        TextButton(onClick = onCancel) { Text("Cancel") }
+        TextButton(onClick = onCancel) { Text(L("Cancel")) }
     }
 }
 
@@ -310,16 +311,16 @@ internal fun ArchiveEntryMenuItems(
         )
     }
     if (!file.isDir) {
-        Item("Open with…", Icons.Filled.OpenInNew, onOpenWith)
-        if (browsableArchiveName(file.name)) Item("Open as folder", Icons.Filled.FolderOpen, onBrowse)
+        Item(L("Open with…"), Icons.Filled.OpenInNew, onOpenWith)
+        if (browsableArchiveName(file.name)) Item(L("Open as folder"), Icons.Filled.FolderOpen, onBrowse)
         MenuItemDivider()
     }
-    Item("Extract to…", Icons.Filled.Unarchive, onExtractTo)
-    if (!file.isDir) Item("Share", Icons.Filled.Share, onShare)
-    Item("Properties", Icons.Filled.Info, onProperties)
+    Item(L("Extract to…"), Icons.Filled.Unarchive, onExtractTo)
+    if (!file.isDir) Item(L("Share"), Icons.Filled.Share, onShare)
+    Item(L("Properties"), Icons.Filled.Info, onProperties)
     MenuItemDivider()
-    Item("Select", Icons.Filled.Checklist, onSelect)
-    Item("Copy", Icons.Filled.FileCopy, onCopy)
+    Item(L("Select"), Icons.Filled.Checklist, onSelect)
+    Item(L("Copy"), Icons.Filled.FileCopy, onCopy)
 }
 
 /**
@@ -354,7 +355,7 @@ private fun ArchivePasswordDialog(prompt: ArchivePaneState.PasswordPrompt, onAns
     var show by remember(prompt) { mutableStateOf(false) }
     OutlinedAlertDialog(
         onDismissRequest = { onAnswer(null) },
-        title = { Text("Password") },
+        title = { Text(L("Password")) },
         text = {
             Column {
                 Text(
@@ -366,29 +367,29 @@ private fun ArchivePasswordDialog(prompt: ArchivePaneState.PasswordPrompt, onAns
                 )
                 if (prompt.wrong) {
                     Spacer(Modifier.height(4.dp))
-                    Text("Wrong password — try again.", color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                    Text(L("Wrong password — try again."), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                 }
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = value,
                     onValueChange = { value = it },
                     singleLine = true,
-                    label = { Text("Archive password") },
+                    label = { Text(L("Archive password")) },
                     isError = prompt.wrong,
                     visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     trailingIcon = {
                         IconButton(onClick = { show = !show }) {
-                            Icon(if (show) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, if (show) "Hide password" else "Show password")
+                            Icon(if (show) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, if (show) L("Hide password") else L("Show password"))
                         }
                     },
                 )
                 Spacer(Modifier.height(4.dp))
-                Text("Remembered until BFE is closed.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                Text(L("Remembered until BFE is closed."), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
             }
         },
         confirmButton = { TextButton(enabled = value.isNotEmpty(), onClick = { onAnswer(value) }) { Text("OK") } },
-        dismissButton = { TextButton(onClick = { onAnswer(null) }) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = { onAnswer(null) }) { Text(L("Cancel")) } },
     )
 }
 
@@ -413,7 +414,7 @@ private fun ArchiveExtractDialog(
         val path = DirPicker.resolvePath(r.data)
         val dir = path?.let(::File)?.takeIf { it.isDirectory }
         if (dir != null) { picked = dir; choice = ExtractDest.PICKED }
-        else if (r.data?.data != null) AppSnackbar.show(context, "That folder can't be used — pick one on internal storage or an SD card")
+        else if (r.data?.data != null) AppSnackbar.show(context, L("That folder can't be used — pick one on internal storage or an SD card"))
     }
 
     @Composable
@@ -434,19 +435,19 @@ private fun ArchiveExtractDialog(
 
     OutlinedAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (items.size == 1) "Extract ${items[0].name}" else "Extract ${items.size} items") },
+        title = { Text(if (items.size == 1) L("Extract %1\$s", items[0].name) else L("Extract %1\$s items", items.size)) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text("Folders keep everything inside them.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                Text(L("Folders keep everything inside them."), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 Spacer(Modifier.height(6.dp))
-                if (otherPane != null) Option(ExtractDest.OTHER, "Other pane", otherPane.name.ifBlank { "/" })
+                if (otherPane != null) Option(ExtractDest.OTHER, L("Other pane"), otherPane.name.ifBlank { "/" })
                 if (hereDir != null) {
-                    Option(ExtractDest.HERE, "Next to the archive", hereDir.absolutePath)
-                    Option(ExtractDest.NEW_FOLDER, "New folder “$newFolderName”", "Next to the archive")
+                    Option(ExtractDest.HERE, L("Next to the archive"), hereDir.absolutePath)
+                    Option(ExtractDest.NEW_FOLDER, L("New folder “%1\$s”", newFolderName), L("Next to the archive"))
                 }
-                Option(ExtractDest.PICKED, "Choose folder…", picked?.absolutePath) {
+                Option(ExtractDest.PICKED, L("Choose folder…"), picked?.absolutePath) {
                     runCatching { picker.launch(DirPicker.buildDirIntent()) }
-                        .onFailure { AppSnackbar.show(context, "No folder picker available") }
+                        .onFailure { AppSnackbar.show(context, L("No folder picker available")) }
                 }
             }
         },
@@ -466,14 +467,14 @@ private fun ArchiveExtractDialog(
                             scope.launch {
                                 val dir = File(here, newFolderName)
                                 val ok = withContext(Dispatchers.IO) { dir.isDirectory || dir.mkdirs() }
-                                if (ok) onConfirm(Loc.FileLoc(dir)) else AppSnackbar.show(context, "Couldn't create “$newFolderName”")
+                                if (ok) onConfirm(Loc.FileLoc(dir)) else AppSnackbar.show(context, L("Couldn't create “%1\$s”", newFolderName))
                             }
                         }
                     }
                 },
-            ) { Text("Extract") }
+            ) { Text(L("Extract")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L("Cancel")) } },
     )
 }
 
@@ -488,7 +489,7 @@ internal fun ArchivePropertiesDialog(loc: Loc.ArchiveLoc, onDismiss: () -> Unit)
 
     OutlinedAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Properties") },
+        title = { Text(L("Properties")) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(loc.name, color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -496,36 +497,36 @@ internal fun ArchivePropertiesDialog(loc: Loc.ArchiveLoc, onDismiss: () -> Unit)
                 val i = index
                 val e: ArchiveEntry? = i?.entryFor(loc)
                 when {
-                    i == null -> Text("Archive details aren't loaded.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    i == null -> Text(L("Archive details aren't loaded."), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                     loc.isRoot -> {
-                        ArchivePropRow("Location", loc.archive.parent ?: "—")
-                        ArchivePropRow("Format", i.formatLabel)
-                        ArchivePropRow("Contents", "${i.tree.fileCount} files, ${i.tree.dirCount} folders")
-                        ArchivePropRow("Unpacked", StringUtils.formatBytes(i.tree.totalSize))
-                        ArchivePropRow("Size", StringUtils.formatBytes(loc.archive.length()))
-                        i.props["Method"]?.takeIf { it.isNotBlank() && i.outerType == null }?.let { ArchivePropRow("Method", it) }
-                        i.props["Solid"]?.takeIf { it == "+" }?.let { ArchivePropRow("Solid", "Yes") }
-                        ArchivePropRow("Encrypted", if (i.tree.anyEncrypted) "Yes" else "No")
-                        ArchivePropRow("Modified", date(loc.archive.lastModified()))
-                        i.warning?.let { ArchivePropRow("Warning", it) }
+                        ArchivePropRow(L("Location"), loc.archive.parent ?: "—")
+                        ArchivePropRow(L("Format"), i.formatLabel)
+                        ArchivePropRow(L("Contents"), L("%1\$s files, %2\$s folders", i.tree.fileCount, i.tree.dirCount))
+                        ArchivePropRow(L("Unpacked"), StringUtils.formatBytes(i.tree.totalSize))
+                        ArchivePropRow(L("Size"), StringUtils.formatBytes(loc.archive.length()))
+                        i.props["Method"]?.takeIf { it.isNotBlank() && i.outerType == null }?.let { ArchivePropRow(L("Method"), it) }
+                        i.props["Solid"]?.takeIf { it == "+" }?.let { ArchivePropRow(L("Solid"), L("Yes")) }
+                        ArchivePropRow(L("Encrypted"), if (i.tree.anyEncrypted) L("Yes") else L("No"))
+                        ArchivePropRow(L("Modified"), date(loc.archive.lastModified()))
+                        i.warning?.let { ArchivePropRow(L("Warning"), it) }
                     }
                     e != null -> {
-                        ArchivePropRow("In", listOf(loc.archive.name).plus(e.parent.split('/').filter { it.isNotEmpty() }).joinToString(" › "))
-                        ArchivePropRow("Type", if (e.isDir) "Folder" else e.name.substringAfterLast('.', "").uppercase().let { if (it.isBlank() || !e.name.contains('.')) "File" else "$it file" })
+                        ArchivePropRow(L("In"), listOf(loc.archive.name).plus(e.parent.split('/').filter { it.isNotEmpty() }).joinToString(" › "))
+                        ArchivePropRow(L("Type"), if (e.isDir) L("Folder") else e.name.substringAfterLast('.', "").uppercase().let { if (it.isBlank() || !e.name.contains('.')) L("File") else L("%1\$s file", it) })
                         if (e.isDir) {
                             val n = remember(e.path) { i.tree.descendants(e.path).count() }
-                            ArchivePropRow("Contains", if (n == 1) "1 item" else "$n items")
+                            ArchivePropRow(L("Contains"), if (n == 1) L("1 item") else L("%1\$s items", n))
                         }
-                        ArchivePropRow("Size", StringUtils.formatBytes(remember(e.path) { i.tree.sizeOf(e) }))
-                        if (!e.isDir && e.packedSize >= 0) ArchivePropRow("Packed", StringUtils.formatBytes(e.packedSize))
-                        ArchivePropRow("Modified", date(e.modified))
-                        e.method?.let { ArchivePropRow("Method", it) }
+                        ArchivePropRow(L("Size"), StringUtils.formatBytes(remember(e.path) { i.tree.sizeOf(e) }))
+                        if (!e.isDir && e.packedSize >= 0) ArchivePropRow(L("Packed"), StringUtils.formatBytes(e.packedSize))
+                        ArchivePropRow(L("Modified"), date(e.modified))
+                        e.method?.let { ArchivePropRow(L("Method"), it) }
                         e.crc?.let { ArchivePropRow("CRC", it) }
-                        if (!e.isDir) ArchivePropRow("Encrypted", if (e.encrypted) "Yes" else "No")
+                        if (!e.isDir) ArchivePropRow(L("Encrypted"), if (e.encrypted) L("Yes") else L("No"))
                         e.attributes?.let { ArchivePropRow("Attributes", it) }
-                        if (e.renamed && e.rawPath != null) ArchivePropRow("Stored as", e.rawPath)
+                        if (e.renamed && e.rawPath != null) ArchivePropRow(L("Stored as"), e.rawPath)
                     }
-                    else -> Text("This entry is no longer in the archive.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    else -> Text(L("This entry is no longer in the archive."), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 }
                 Spacer(Modifier.height(8.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
@@ -533,7 +534,7 @@ internal fun ArchivePropertiesDialog(loc: Loc.ArchiveLoc, onDismiss: () -> Unit)
                 Text(ArchiveBackendMessage, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(L("Done")) } },
     )
 }
 

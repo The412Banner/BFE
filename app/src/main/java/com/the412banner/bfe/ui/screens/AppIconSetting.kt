@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.screens
 
+import com.the412banner.bfe.i18n.L
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -128,7 +129,7 @@ fun AppIconSetting() {
             Crossfade(targetState = current, label = "appIconCurrent") { AppIconArt(it, 28.dp) }
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text("App icon", style = MaterialTheme.typography.bodyLarge)
+                Text(L("App icon"), style = MaterialTheme.typography.bodyLarge)
                 Text(
                     if (current.isDefault) "${current.name} (default)" else current.name,
                     style = MaterialTheme.typography.bodyMedium,
@@ -136,7 +137,7 @@ fun AppIconSetting() {
                 )
             }
             Spacer(Modifier.width(12.dp))
-            Icon(Icons.Filled.ExpandMore, if (expanded) "Hide icons" else "Show icons", modifier = Modifier.rotate(chevron))
+            Icon(Icons.Filled.ExpandMore, if (expanded) L("Hide icons") else L("Show icons"), modifier = Modifier.rotate(chevron))
         }
         AnimatedVisibility(
             visible = expanded,
@@ -216,7 +217,7 @@ private fun IconTile(icon: AppIcon, selected: Boolean, onClick: () -> Unit, modi
                         .background(MaterialTheme.colorScheme.primary, CircleShape)
                         .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape),
                 ) {
-                    Icon(Icons.Filled.Check, "In use", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(13.dp))
+                    Icon(Icons.Filled.Check, L("In use"), tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(13.dp))
                 }
             }
         }
@@ -269,9 +270,9 @@ private fun AppIconSheet(icon: AppIcon, inUse: Boolean, onDismiss: () -> Unit, o
             Text(icon.name, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
             Text(
                 when (icon.group) {
-                    AppIcon.Group.MIXES -> "Mix ${icon.code}" + if (icon.isDefault) " · the default icon" else ""
-                    AppIcon.Group.ORIGINALS -> "Option ${icon.code}"
-                    AppIcon.Group.CLASSIC -> "$BRAND_NAME's first icon"
+                    AppIcon.Group.MIXES -> L("Mix %1\$s", icon.code) + if (icon.isDefault) " · " + L("the default icon") else ""
+                    AppIcon.Group.ORIGINALS -> L("Option %1\$s", icon.code)
+                    AppIcon.Group.CLASSIC -> L("%1\$s's first icon", BRAND_NAME)
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -279,7 +280,7 @@ private fun AppIconSheet(icon: AppIcon, inUse: Boolean, onDismiss: () -> Unit, o
             Spacer(Modifier.height(20.dp))
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(32.dp)) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(132.dp)) {
-                    AppIconArt(icon, 112.dp, Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value }, "${icon.name} icon")
+                    AppIconArt(icon, 112.dp, Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value }, L("%1\$s icon", icon.name))
                     Spacer(Modifier.height(8.dp))
                     // As a launcher labels it.
                     Text(BRAND_NAME, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
@@ -288,7 +289,7 @@ private fun AppIconSheet(icon: AppIcon, inUse: Boolean, onDismiss: () -> Unit, o
                     ThemedIconPreview(icon, 64.dp)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) "Themed icon" else "Themed (Android 13+)",
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) L("Themed icon") else L("Themed (Android 13+)"),
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -296,31 +297,30 @@ private fun AppIconSheet(icon: AppIcon, inUse: Boolean, onDismiss: () -> Unit, o
             }
             Spacer(Modifier.height(20.dp))
             Text(
-                "Your launcher can take a few seconds to show the new icon, and some only update once you " +
-                    "leave $BRAND_NAME. If it disappears from your home screen, add it back from the app drawer.",
+                L("Your launcher can take a few seconds to show the new icon, and some only update once you leave %1\$s. If it disappears from your home screen, add it back from the app drawer.", BRAND_NAME),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(16.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = close, modifier = Modifier.weight(1f)) { Text(if (inUse) "Close" else "Cancel") }
+                OutlinedButton(onClick = close, modifier = Modifier.weight(1f)) { Text(if (inUse) L("Close") else L("Cancel")) }
                 val apply: () -> Unit = {
                     applying = true
                     scope.launch {
                         val ok = withContext(Dispatchers.IO) { AppIcons.apply(context, icon) }
                         applying = false
                         if (ok) {
-                            AppSnackbar.show(context, "App icon changed to ${icon.name}")
+                            AppSnackbar.show(context, L("App icon changed to %1\$s", icon.name))
                             sheetState.hide()
                             onApplied(icon)
                         } else {
-                            AppSnackbar.show(context, "Couldn't change the app icon")
+                            AppSnackbar.show(context, L("Couldn't change the app icon"))
                         }
                     }
                 }
                 if (aurora) AccentButton(
-                    if (inUse) "In use" else "Use this icon",
+                    if (inUse) L("In use") else L("Use this icon"),
                     onClick = apply,
                     enabled = !inUse && !applying,
                     modifier = Modifier.weight(1f).height(40.dp),
@@ -328,7 +328,7 @@ private fun AppIconSheet(icon: AppIcon, inUse: Boolean, onDismiss: () -> Unit, o
                     enabled = !inUse && !applying,
                     modifier = Modifier.weight(1f),
                     onClick = apply,
-                ) { Text(if (inUse) "In use" else "Use this icon") }
+                ) { Text(if (inUse) L("In use") else L("Use this icon")) }
             }
         }
     }

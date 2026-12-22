@@ -1,5 +1,6 @@
 package com.the412banner.bfe.unpack
 
+import com.the412banner.bfe.i18n.L
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -71,7 +72,7 @@ internal class RangeInputStream(
         if (left <= 0) return -1
         val want = minOf(len.toLong(), left).toInt()
         val n = channel.read(ByteBuffer.wrap(b, off, want), pos)
-        if (n < 0) throw IOException("Unexpected end of file (archive truncated?)")
+        if (n < 0) throw IOException(L("Unexpected end of file (archive truncated?)"))
         pos += n
         onRead(n)
         return n
@@ -103,7 +104,7 @@ internal class SegmentedInput(private val segments: List<Segment>) : AutoCloseab
     fun seek(pos: Long) { position = pos }
 
     fun skip(n: Long) {
-        if (n < 0 || position + n > length) throw IOException("Unexpected end of archive")
+        if (n < 0 || position + n > length) throw IOException(L("Unexpected end of archive"))
         position += n
     }
 
@@ -129,7 +130,7 @@ internal class SegmentedInput(private val segments: List<Segment>) : AutoCloseab
     }
 
     fun readFully(b: ByteArray, off: Int = 0, len: Int = b.size) {
-        if (read(b, off, len) != len) throw IOException("Unexpected end of archive")
+        if (read(b, off, len) != len) throw IOException(L("Unexpected end of archive"))
     }
 
     private val scratch = ByteArray(8)
@@ -158,7 +159,7 @@ internal class SegmentedInput(private val segments: List<Segment>) : AutoCloseab
             position = pos
             val n = this@SegmentedInput.read(b, off, minOf(l.toLong(), end - pos).toInt())
             position = saved
-            if (n <= 0) throw IOException("Unexpected end of archive")
+            if (n <= 0) throw IOException(L("Unexpected end of archive"))
             pos += n
             onRead(n)
             return n

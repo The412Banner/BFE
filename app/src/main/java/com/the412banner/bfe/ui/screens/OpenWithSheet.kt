@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.screens
 
+import com.the412banner.bfe.i18n.L
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -125,12 +126,12 @@ internal fun guessMime(name: String, providerType: String?): String {
 }
 
 private fun categoryOf(mime: String): String = when {
-    mime.startsWith("text/") -> "Text"
-    mime.startsWith("image/") -> "Image"
-    mime.startsWith("video/") -> "Video"
-    mime.startsWith("audio/") -> "Audio"
-    mime in ARCHIVE_MIMES -> "Archive"
-    else -> "Any"
+    mime.startsWith("text/") -> L("Text")
+    mime.startsWith("image/") -> L("Image")
+    mime.startsWith("video/") -> L("Video")
+    mime.startsWith("audio/") -> L("Audio")
+    mime in ARCHIVE_MIMES -> L("Archive")
+    else -> L("Any")
 }
 
 /**
@@ -159,17 +160,17 @@ internal fun OpenWithSheet(
     // default query is exact; a type outside every category gets its own leading chip.
     val chips = remember(detectedMime) {
         val base = mutableListOf(
-            OpenAs("Text", "text/plain"), OpenAs("Image", "image/*"), OpenAs("Video", "video/*"),
-            OpenAs("Audio", "audio/*"), OpenAs("Archive", "application/zip"), OpenAs("Any", "*/*"),
+            OpenAs(L("Text"), "text/plain"), OpenAs(L("Image"), "image/*"), OpenAs(L("Video"), "video/*"),
+            OpenAs(L("Audio"), "audio/*"), OpenAs(L("Archive"), "application/zip"), OpenAs(L("Any"), "*/*"),
         )
         val cat = categoryOf(detectedMime)
         if (detectedMime != "*/*") {
-            if (cat == "Any") base.add(0, OpenAs(ext.uppercase().ifEmpty { "Detected" }, detectedMime))
+            if (cat == L("Any")) base.add(0, OpenAs(ext.uppercase().ifEmpty { L("Detected") }, detectedMime))
             else base.replaceAll { if (it.label == cat) it.copy(mime = detectedMime) else it }
         }
         base.toList()
     }
-    var selected by remember(detectedMime) { mutableStateOf(chips.first { it.mime == detectedMime || (detectedMime == "*/*" && it.label == "Any") }) }
+    var selected by remember(detectedMime) { mutableStateOf(chips.first { it.mime == detectedMime || (detectedMime == "*/*" && it.label == L("Any")) }) }
     var apps by remember { mutableStateOf<List<ViewerApp>?>(null) }
     // The remembered app for this extension (if any) is listed first and marked, never auto-launched:
     // a tap on a file always lands here so it can't surprise anyone.
@@ -200,11 +201,11 @@ internal fun OpenWithSheet(
             // Some viewers refuse a write grant on a read-only provider; retry read-only.
             runCatching { context.startActivity(DefaultApps.viewIntent(uri, selected.mime, app.component, false)) }.isSuccess
         if (!ok) {
-            AppSnackbar.show(context, "${app.label} couldn't open ${file.name}")
+            AppSnackbar.show(context, L("%1\$s couldn't open %2\$s", app.label, file.name))
             return
         }
         if (always && ext.isNotEmpty()) {
-            if (app.component != savedComponent) AppSnackbar.show(context, "${app.label} is now the default for .$ext files")
+            if (app.component != savedComponent) AppSnackbar.show(context, L("%1\$s is now the default for .%2\$s files", app.label, ext))
             DefaultApps.set(context, DefaultApps.Entry(ext, app.component.packageName, app.component.className, app.label, selected.mime))
         } else if (!always && saved != null) {
             DefaultApps.remove(context, ext)
@@ -218,7 +219,7 @@ internal fun OpenWithSheet(
         if (c != null && ext.isNotEmpty()) {
             val label = a.componentLabel ?: a.label
             if (always) {
-                if (c != savedComponent) AppSnackbar.show(context, "$label is now the default for .$ext files")
+                if (c != savedComponent) AppSnackbar.show(context, L("%1\$s is now the default for .%2\$s files", label, ext))
                 DefaultApps.set(context, DefaultApps.Entry(ext, c.packageName, c.className, label, selected.mime))
             } else if (saved != null) {
                 DefaultApps.remove(context, ext)
@@ -301,7 +302,7 @@ internal fun OpenWithSheet(
                                     modifier = Modifier.weight(1f),
                                 )
                                 if (isDefault) {
-                                    Text("Default", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(end = 8.dp))
+                                    Text(L("Default"), fontSize = 12.sp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(end = 8.dp))
                                 }
                             }
                         }
@@ -313,7 +314,7 @@ internal fun OpenWithSheet(
             if (tools.isNotEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Text(
-                        "Open in BFE as",
+                        L("Open in BFE as"),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 4.dp),
@@ -353,7 +354,7 @@ internal fun OpenWithSheet(
             // ── Open as ──
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column {
-                    Text("Open as", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(L("Open as"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         chips.forEach { c ->
                             FilterChip(
@@ -368,7 +369,7 @@ internal fun OpenWithSheet(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.fillMaxWidth().clickable { always = !always }.padding(vertical = 4.dp),
                         ) {
-                            Text("Always use for .$ext", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            Text(L("Always use for .%1\$s", ext), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                             Switch(checked = always, onCheckedChange = { always = it })
                         }
                     }
@@ -391,13 +392,13 @@ internal fun OpenWithSheet(
                         Icon(Icons.Filled.SearchOff, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(40.dp))
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            "No installed app opens this as ${selected.label.lowercase()}.",
+                            L("No installed app opens this as %1\$s.", selected.label.lowercase()),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                         )
                         if (selected.mime != "*/*") {
                             Spacer(Modifier.height(12.dp))
-                            OutlinedButton(onClick = { selected = chips.first { it.mime == "*/*" } }) { Text("Open as Any") }
+                            OutlinedButton(onClick = { selected = chips.first { it.mime == "*/*" } }) { Text(L("Open as Any")) }
                         }
                     }
                 }
@@ -425,7 +426,7 @@ internal fun OpenWithSheet(
                             fontWeight = if (isDefault) FontWeight.SemiBold else FontWeight.Normal,
                         )
                         if (isDefault) {
-                            Text("Default", fontSize = 10.sp, color = MaterialTheme.colorScheme.primary)
+                            Text(L("Default"), fontSize = 10.sp, color = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }
@@ -454,7 +455,7 @@ internal object SheetIcons {
  * rememberable as the "Always use" choice like any app.
  */
 internal fun mediaSheetAction(context: Context, type: MediaType, onClick: () -> Unit): SheetAction = SheetAction(
-    label = if (type == MediaType.IMAGE) "View" else "Play",
+    label = if (type == MediaType.IMAGE) L("View") else L("Play"),
     icon = if (type == MediaType.IMAGE) SheetIcons.View else SheetIcons.Play,
     component = MediaLaunch.component(context, type),
     componentLabel = MediaLaunch.label(context, type),
@@ -471,7 +472,7 @@ internal fun documentSheetAction(context: Context, name: String, mime: String?, 
     if (!DocumentViewer.isDocumentName(name, mime)) return null
     val text = DocumentViewer.isTextName(name, mime)
     return SheetAction(
-        label = if (text) "View text" else "View document",
+        label = if (text) L("View text") else L("View document"),
         icon = if (text) SheetIcons.Text else SheetIcons.Document,
         component = DocumentViewer.component(context),
         componentLabel = DocumentViewer.label(context),

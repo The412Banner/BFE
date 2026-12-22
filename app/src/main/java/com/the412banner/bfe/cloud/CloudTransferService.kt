@@ -1,5 +1,6 @@
 package com.the412banner.bfe.cloud
 
+import com.the412banner.bfe.i18n.L
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -66,8 +67,8 @@ class CloudTransferService : Service() {
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         if (nm.getNotificationChannel(CHANNEL_ID) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Cloud transfers", NotificationManager.IMPORTANCE_LOW).apply {
-                    description = "Shows cloud and remote upload/download progress"
+                NotificationChannel(CHANNEL_ID, L("Cloud transfers"), NotificationManager.IMPORTANCE_LOW).apply {
+                    description = L("Shows cloud and remote upload/download progress")
                     setShowBadge(false)
                 }
             )
@@ -227,7 +228,7 @@ class CloudTransferService : Service() {
                     CloudTransfers.update(item.id) {
                         it.copy(
                             status = TransferStatus.FAILED, speed = 0.0, etaSec = -1, failedFiles = outcome.errors,
-                            error = if (item.isDir && outcome.errors > 0) "${outcome.errors} file${if (outcome.errors == 1L) "" else "s"} failed: $why" else why,
+                            error = if (item.isDir && outcome.errors > 0) (if (outcome.errors == 1L) L("%1\$s file failed: %2\$s", outcome.errors, why) else L("%1\$s files failed: %2\$s", outcome.errors, why)) else why,
                         )
                     }
                     break
@@ -268,8 +269,7 @@ class CloudTransferService : Service() {
     private fun logDetails(item: TransferItem, attempts: Int, failedFiles: Long): List<String> {
         val ext = item.name.substringAfterLast('.', "").takeIf { !item.isDir && it.length in 1..5 && it.all { c -> c.isLetterOrDigit() } }
         return listOf(
-            "Transfer: ${item.verb.lowercase()} ${if (item.isDir) "folder" else "file" + (ext?.let { " (.${it.lowercase()})" } ?: "")}, " +
-                "size ${item.size} B, ${item.bytes} B done, attempts $attempts" + (if (failedFiles > 0) ", $failedFiles files failed" else ""),
+            L("Transfer: %1\$s %2\$s, size %3\$s B, %4\$s B done, attempts %5\$s", item.verb.lowercase(), if (item.isDir) "folder" else "file" + (ext?.let { " (.${it.lowercase()})" } ?: ""), item.size, item.bytes, attempts) + (if (failedFiles > 0) ", " + L("%1\$s files failed", failedFiles) else ""),
         )
     }
 
@@ -315,7 +315,7 @@ class CloudTransferService : Service() {
     private suspend fun stage(item: TransferItem): File? {
         val dir = File(cacheDir, "cloud-upload/${item.id}").apply { deleteRecursively(); mkdirs() }
         val out = File(dir, item.name)
-        val input = contentResolver.openInputStream(Uri.parse(item.sourceUri)) ?: throw IllegalStateException("The file can't be read")
+        val input = contentResolver.openInputStream(Uri.parse(item.sourceUri)) ?: throw IllegalStateException(L("The file can't be read"))
         input.use { src ->
             out.outputStream().use { dst ->
                 val buf = ByteArray(1 shl 20)
@@ -371,18 +371,18 @@ class CloudTransferService : Service() {
         val items = CloudTransfers.items.value
         val cur = items.firstOrNull { it.status == TransferStatus.RUNNING || it.status == TransferStatus.PREPARING }
         val queued = items.count { it.status == TransferStatus.QUEUED }
-        val title = cur?.let { it.verb + " " + it.name } ?: "Starting transfers…"
+        val title = cur?.let { it.verb + " " + it.name } ?: L("Starting transfers…")
         val text = buildString {
             if (cur != null) {
-                if (cur.status == TransferStatus.PREPARING) append("Preparing…")
+                if (cur.status == TransferStatus.PREPARING) append(L("Preparing…"))
                 else {
-                    if (cur.attempt > 1) append("Retrying (${cur.attempt}/$MAX_ATTEMPTS)  •  ")
+                    if (cur.attempt > 1) append(L("Retrying (%1\$s/%2\$s)", cur.attempt, MAX_ATTEMPTS) + "  •  ")
                     append("${cur.percent}%")
                     if (cur.speed > 0) append("  •  ${StringUtils.formatBytes(cur.speed.toLong())}/s")
-                    if (cur.etaSec >= 0) append("  •  ETA ${StringUtils.humanDuration(cur.etaSec * 1000)}")
+                    if (cur.etaSec >= 0) append("  •  " + L("ETA %1\$s", StringUtils.humanDuration(cur.etaSec * 1000)))
                 }
             }
-            if (queued > 0) append(if (isEmpty()) "$queued queued" else "  •  $queued more queued")
+            if (queued > 0) append(if (isEmpty()) L("%1\$s queued", queued) else "  •  " + L("%1\$s more queued", queued))
         }
         val cancel = PendingIntent.getService(
             this, 1, Intent(this, CloudTransferService::class.java).setAction(ACTION_CANCEL_ALL), PendingIntent.FLAG_IMMUTABLE,
@@ -395,7 +395,7 @@ class CloudTransferService : Service() {
             .setOnlyAlertOnce(true)
             .setProgress(100, cur?.percent ?: 0, cur == null || cur.totalBytes <= 0)
             .setContentIntent(tapIntent())
-            .addAction(Notification.Action.Builder(null, "Cancel all", cancel).build())
+            .addAction(Notification.Action.Builder(null, L("Cancel all"), cancel).build())
             .build()
     }
 
@@ -415,24 +415,24 @@ class CloudTransferService : Service() {
         val (title, text) = if (done.size == 1) {
             val t = done[0]
             val verb = when (t.kind) {
-                TransferKind.DOWNLOAD -> "Download"
-                TransferKind.UPLOAD -> "Upload"
-                TransferKind.COPY -> if (t.move) "Move" else "Copy"
+                TransferKind.DOWNLOAD -> L("Download")
+                TransferKind.UPLOAD -> L("Upload")
+                TransferKind.COPY -> if (t.move) L("Move") else L("Copy")
             }
             val past = when (t.kind) {
-                TransferKind.COPY -> if (t.move) "Moved" else "Copied"
+                TransferKind.COPY -> if (t.move) L("Moved") else L("Copied")
                 else -> "${verb}ed"
             }
             when (t.status) {
                 TransferStatus.DONE -> "$past ${t.name}" to (t.resultPath ?: t.remote)
-                TransferStatus.CANCELLED -> "$verb cancelled" to t.name
-                else -> "$verb failed" to "${t.name}: ${t.error ?: "error"}"
+                TransferStatus.CANCELLED -> L("%1\$s cancelled", verb) to t.name
+                else -> L("%1\$s failed", verb) to "${t.name}: ${t.error ?: "error"}"
             }
         } else {
-            "Transfers finished" to buildString {
-                append("$ok done")
-                if (failed.isNotEmpty()) append(" • ${failed.size} failed")
-                if (cancelled > 0) append(" • $cancelled cancelled")
+            L("Transfers finished") to buildString {
+                append(L("%1\$s done", ok))
+                if (failed.isNotEmpty()) append(" • " + L("%1\$s failed", failed.size))
+                if (cancelled > 0) append(" • " + L("%1\$s cancelled", cancelled))
             }
         }
         AppSnackbar.show(applicationContext, if (done.size == 1) title else "$title: $text", long = failed.isNotEmpty())
@@ -446,7 +446,7 @@ class CloudTransferService : Service() {
             val retry = PendingIntent.getService(
                 this, 2, Intent(this, CloudTransferService::class.java).setAction(ACTION_RETRY_FAILED), PendingIntent.FLAG_IMMUTABLE,
             )
-            builder.addAction(Notification.Action.Builder(null, "Retry failed", retry).build())
+            builder.addAction(Notification.Action.Builder(null, L("Retry failed"), retry).build())
         }
         nm.notify(NOTIFICATION_ID, builder.build())
     }

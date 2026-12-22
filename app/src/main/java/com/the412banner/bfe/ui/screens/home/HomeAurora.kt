@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.screens.home
 
+import com.the412banner.bfe.i18n.L
 import com.the412banner.bfe.ui.screens.PullRefreshBox
 import android.content.res.Configuration
 import android.os.SystemClock
@@ -161,7 +162,7 @@ internal fun AuroraHome(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.fillMaxSize(),
                         ) {
-                            listOf("Storage" to storage, "Library" to library, "Connect" to connect).forEach { (label, group) ->
+                            listOf(L("Storage") to storage, L("Library") to library, L("Connect") to connect).forEach { (label, group) ->
                                 if (group.isEmpty()) return@forEach
                                 item(key = "label:$label", span = { GridItemSpan(maxLineSpan) }) { SectionLabel(label) }
                                 items(group, key = { it.key }, span = { GridItemSpan(grid.tileSpan) }) { tile ->
@@ -174,7 +175,7 @@ internal fun AuroraHome(
                                 }
                             }
                             // Other apps' storage pinned to Home, then the ＋ tile to add another.
-                            item(key = "label:appstorage", span = { GridItemSpan(maxLineSpan) }) { SectionLabel("App storage") }
+                            item(key = "label:appstorage", span = { GridItemSpan(maxLineSpan) }) { SectionLabel(L("App storage")) }
                             items(appStorage.pins, key = { "pin:" + it.key }, span = { GridItemSpan(grid.appSpan) }) { pin ->
                                 val holder = remember { CoordsHolder() }
                                 Box(Modifier.onGloballyPositioned { holder.coords = it }) {
@@ -182,7 +183,7 @@ internal fun AuroraHome(
                                 }
                             }
                             item(key = "appstorage-add", span = { GridItemSpan(grid.appSpan) }) { AddAppStorageTile(onClick = appStorage.add) }
-                            item(key = "label:favorites", span = { GridItemSpan(maxLineSpan) }) { SectionLabel("Favorites") }
+                            item(key = "label:favorites", span = { GridItemSpan(maxLineSpan) }) { SectionLabel(L("Favorites")) }
                             item(key = "favorites", span = { GridItemSpan(maxLineSpan) }) {
                                 AuroraFavoritesRow(favorites, onOpen = { holder, dir -> launchFrom(holder); onOpenFolder(FmLocationRequest.folder(dir)) })
                             }
@@ -193,17 +194,17 @@ internal fun AuroraHome(
         }
         val files = remember { CoordsHolder() }
         val nav: @Composable () -> Unit = {
-            GlassIconButton(Icons.Filled.Home, "Home", onClick = {}, selected = true)
+            GlassIconButton(Icons.Filled.Home, L("Home"), onClick = {}, selected = true)
             GlassIconButton(
-                Icons.Filled.FolderOpen, "Browse files",
+                Icons.Filled.FolderOpen, L("Browse files"),
                 onClick = { launchFrom(files); onOpenFiles() },
                 modifier = Modifier.onGloballyPositioned { files.coords = it },
             )
             com.the412banner.bfe.ui.components.AccentFab(
-                Icons.Filled.Add, "Add app storage", onClick = appStorage.add,
+                Icons.Filled.Add, L("Add app storage"), onClick = appStorage.add,
                 modifier = Modifier.padding(if (landscape) PaddingValues(vertical = 4.dp) else PaddingValues(horizontal = 4.dp)),
             )
-            GlassIconButton(Icons.Filled.Settings, "Settings", onClick = onOpenSettings)
+            GlassIconButton(Icons.Filled.Settings, L("Settings"), onClick = onOpenSettings)
             HomeMoreButton(onOpenFiles = { launchFrom(files); onOpenFiles() }, onRefresh = onRefresh, onOpenSettings = onOpenSettings)
         }
         if (landscape) {
@@ -227,8 +228,8 @@ private fun AuroraHomeHeader(stats: HomeStats, onOpenServer: () -> Unit) {
         val count = 1 + stats.removable.size
         val used = vols.sumOf { it.first }
         buildString {
-            append("Home · $count storage${if (count == 1) "" else "s"}")
-            if (used > 0) append(" · ${Formatter.formatShortFileSize(context, used)} used")
+            append((if (count == 1) L("Home · %1\$s storage", count) else L("Home · %1\$s storages", count)))
+            if (used > 0) append(" · " + L("%1\$s used", Formatter.formatShortFileSize(context, used)))
         }
     }
     Row(
@@ -266,7 +267,7 @@ internal fun SharingChip(onClick: () -> Unit, modifier: Modifier = Modifier) {
         Spacer(Modifier.width(7.dp))
         Icon(Icons.Filled.Wifi, null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(15.dp))
         Spacer(Modifier.width(5.dp))
-        Text("Sharing", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(L("Sharing"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -277,28 +278,28 @@ private fun HomeMoreButton(onOpenFiles: () -> Unit, onRefresh: () -> Unit, onOpe
     var showAbout by remember { mutableStateOf(false) }
     val checkForUpdates = rememberUpdateCheck()
     Box {
-        GlassIconButton(Icons.Filled.MoreVert, "More", onClick = { menu = true })
+        GlassIconButton(Icons.Filled.MoreVert, L("More"), onClick = { menu = true })
         BfeDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(
-                text = { Text("Open file manager") },
+                text = { Text(L("Open file manager")) },
                 leadingIcon = { Icon(Icons.Filled.FolderOpen, null, tint = MaterialTheme.colorScheme.primary) },
                 onClick = { menu = false; onOpenFiles() },
             )
             MenuItemDivider()
             DropdownMenuItem(
-                text = { Text("Refresh") },
+                text = { Text(L("Refresh")) },
                 leadingIcon = { Icon(Icons.Filled.Refresh, null, tint = MaterialTheme.colorScheme.primary) },
                 onClick = { menu = false; onRefresh() },
             )
             MenuItemDivider()
             DropdownMenuItem(
-                text = { Text("Check for updates") },
+                text = { Text(L("Check for updates")) },
                 leadingIcon = { Icon(Icons.Filled.SystemUpdate, null, tint = MaterialTheme.colorScheme.primary) },
                 onClick = { menu = false; checkForUpdates() },
             )
             MenuItemDivider()
             DropdownMenuItem(
-                text = { Text("About") },
+                text = { Text(L("About")) },
                 leadingIcon = { Icon(Icons.Filled.Info, null, tint = MaterialTheme.colorScheme.primary) },
                 onClick = { menu = false; showAbout = true },
             )
@@ -353,7 +354,7 @@ private fun UsageBar(fraction: Float, color: androidx.compose.ui.graphics.Color,
 private fun AuroraFavoritesRow(favorites: List<File>, onOpen: (CoordsHolder, File) -> Unit) {
     if (favorites.isEmpty()) {
         Text(
-            "Add a folder with its ⋮ menu → Add to Favorites in the file manager to pin it here.",
+            L("Add a folder with its ⋮ menu → Add to Favorites in the file manager to pin it here."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
             modifier = Modifier.padding(horizontal = 4.dp),
@@ -403,27 +404,25 @@ internal fun AuroraWelcome(onAllow: () -> Unit) {
         ) {
             com.the412banner.bfe.ui.icons.BfeIcon(com.the412banner.bfe.ui.icons.FileIcons.FOLDER_OPEN, size = 80.dp)
             Spacer(Modifier.height(14.dp))
-            Text("Welcome to", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+            Text(L("Welcome to"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
             Spacer(Modifier.height(2.dp))
             BrandWordmark(fontSize = 22.sp)
             Spacer(Modifier.height(14.dp))
             Text(
-                "Browse and manage your files, and extract archives, disc images and GOG / Inno Setup " +
-                    "installers with the built-in 7-Zip, innoextract and unarc engines.",
+                L("Browse and manage your files, and extract archives, disc images and GOG / Inno Setup installers with the built-in 7-Zip, innoextract and unarc engines."),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                "The extraction engines write straight to storage, so BFE needs access to all files. " +
-                    "Nothing leaves your device.",
+                L("The extraction engines write straight to storage, so BFE needs access to all files. Nothing leaves your device."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(22.dp))
-            com.the412banner.bfe.ui.components.AccentButton("Allow access to all files", onClick = onAllow)
+            com.the412banner.bfe.ui.components.AccentButton(L("Allow access to all files"), onClick = onAllow)
         }
     }
 }

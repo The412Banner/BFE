@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.screens.home
 
+import com.the412banner.bfe.i18n.L
 import android.app.usage.StorageStatsManager
 import android.content.Context
 import android.os.Environment
@@ -117,7 +118,7 @@ object HomeStatsStore {
             total to free
         }.getOrNull()?.takeIf { (total, _) -> fromFs == null || total <= fromFs.first * 3 / 2 }
         val (total, free) = fromStats ?: fromFs ?: (0L to 0L)
-        return VolumeStat("Main storage", dir, true, (total - free).coerceAtLeast(0L), total)
+        return VolumeStat(L("Main storage"), dir, true, (total - free).coerceAtLeast(0L), total)
     }
 
     /** One entry per mounted SD card / USB drive (the same volumes the file manager's drive menu lists). */

@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.update
 
+import com.the412banner.bfe.i18n.L
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -60,20 +61,20 @@ fun UpdateHost() {
         OutlinedAlertDialog(
             onDismissRequest = { UpdateManager.later() },
             icon = { Icon(Icons.Filled.SystemUpdate, null) },
-            title = { Text("$BRAND_NAME ${info.versionName} is available") },
+            title = { Text(L("%1\$s %2\$s is available", BRAND_NAME, info.versionName)) },
             text = {
                 Column {
                     Text(
                         buildString {
-                            append("You have ${BuildConfig.VERSION_NAME}.")
-                            if (info.size > 0) append(" Download size ${StringUtils.formatBytes(info.size)}.")
+                            append(L("You have %1\$s.", BuildConfig.VERSION_NAME))
+                            if (info.size > 0) append(" " + L("Download size %1\$s.", StringUtils.formatBytes(info.size)))
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (info.notes.isNotBlank()) {
                         Spacer(Modifier.height(12.dp))
-                        Text("What's new", style = MaterialTheme.typography.titleSmall)
+                        Text(L("What's new"), style = MaterialTheme.typography.titleSmall)
                         Spacer(Modifier.height(4.dp))
                         Column(modifier = Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState())) {
                             Text(info.notes, style = MaterialTheme.typography.bodyMedium)
@@ -82,7 +83,7 @@ fun UpdateHost() {
                     if (!info.canUpdateInApp) {
                         Spacer(Modifier.height(12.dp))
                         Text(
-                            "This version is too old to update in place. Download the new version from GitHub.",
+                            L("This version is too old to update in place. Download the new version from GitHub."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
@@ -93,12 +94,12 @@ fun UpdateHost() {
                 Button(onClick = {
                     if (info.canUpdateInApp) UpdateManager.startDownload(context, info)
                     else { UpdateManager.later(); UpdateManager.openUrl(context, UpdateManager.RELEASES_PAGE) }
-                }) { Text(if (info.canUpdateInApp) "Update" else "Open GitHub") }
+                }) { Text(if (info.canUpdateInApp) L("Update") else L("Open GitHub")) }
             },
             dismissButton = {
                 Row {
-                    TextButton(onClick = { UpdateManager.skip(context, info) }) { Text("Skip this version") }
-                    TextButton(onClick = { UpdateManager.later() }) { Text("Later") }
+                    TextButton(onClick = { UpdateManager.skip(context, info) }) { Text(L("Skip this version")) }
+                    TextButton(onClick = { UpdateManager.later() }) { Text(L("Later")) }
                 }
             },
         )
@@ -110,7 +111,7 @@ fun UpdateHost() {
             OutlinedAlertDialog(
                 onDismissRequest = {},
                 properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
-                title = { Text("Downloading $BRAND_NAME ${info.versionName}") },
+                title = { Text(L("Downloading %1\$s %2\$s", BRAND_NAME, info.versionName)) },
                 text = {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         if (d is DownloadState.Downloading && d.total > 0) {
@@ -121,14 +122,14 @@ fun UpdateHost() {
                             )
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                "${StringUtils.formatBytes(d.bytes)} of ${StringUtils.formatBytes(d.total)}",
+                                L("%1\$s of %2\$s", StringUtils.formatBytes(d.bytes), StringUtils.formatBytes(d.total)),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         } else {
                             if (isAurora) ShimmerProgressBar(null) else LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                if (d is DownloadState.Verifying) "Checking the download…" else "Starting…",
+                                if (d is DownloadState.Verifying) L("Checking the download…") else L("Starting…"),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
@@ -136,32 +137,31 @@ fun UpdateHost() {
                 },
                 confirmButton = {},
                 dismissButton = {
-                    if (d is DownloadState.Downloading) TextButton(onClick = { UpdateManager.cancel() }) { Text("Cancel") }
+                    if (d is DownloadState.Downloading) TextButton(onClick = { UpdateManager.cancel() }) { Text(L("Cancel")) }
                 },
             )
         }
         is DownloadState.NeedsPermission -> OutlinedAlertDialog(
             onDismissRequest = { UpdateManager.dismiss() },
-            title = { Text("Allow BFE to install updates") },
+            title = { Text(L("Allow BFE to install updates")) },
             text = {
                 Text(
-                    "$BRAND_NAME ${d.info.versionName} is downloaded and verified. Android needs your OK before " +
-                        "BFE can install it: turn on “Allow from this source”, then come back here.",
+                    L("%1\$s %2\$s is downloaded and verified. Android needs your OK before BFE can install it: turn on “Allow from this source”, then come back here.", BRAND_NAME, d.info.versionName),
                 )
             },
             confirmButton = {
-                Button(onClick = { UpdateManager.openInstallPermissionSettings(context) }) { Text("Open settings") }
+                Button(onClick = { UpdateManager.openInstallPermissionSettings(context) }) { Text(L("Open settings")) }
             },
-            dismissButton = { TextButton(onClick = { UpdateManager.dismiss() }) { Text("Not now") } },
+            dismissButton = { TextButton(onClick = { UpdateManager.dismiss() }) { Text(L("Not now")) } },
         )
         is DownloadState.Failed -> OutlinedAlertDialog(
             onDismissRequest = { UpdateManager.dismiss() },
-            title = { Text("Update failed") },
+            title = { Text(L("Update failed")) },
             text = { Text(d.reason) },
             confirmButton = {
-                Button(onClick = { UpdateManager.startDownload(context, d.info) }) { Text("Try again") }
+                Button(onClick = { UpdateManager.startDownload(context, d.info) }) { Text(L("Try again")) }
             },
-            dismissButton = { TextButton(onClick = { UpdateManager.dismiss() }) { Text("Close") } },
+            dismissButton = { TextButton(onClick = { UpdateManager.dismiss() }) { Text(L("Close")) } },
         )
         // Installing: the system installer is on screen; nothing to draw. Idle: nothing either.
         else -> Unit

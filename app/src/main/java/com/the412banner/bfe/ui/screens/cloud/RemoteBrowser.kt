@@ -2,6 +2,7 @@
 
 package com.the412banner.bfe.ui.screens.cloud
 
+import com.the412banner.bfe.i18n.L
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.verticalScroll
 import com.the412banner.bfe.ui.screens.PullRefreshBox
@@ -164,10 +165,10 @@ private fun copyUnique(src: File, dir: File): File {
 }
 
 private fun fileNameProblem(name: String, taken: Collection<String>): String? = when {
-    name.isBlank() -> "Enter a name"
-    name.contains('/') -> "A name can't contain /"
-    name == "." || name == ".." -> "Not a valid name"
-    taken.any { it == name } -> "Something here already has that name"
+    name.isBlank() -> L("Enter a name")
+    name.contains('/') -> L("A name can't contain /")
+    name == "." || name == ".." -> L("Not a valid name")
+    taken.any { it == name } -> L("Something here already has that name")
     else -> null
 }
 
@@ -302,7 +303,7 @@ internal fun RemoteBrowser(
                 isDir = e.isDir, remotePath = e.path, localDir = dir, size = e.size,
             )
         })
-        AppSnackbar.show(context, if (targets.size == 1) "Downloading ${targets[0].name}" else "Downloading ${targets.size} items")
+        AppSnackbar.show(context, if (targets.size == 1) L("Downloading %1\$s", targets[0].name) else L("Downloading %1\$s items", targets.size))
         selected = emptySet()
     }
 
@@ -313,7 +314,7 @@ internal fun RemoteBrowser(
                 isDir = f.isDirectory, localPath = f.absolutePath, remoteDir = path, size = if (f.isFile) f.length() else -1L,
             )
         })
-        AppSnackbar.show(context, if (files.size == 1) "Uploading ${files[0].name}" else "Uploading ${files.size} items")
+        AppSnackbar.show(context, if (files.size == 1) L("Uploading %1\$s", files[0].name) else L("Uploading %1\$s items", files.size))
     }
 
     val pickDocs = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
@@ -335,7 +336,7 @@ internal fun RemoteBrowser(
                 }
             }
             CloudTransfers.enqueue(context, items)
-            AppSnackbar.show(context, if (items.size == 1) "Uploading ${items[0].name}" else "Uploading ${items.size} files")
+            AppSnackbar.show(context, if (items.size == 1) L("Uploading %1\$s", items[0].name) else L("Uploading %1\$s files", items.size))
         }
     }
 
@@ -354,7 +355,7 @@ internal fun RemoteBrowser(
         } catch (x: kotlinx.coroutines.CancellationException) {
             throw x
         } catch (x: Exception) {
-            AppSnackbar.show(context, "Couldn't open ${e.name}: ${CloudSetup.friendly(x.message)}", long = true)
+            AppSnackbar.show(context, L("Couldn't open %1\$s: %2\$s", e.name, CloudSetup.friendly(x.message)), long = true)
         } finally {
             if (openTarget == e) openTarget = null
         }
@@ -367,13 +368,13 @@ internal fun RemoteBrowser(
                 when {
                     selected.isNotEmpty() -> TopAppBar(
                         colors = bfeTopBarColors(TopAppBarDefaults.topAppBarColors()),
-                        title = { Text("${selected.size} selected") },
-                        navigationIcon = { IconButton(onClick = { selected = emptySet() }) { Icon(Icons.Filled.Close, "Clear selection") } },
+                        title = { Text(L("%1\$s selected", selected.size)) },
+                        navigationIcon = { IconButton(onClick = { selected = emptySet() }) { Icon(Icons.Filled.Close, L("Clear selection")) } },
                         actions = {
                             val sel = visible.filter { it.path in selected }
-                            IconButton(onClick = { downloadTargets = sel }) { Icon(Icons.Filled.Download, "Download") }
-                            IconButton(onClick = { deleteTargets = sel }) { Icon(Icons.Filled.Delete, "Delete") }
-                            IconButton(onClick = { selected = visible.map { it.path }.toSet() }) { Icon(Icons.Filled.SelectAll, "Select all") }
+                            IconButton(onClick = { downloadTargets = sel }) { Icon(Icons.Filled.Download, L("Download")) }
+                            IconButton(onClick = { deleteTargets = sel }) { Icon(Icons.Filled.Delete, L("Delete")) }
+                            IconButton(onClick = { selected = visible.map { it.path }.toSet() }) { Icon(Icons.Filled.SelectAll, L("Select all")) }
                         },
                     )
                     searching -> {
@@ -385,7 +386,7 @@ internal fun RemoteBrowser(
                                 TextField(
                                     value = query,
                                     onValueChange = { query = it },
-                                    placeholder = { Text("Search this folder") },
+                                    placeholder = { Text(L("Search this folder")) },
                                     singleLine = true,
                                     colors = TextFieldDefaults.colors(
                                         focusedContainerColor = Color.Transparent,
@@ -396,7 +397,7 @@ internal fun RemoteBrowser(
                                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
                                 )
                             },
-                            navigationIcon = { IconButton(onClick = { searching = false; query = "" }) { Icon(Icons.Filled.ArrowBack, "Close search") } },
+                            navigationIcon = { IconButton(onClick = { searching = false; query = "" }) { Icon(Icons.Filled.ArrowBack, L("Close search")) } },
                         )
                     }
                     else -> TopAppBar(
@@ -407,24 +408,24 @@ internal fun RemoteBrowser(
                                 Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                             }
                         },
-                        navigationIcon = { IconButton(onClick = { handleBack() }) { Icon(Icons.Filled.ArrowBack, "Back") } },
+                        navigationIcon = { IconButton(onClick = { handleBack() }) { Icon(Icons.Filled.ArrowBack, L("Back")) } },
                         actions = {
-                            IconButton(onClick = { searching = true }) { Icon(Icons.Filled.Search, "Search") }
+                            IconButton(onClick = { searching = true }) { Icon(Icons.Filled.Search, L("Search")) }
                             Box {
-                                IconButton(onClick = { showUpload = true }) { Icon(Icons.Filled.CloudUpload, "Upload") }
+                                IconButton(onClick = { showUpload = true }) { Icon(Icons.Filled.CloudUpload, L("Upload")) }
                                 BfeDropdownMenu(expanded = showUpload, onDismissRequest = { showUpload = false }, modifier = Modifier.outlinedMenuCard()) {
                                     DropdownMenuItem(
-                                        text = { Text("Files…") },
+                                        text = { Text(L("Files…")) },
                                         leadingIcon = { Icon(Icons.Filled.UploadFile, null) },
                                         onClick = { showUpload = false; runCatching { pickDocs.launch(arrayOf("*/*")) } },
                                     )
                                     DropdownMenuItem(
-                                        text = { Text("A file in BFE…") },
+                                        text = { Text(L("A file in BFE…")) },
                                         leadingIcon = { Icon(Icons.Filled.InsertDriveFile, null) },
                                         onClick = { showUpload = false; pick = LocalPick.UploadFile },
                                     )
                                     DropdownMenuItem(
-                                        text = { Text("A folder in BFE…") },
+                                        text = { Text(L("A folder in BFE…")) },
                                         leadingIcon = { Icon(Icons.Filled.FolderOpen, null) },
                                         onClick = { showUpload = false; pick = LocalPick.UploadFolder },
                                     )
@@ -432,16 +433,16 @@ internal fun RemoteBrowser(
                             }
                             TransfersButton(onTransfers)
                             Box {
-                                IconButton(onClick = { showMore = true }) { Icon(Icons.Filled.MoreVert, "More") }
+                                IconButton(onClick = { showMore = true }) { Icon(Icons.Filled.MoreVert, L("More")) }
                                 BfeDropdownMenu(expanded = showMore, onDismissRequest = { showMore = false }, modifier = Modifier.outlinedMenuCard()) {
                                     DropdownMenuItem(
-                                        text = { Text("New folder") },
+                                        text = { Text(L("New folder")) },
                                         leadingIcon = { Icon(Icons.Filled.CreateNewFolder, null) },
                                         onClick = { showMore = false; showNewFolder = true },
                                     )
                                     if (onOpenInFiles != null) {
                                         DropdownMenuItem(
-                                            text = { Text("Open in file manager") },
+                                            text = { Text(L("Open in file manager")) },
                                             leadingIcon = { Icon(Icons.Filled.FolderOpen, null) },
                                             onClick = {
                                                 showMore = false
@@ -450,11 +451,11 @@ internal fun RemoteBrowser(
                                         )
                                     }
                                     DropdownMenuItem(
-                                        text = { Text("Refresh") },
+                                        text = { Text(L("Refresh")) },
                                         leadingIcon = { Icon(Icons.Filled.Refresh, null) },
                                         onClick = { showMore = false; cache.remove(path); reload++ },
                                     )
-                                    listOf("name" to "Sort by name", "size" to "Sort by size", "date" to "Sort by date").forEach { (key, text) ->
+                                    listOf("name" to L("Sort by name"), "size" to L("Sort by size"), "date" to L("Sort by date")).forEach { (key, text) ->
                                         DropdownMenuItem(
                                             text = { Text(text, fontWeight = if (sortBy == key) FontWeight.SemiBold else FontWeight.Normal) },
                                             leadingIcon = { if (sortBy == key) Icon(Icons.Filled.Check, null) else Icon(Icons.Filled.Sort, null) },
@@ -486,10 +487,10 @@ internal fun RemoteBrowser(
                             onRetry = { reload++ },
                             onSignIn = { CloudSetup.reconnect(context, remote) },
                         )
-                        visible.isEmpty() && query.isNotBlank() -> EmptyState(Icons.Filled.Search, "No matches", "Nothing in this folder matches “$query”.")
+                        visible.isEmpty() && query.isNotBlank() -> EmptyState(Icons.Filled.Search, L("No matches"), L("Nothing in this folder matches “%1\$s”.", query))
                         visible.isEmpty() -> EmptyState(
-                            Icons.Filled.FolderOpen, "This folder is empty", "Upload files here from this device.", iconRes = FileIcons.FOLDER_OPEN,
-                            action = "Upload files", onAction = { runCatching { pickDocs.launch(arrayOf("*/*")) } },
+                            Icons.Filled.FolderOpen, L("This folder is empty"), L("Upload files here from this device."), iconRes = FileIcons.FOLDER_OPEN,
+                            action = L("Upload files"), onAction = { runCatching { pickDocs.launch(arrayOf("*/*")) } },
                         )
                         else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
                             items(visible, key = { it.path }) { e ->
@@ -513,27 +514,27 @@ internal fun RemoteBrowser(
                                     onLongClick = { selected = if (isSel) selected - e.path else selected + e.path },
                                 ) {
                                     Box {
-                                        IconButton(onClick = { menuFor = e.path }) { Icon(Icons.Filled.MoreVert, "Options", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                                        IconButton(onClick = { menuFor = e.path }) { Icon(Icons.Filled.MoreVert, L("Options"), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                                         BfeDropdownMenu(expanded = menuFor == e.path, onDismissRequest = { menuFor = null }, modifier = Modifier.outlinedMenuCard()) {
                                             if (!e.isDir) {
                                                 DropdownMenuItem(
-                                                    text = { Text("Open") },
+                                                    text = { Text(L("Open")) },
                                                     leadingIcon = { Icon(Icons.Filled.OpenInNew, null) },
                                                     onClick = { menuFor = null; openTarget = e },
                                                 )
                                             }
                                             DropdownMenuItem(
-                                                text = { Text("Download…") },
+                                                text = { Text(L("Download…")) },
                                                 leadingIcon = { Icon(Icons.Filled.Download, null) },
                                                 onClick = { menuFor = null; downloadTargets = listOf(e) },
                                             )
                                             DropdownMenuItem(
-                                                text = { Text("Rename") },
+                                                text = { Text(L("Rename")) },
                                                 leadingIcon = { Icon(Icons.Filled.DriveFileRenameOutline, null) },
                                                 onClick = { menuFor = null; renameTarget = e },
                                             )
                                             DropdownMenuItem(
-                                                text = { Text("Delete", color = MaterialTheme.colorScheme.error) },
+                                                text = { Text(L("Delete"), color = MaterialTheme.colorScheme.error) },
                                                 leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) },
                                                 onClick = { menuFor = null; deleteTargets = listOf(e) },
                                             )
@@ -559,13 +560,13 @@ internal fun RemoteBrowser(
                         title = {
                             Text(
                                 when (pk) {
-                                    LocalPick.UploadFile -> "Choose a file to upload"
-                                    LocalPick.UploadFolder -> "Choose a folder to upload"
-                                    is LocalPick.DownloadDir -> "Choose where to download"
+                                    LocalPick.UploadFile -> L("Choose a file to upload")
+                                    LocalPick.UploadFolder -> L("Choose a folder to upload")
+                                    is LocalPick.DownloadDir -> L("Choose where to download")
                                 },
                             )
                         },
-                        navigationIcon = { IconButton(onClick = { pick = null }) { Icon(Icons.Filled.Close, "Cancel") } },
+                        navigationIcon = { IconButton(onClick = { pick = null }) { Icon(Icons.Filled.Close, L("Cancel")) } },
                     )
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         FileManagerScreen(
@@ -595,20 +596,20 @@ internal fun RemoteBrowser(
     openTarget?.let { e ->
         OutlinedAlertDialog(
             onDismissRequest = {},
-            title = { Text("Opening ${e.name}", maxLines = 2, overflow = TextOverflow.Ellipsis) },
+            title = { Text(L("Opening %1\$s", e.name), maxLines = 2, overflow = TextOverflow.Ellipsis) },
             text = {
                 Column {
                     if (e.size > 0) {
                         LinearProgressIndicator(progress = { (openBytes.toFloat() / e.size).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
                         Spacer(Modifier.height(8.dp))
-                        Text("${StringUtils.formatBytes(openBytes)} of ${StringUtils.formatBytes(e.size)}", style = MaterialTheme.typography.bodySmall)
+                        Text(L("%1\$s of %2\$s", StringUtils.formatBytes(openBytes), StringUtils.formatBytes(e.size)), style = MaterialTheme.typography.bodySmall)
                     } else {
                         LinearProgressIndicator(Modifier.fillMaxWidth())
                     }
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { openTarget = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { openTarget = null }) { Text(L("Cancel")) } },
         )
     }
 
@@ -623,13 +624,13 @@ internal fun RemoteBrowser(
                 MediaTypes.typeOf(o.entry.name, o.mime)?.let { type ->
                     add(mediaSheetAction(context, type) { MediaLaunch.openFile(context, type, o.file) })
                 }
-                add(SheetAction("Save to ${File(downloadDir).name}", Icons.Filled.Download) {
+                add(SheetAction(L("Save to %1\$s", File(downloadDir).name), Icons.Filled.Download) {
                     scope.launch {
                         val res = withContext(Dispatchers.IO) { runCatching { copyUnique(o.file, File(downloadDir)) } }
-                        AppSnackbar.show(context, res.fold({ "Saved to ${it.absolutePath}" }, { "Couldn't save: ${it.message}" }))
+                        AppSnackbar.show(context, res.fold({ L("Saved to %1\$s", it.absolutePath) }, { L("Couldn't save: %1\$s", it.message) }))
                     }
                 })
-                add(SheetAction("Download to…", Icons.Filled.FolderOpen) { pick = LocalPick.DownloadDir(listOf(o.entry)) })
+                add(SheetAction(L("Download to…"), Icons.Filled.FolderOpen) { pick = LocalPick.DownloadDir(listOf(o.entry)) })
             }
         }
         OpenWithSheet(
@@ -648,19 +649,19 @@ internal fun RemoteBrowser(
         val dirs = targets.size - files.size
         OutlinedAlertDialog(
             onDismissRequest = { downloadTargets = null },
-            title = { Text(if (targets.size == 1) "Download ${targets[0].name}" else "Download ${targets.size} items", maxLines = 2, overflow = TextOverflow.Ellipsis) },
+            title = { Text(if (targets.size == 1) L("Download %1\$s", targets[0].name) else L("Download %1\$s items", targets.size), maxLines = 2, overflow = TextOverflow.Ellipsis) },
             text = {
                 Column {
                     val bytes = files.sumOf { it.size.coerceAtLeast(0L) }
                     Text(
                         buildString {
-                            if (files.isNotEmpty()) append("${files.size} file${if (files.size == 1) "" else "s"}, ${StringUtils.formatBytes(bytes)}")
-                            if (dirs > 0) { if (isNotEmpty()) append(" + "); append("$dirs folder${if (dirs == 1) "" else "s"} with everything inside") }
+                            if (files.isNotEmpty()) append((if (files.size == 1) L("%1\$s file, %2\$s", files.size, StringUtils.formatBytes(bytes)) else L("%1\$s files, %2\$s", files.size, StringUtils.formatBytes(bytes))))
+                            if (dirs > 0) { if (isNotEmpty()) append(" + "); append((if (dirs == 1) L("%1\$s folder with everything inside", dirs) else L("%1\$s folders with everything inside", dirs))) }
                         },
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Spacer(Modifier.height(12.dp))
-                    Text("To", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(L("To"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
@@ -672,7 +673,7 @@ internal fun RemoteBrowser(
                         BfeIcon(FileIcons.FOLDER, size = 24.dp)
                         Spacer(Modifier.width(10.dp))
                         Text(downloadDir, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text("Change", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                        Text(L("Change"), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
                     }
                 }
             },
@@ -680,20 +681,20 @@ internal fun RemoteBrowser(
                 TextButton(onClick = {
                     downloadTargets = null
                     enqueueDownloads(targets, downloadDir)
-                }) { Text("Download") }
+                }) { Text(L("Download")) }
             },
-            dismissButton = { TextButton(onClick = { downloadTargets = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { downloadTargets = null }) { Text(L("Cancel")) } },
         )
     }
 
     deleteTargets?.let { targets ->
         OutlinedAlertDialog(
             onDismissRequest = { deleteTargets = null },
-            title = { Text(if (targets.size == 1) "Delete ${targets[0].name}?" else "Delete ${targets.size} items?", maxLines = 2, overflow = TextOverflow.Ellipsis) },
+            title = { Text(if (targets.size == 1) L("Delete %1\$s?", targets[0].name) else L("Delete %1\$s items?", targets.size), maxLines = 2, overflow = TextOverflow.Ellipsis) },
             text = {
                 Text(
-                    "This deletes " + (if (targets.size == 1) "it" else "them") + " from ${remote.name}" +
-                        (if (targets.any { it.isDir }) ", folders with everything inside" else "") +
+                    L("This deletes") + " " + (if (targets.size == 1) "it" else "them") + " " + L("from %1\$s", remote.name) +
+                        (if (targets.any { it.isDir }) ", " + L("folders with everything inside") else "") +
                         ". Some services keep deleted files in their trash for a while.",
                 )
             },
@@ -701,26 +702,26 @@ internal fun RemoteBrowser(
                 TextButton(onClick = {
                     deleteTargets = null
                     selected = emptySet()
-                    runBusy("Deleting…") { api ->
+                    runBusy(L("Deleting…")) { api ->
                         targets.forEach { if (it.isDir) api.purge(remote.name, it.path) else api.deleteFile(remote.name, it.path) }
                     }
-                }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                }) { Text(L("Delete"), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { deleteTargets = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { deleteTargets = null }) { Text(L("Cancel")) } },
         )
     }
 
     renameTarget?.let { e ->
         NameDialog(
-            title = "Rename",
+            title = L("Rename"),
             initial = e.name,
-            confirm = "Rename",
+            confirm = L("Rename"),
             taken = entries.orEmpty().map { it.name }.filter { it != e.name },
             onDismiss = { renameTarget = null },
         ) { newName ->
             renameTarget = null
             if (newName != e.name) {
-                runBusy("Renaming…") { api ->
+                runBusy(L("Renaming…")) { api ->
                     val dst = RcloneApi.join(RcloneApi.parentOf(e.path), newName)
                     if (e.isDir) api.rc.awaitJob(api.startMoveDir(RcloneApi.fsOf(remote.name, e.path), RcloneApi.fsOf(remote.name, dst)))
                     else api.moveFile(RcloneApi.fsOf(remote.name), e.path, RcloneApi.fsOf(remote.name), dst)
@@ -731,16 +732,16 @@ internal fun RemoteBrowser(
 
     if (showNewFolder) {
         NameDialog(
-            title = "New folder",
+            title = L("New folder"),
             initial = "",
-            confirm = "Create",
+            confirm = L("Create"),
             taken = entries.orEmpty().map { it.name },
             onDismiss = { showNewFolder = false },
         ) { name ->
             showNewFolder = false
-            runBusy("Creating folder…") { api -> api.mkdir(remote.name, RcloneApi.join(path, name)) }
+            runBusy(L("Creating folder…")) { api -> api.mkdir(remote.name, RcloneApi.join(path, name)) }
             if (service?.bucketBased == true && path.isNotEmpty()) {
-                AppSnackbar.show(context, "On object storage a folder only shows up once it holds a file.", long = true)
+                AppSnackbar.show(context, L("On object storage a folder only shows up once it holds a file."), long = true)
             }
         }
     }
@@ -840,19 +841,19 @@ private fun FolderError(error: String, canSignIn: Boolean, onRetry: () -> Unit, 
     ) {
         Icon(Icons.Filled.CloudOff, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(56.dp))
         Spacer(Modifier.height(12.dp))
-        Text("Couldn't open this folder", style = MaterialTheme.typography.titleMedium)
+        Text(L("Couldn't open this folder"), style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(6.dp))
         Text(error, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (ErrorLog.isEnabled(LocalContext.current)) {
             Spacer(Modifier.height(4.dp))
-            Text("Details were saved in Download/BFE.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(L("Details were saved in Download/BFE."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.height(16.dp))
         Row {
-            Button(onClick = onRetry) { Text("Retry") }
+            Button(onClick = onRetry) { Text(L("Retry")) }
             if (canSignIn) {
                 Spacer(Modifier.width(8.dp))
-                OutlinedButton(onClick = onSignIn) { Text("Sign in again") }
+                OutlinedButton(onClick = onSignIn) { Text(L("Sign in again")) }
             }
         }
     }
@@ -878,13 +879,13 @@ private fun NameDialog(
                 value = name,
                 onValueChange = { name = it },
                 singleLine = true,
-                label = { Text("Name") },
+                label = { Text(L("Name")) },
                 isError = problem != null && name.isNotEmpty(),
                 supportingText = if (problem != null && name.isNotEmpty()) { { Text(problem) } } else null,
                 modifier = Modifier.fillMaxWidth(),
             )
         },
         confirmButton = { TextButton(enabled = problem == null, onClick = { onConfirm(name.trim()) }) { Text(confirm) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L("Cancel")) } },
     )
 }

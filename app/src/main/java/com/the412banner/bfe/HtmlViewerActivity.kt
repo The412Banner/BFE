@@ -1,5 +1,6 @@
 package com.the412banner.bfe
 
+import com.the412banner.bfe.i18n.L
 import com.the412banner.bfe.ui.components.bfeTopBarColors
 import com.the412banner.bfe.ui.components.BfePage
 import androidx.compose.material3.TopAppBarDefaults
@@ -155,14 +156,14 @@ private fun HtmlViewerScreen(uri: Uri?, explicitPath: String?, name: String?, fo
                 // extension, so the markup is loaded inline with the file's folder as the base.
                 file != null && forceHtml && !HtmlViewerActivity.isHtmlName(file.name) -> runCatching {
                     PageSource.Inline(file.readText(), Uri.fromFile(file.parentFile ?: file).toString() + "/")
-                }.getOrElse { PageSource.Failed(it.message ?: "The file couldn't be opened.") }
+                }.getOrElse { PageSource.Failed(it.message ?: L("The file couldn't be opened.")) }
                 file != null -> PageSource.Url(Uri.fromFile(file).toString(), file)
                 uri != null -> runCatching {
                     context.contentResolver.openInputStream(uri)?.use { s ->
                         PageSource.Inline(s.readBytes().toString(Charsets.UTF_8))
-                    } ?: PageSource.Failed("The file couldn't be opened.")
-                }.getOrElse { PageSource.Failed(it.message ?: "The file couldn't be opened.") }
-                else -> PageSource.Failed("The file couldn't be opened.")
+                    } ?: PageSource.Failed(L("The file couldn't be opened."))
+                }.getOrElse { PageSource.Failed(it.message ?: L("The file couldn't be opened.")) }
+                else -> PageSource.Failed(L("The file couldn't be opened."))
             }
         }
     }
@@ -174,7 +175,7 @@ private fun HtmlViewerScreen(uri: Uri?, explicitPath: String?, name: String?, fo
                     is PageSource.Inline -> s.html.take(MAX_SOURCE_CHARS)
                     else -> null
                 }
-            } ?: "Source unavailable."
+            } ?: L("Source unavailable.")
         }
     }
 
@@ -187,44 +188,44 @@ private fun HtmlViewerScreen(uri: Uri?, explicitPath: String?, name: String?, fo
             else -> uri
         } ?: return
         val i = Intent(Intent.ACTION_VIEW).setDataAndType(target, "text/html").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        try { context.startActivity(Intent.createChooser(i, "Open in browser")) } catch (_: ActivityNotFoundException) {
-            AppSnackbar.show(context, "No browser can open this file")
+        try { context.startActivity(Intent.createChooser(i, L("Open in browser"))) } catch (_: ActivityNotFoundException) {
+            AppSnackbar.show(context, L("No browser can open this file"))
         }
     }
 
     fun share() {
-        val target = uri ?: return AppSnackbar.show(context, "Share it from the file list")
+        val target = uri ?: return AppSnackbar.show(context, L("Share it from the file list"))
         val i = Intent(Intent.ACTION_SEND).setType("text/html").putExtra(Intent.EXTRA_STREAM, target)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        runCatching { context.startActivity(Intent.createChooser(i, "Share")) }
+        runCatching { context.startActivity(Intent.createChooser(i, L("Share"))) }
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopAppBar(
             colors = bfeTopBarColors(TopAppBarDefaults.topAppBarColors()),
             navigationIcon = {
-                IconButton(onClick = { close() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+                IconButton(onClick = { close() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, L("Back")) }
             },
             title = {
                 Column {
-                    Text(pageTitle.ifBlank { name ?: "Page" }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 17.sp)
+                    Text(pageTitle.ifBlank { name ?: L("Page") }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 17.sp)
                     if (name != null && pageTitle.isNotBlank() && pageTitle != name) {
                         Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             },
             actions = {
-                if (!showSource) IconButton(onClick = { finding = !finding; if (!finding) webView?.clearMatches() }) { Icon(Icons.Filled.Search, "Find in page") }
+                if (!showSource) IconButton(onClick = { finding = !finding; if (!finding) webView?.clearMatches() }) { Icon(Icons.Filled.Search, L("Find in page")) }
                 Box {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, L("More")) }
                     BfeDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        if (!showSource) DropdownMenuItem(text = { Text("Reload") }, onClick = { menu = false; webView?.reload() })
+                        if (!showSource) DropdownMenuItem(text = { Text(L("Reload")) }, onClick = { menu = false; webView?.reload() })
                         DropdownMenuItem(
-                            text = { Text(if (showSource) "View page" else "View source") },
+                            text = { Text(if (showSource) L("View page") else L("View source")) },
                             onClick = { menu = false; finding = false; showSource = !showSource },
                         )
-                        DropdownMenuItem(text = { Text("Open in browser") }, onClick = { menu = false; openInBrowser() })
-                        DropdownMenuItem(text = { Text("Share") }, onClick = { menu = false; share() })
+                        DropdownMenuItem(text = { Text(L("Open in browser")) }, onClick = { menu = false; openInBrowser() })
+                        DropdownMenuItem(text = { Text(L("Share")) }, onClick = { menu = false; share() })
                     }
                 }
             },
@@ -238,7 +239,7 @@ private fun HtmlViewerScreen(uri: Uri?, explicitPath: String?, name: String?, fo
                     value = query,
                     onValueChange = { query = it; webView?.findAllAsync(it) },
                     singleLine = true,
-                    placeholder = { Text("Find in page") },
+                    placeholder = { Text(L("Find in page")) },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { webView?.findNext(true) }),
                     modifier = Modifier.weight(1f),
@@ -249,9 +250,9 @@ private fun HtmlViewerScreen(uri: Uri?, explicitPath: String?, name: String?, fo
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 8.dp),
                 )
-                IconButton(onClick = { webView?.findNext(false) }) { Icon(Icons.Filled.KeyboardArrowUp, "Previous") }
-                IconButton(onClick = { webView?.findNext(true) }) { Icon(Icons.Filled.KeyboardArrowDown, "Next") }
-                IconButton(onClick = { finding = false; query = ""; webView?.clearMatches() }) { Icon(Icons.Filled.Close, "Close find") }
+                IconButton(onClick = { webView?.findNext(false) }) { Icon(Icons.Filled.KeyboardArrowUp, L("Previous")) }
+                IconButton(onClick = { webView?.findNext(true) }) { Icon(Icons.Filled.KeyboardArrowDown, L("Next")) }
+                IconButton(onClick = { finding = false; query = ""; webView?.clearMatches() }) { Icon(Icons.Filled.Close, L("Close find")) }
             }
         }
 
@@ -319,7 +320,7 @@ private fun HtmlViewerScreen(uri: Uri?, explicitPath: String?, name: String?, fo
                 BfePage {
                     SelectionContainer {
                         Text(
-                            sourceText ?: "Loading…",
+                            sourceText ?: L("Loading…"),
                             fontFamily = FontFamily.Monospace,
                             fontSize = 12.sp,
                             lineHeight = 17.sp,

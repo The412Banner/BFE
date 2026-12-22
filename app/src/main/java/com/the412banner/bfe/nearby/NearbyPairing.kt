@@ -1,5 +1,6 @@
 package com.the412banner.bfe.nearby
 
+import com.the412banner.bfe.i18n.L
 import java.security.MessageDigest
 import java.security.SecureRandom
 
@@ -44,5 +45,5 @@ object NearbyPairing {
     /** A device name as shown and stored: one line, no control or direction characters, at most 40 long. */
     fun cleanName(raw: String): String =
         raw.filter { !it.isISOControl() && Character.getType(it) != Character.FORMAT.toInt() }
-            .replace(Regex("\\s+"), " ").trim().take(40).ifEmpty { "Unnamed device" }
+            .replace(Regex("\\s+"), " ").trim().take(40).ifEmpty { L("Unnamed device") }
 }

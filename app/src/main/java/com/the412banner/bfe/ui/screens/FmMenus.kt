@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.screens
 
+import com.the412banner.bfe.i18n.L
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -78,7 +79,7 @@ internal fun FmDriveMenuItems(
                 onDone()
                 active.exitAlt()
                 if (drive.readable) active.onOpenDrive(drive.dir)
-                else AppSnackbar.show(context, "${drive.label} is mounted but not readable right now")
+                else AppSnackbar.show(context, L("%1\$s is mounted but not readable right now", drive.label))
             },
         )
     }
@@ -90,7 +91,7 @@ internal fun FmDriveMenuItems(
             leadingIcon = { Icon(if (p.isRoot) Icons.Filled.Security else Icons.Filled.Cloud, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp)) },
             trailingIcon = {
                 Icon(
-                    Icons.Filled.Close, "Remove",
+                    Icons.Filled.Close, L("Remove"),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp).clickable { onDone(); onUnpin(p) },
                 )
@@ -131,7 +132,7 @@ internal fun FmDriveMenuItems(
     }
     MenuItemDivider()
     DropdownMenuItem(
-        text = { Text("Add app storage") },
+        text = { Text(L("Add app storage")) },
         leadingIcon = { Icon(Icons.Filled.Add, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp)) },
         onClick = { onDone(); onAddAppStorage() },
     )
@@ -141,13 +142,13 @@ internal fun FmDriveMenuItems(
 @Composable
 internal fun FmNewMenuItems(active: PaneState, onDone: () -> Unit) {
     DropdownMenuItem(
-        text = { Text("Folder") },
+        text = { Text(L("Folder")) },
         leadingIcon = { Icon(Icons.Filled.CreateNewFolder, null, tint = MaterialTheme.colorScheme.primary) },
         onClick = { onDone(); active.showNewFolderDialog = true },
     )
     MenuItemDivider()
     DropdownMenuItem(
-        text = { Text("File…") },
+        text = { Text(L("File…")) },
         leadingIcon = { Icon(Icons.Filled.InsertDriveFile, null, tint = MaterialTheme.colorScheme.primary) },
         onClick = { onDone(); active.showNewFileDialog = true },
     )
@@ -182,22 +183,22 @@ internal fun FmSortMenuItems(active: PaneState, prefs: android.content.SharedPre
             active.requestReload()
         },
     )
-    SortHeader("Folders")
+    SortHeader(L("Folders"))
     listOf(
-        Triple("Name (A → Z)", "name", false), Triple("Name (Z → A)", "name", true),
-        Triple("Newest first", "date", true), Triple("Oldest first", "date", false),
+        Triple(L("Name (A → Z)"), "name", false), Triple(L("Name (Z → A)"), "name", true),
+        Triple(L("Newest first"), "date", true), Triple(L("Oldest first"), "date", false),
     ).forEach { (label, key, desc) ->
         SortChoice(label, active.folderSortBy == key && active.folderSortDesc == desc) {
             active.folderSortBy = key; active.folderSortDesc = desc
         }
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-    SortHeader("Files")
+    SortHeader(L("Files"))
     listOf(
-        Triple("Name (A → Z)", "name", false), Triple("Name (Z → A)", "name", true),
-        Triple("Newest first", "date", true), Triple("Oldest first", "date", false),
-        Triple("Largest first", "size", true), Triple("Smallest first", "size", false),
-        Triple("Type", "type", false),
+        Triple(L("Name (A → Z)"), "name", false), Triple(L("Name (Z → A)"), "name", true),
+        Triple(L("Newest first"), "date", true), Triple(L("Oldest first"), "date", false),
+        Triple(L("Largest first"), "size", true), Triple(L("Smallest first"), "size", false),
+        Triple(L("Type"), "type", false),
     ).forEach { (label, key, desc) ->
         SortChoice(label, active.sortBy == key && active.sortDesc == desc) {
             active.sortBy = key; active.sortDesc = desc
@@ -205,7 +206,7 @@ internal fun FmSortMenuItems(active: PaneState, prefs: android.content.SharedPre
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
     DropdownMenuItem(
-        text = { Text(if (active.compactRows) "Comfortable rows" else "Compact rows") },
+        text = { Text(if (active.compactRows) L("Comfortable rows") else L("Compact rows")) },
         onClick = {
             active.compactRows = !active.compactRows
             prefs.edit().putBoolean("fmCompactRows", active.compactRows).apply()
@@ -213,7 +214,7 @@ internal fun FmSortMenuItems(active: PaneState, prefs: android.content.SharedPre
         },
     )
     DropdownMenuItem(
-        text = { Text(if (active.showHidden) "Hide hidden files" else "Show hidden files") },
+        text = { Text(if (active.showHidden) L("Hide hidden files") else L("Show hidden files")) },
         onClick = {
             active.showHidden = !active.showHidden
             prefs.edit().putBoolean("fmShowHidden", active.showHidden).apply()
@@ -228,32 +229,32 @@ internal fun FmSortMenuItems(active: PaneState, prefs: android.content.SharedPre
 internal fun FmToolsMenuItems(active: PaneState, browsing: Boolean, onOpenSettings: () -> Unit, onDone: () -> Unit) {
     if (browsing && !active.isArchive) {
         DropdownMenuItem(
-            text = { Text("New folder…") },
+            text = { Text(L("New folder…")) },
             leadingIcon = { Icon(Icons.Filled.CreateNewFolder, null, tint = MaterialTheme.colorScheme.primary) },
             onClick = { onDone(); active.showNewFolderDialog = true },
         )
         MenuItemDivider()
         DropdownMenuItem(
-            text = { Text("New file…") },
+            text = { Text(L("New file…")) },
             leadingIcon = { Icon(Icons.Filled.InsertDriveFile, null, tint = MaterialTheme.colorScheme.primary) },
             onClick = { onDone(); active.showNewFileDialog = true },
         )
         MenuItemDivider()
     }
     DropdownMenuItem(
-        text = { Text("Clone installed app…") },
+        text = { Text(L("Clone installed app…")) },
         leadingIcon = { Icon(Icons.Filled.Android, null, tint = MaterialTheme.colorScheme.primary) },
         onClick = { onDone(); active.onCloneInstalledApp() },
     )
     MenuItemDivider()
     DropdownMenuItem(
-        text = { Text("Signing keys…") },
+        text = { Text(L("Signing keys…")) },
         leadingIcon = { Icon(Icons.Filled.Security, null, tint = MaterialTheme.colorScheme.primary) },
         onClick = { onDone(); active.onSigningKeys() },
     )
     MenuItemDivider()
     DropdownMenuItem(
-        text = { Text("Settings") },
+        text = { Text(L("Settings")) },
         leadingIcon = { Icon(Icons.Filled.Settings, null, tint = MaterialTheme.colorScheme.primary) },
         onClick = { onDone(); onOpenSettings() },
     )

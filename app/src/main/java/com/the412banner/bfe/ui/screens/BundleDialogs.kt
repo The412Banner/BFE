@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.screens
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -164,22 +165,22 @@ internal fun BundleDialog(
                 ).joinToString(" · ")
                 if (sub.isNotEmpty()) Text(sub, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
-                    "${chosen.size} of ${info.parts.size} parts · ${fmt(context, chosen.sumOf { it.size } + if (obbOn) info.obbs.sumOf { it.size } else 0L)}",
+                    L("%1\$s of %2\$s parts · %3\$s", chosen.size, info.parts.size, fmt(context, chosen.sumOf { it.size } + if (obbOn) info.obbs.sumOf { it.size } else 0L)),
                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(8.dp))
                 if (running || finished) {
                     Text(
-                        if (install.stage == BundleStage.DONE) "Installed" else install.stage.label,
+                        if (install.stage == BundleStage.DONE) L("Installed") else install.stage.label,
                         fontWeight = FontWeight.SemiBold,
                         color = if (install.stage == BundleStage.ERROR) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                     )
                     if (install.stage == BundleStage.OBB || install.stage == BundleStage.WRITING) {
                         Spacer(Modifier.height(6.dp))
                         LinearProgressIndicator(progress = { install.fraction }, modifier = Modifier.fillMaxWidth())
-                        Text("${fmt(context, install.done)} of ${fmt(context, install.total)}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(L("%1\$s of %2\$s", fmt(context, install.done), fmt(context, install.total)), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    install.message?.takeIf { install.stage != BundleStage.CANCELLED || it != "Cancelled" }?.let {
+                    install.message?.takeIf { install.stage != BundleStage.CANCELLED || it != L("Cancelled") }?.let {
                         Spacer(Modifier.height(4.dp))
                         Text(it, fontSize = 12.sp, color = if (install.stage == BundleStage.ERROR) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -200,7 +201,7 @@ internal fun BundleDialog(
                 val hidden = info.parts.size - visible.size
                 if (hidden > 0 || showAll) {
                     TextButton(onClick = { showAll = !showAll }) {
-                        Text(if (showAll) "Hide parts this device doesn't need" else "Show all parts ($hidden more)", fontSize = 12.sp)
+                        Text(if (showAll) L("Hide parts this device doesn't need") else L("Show all parts (%1\$s more)", hidden), fontSize = 12.sp)
                     }
                 }
                 if (info.obbs.isNotEmpty()) {
@@ -208,38 +209,38 @@ internal fun BundleDialog(
                     Row(Modifier.fillMaxWidth().clickable { obbOn = !obbOn }, verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = obbOn, onCheckedChange = null, modifier = Modifier.padding(end = 8.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("Game data (${info.obbs.size} file${if (info.obbs.size == 1) "" else "s"})", fontSize = 13.sp)
+                            Text((if (info.obbs.size == 1) L("Game data (%1\$s file)", info.obbs.size) else L("Game data (%1\$s files)", info.obbs.size)), fontSize = 13.sp)
                             Text(info.obbs.first().target.substringBeforeLast('/'), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Text(fmt(context, info.obbs.sumOf { it.size }), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (info.obbs.any { it.target.startsWith("Android/obb//") }) {
-                        Text("Package unknown: game data can't be placed", fontSize = 11.sp, color = MaterialTheme.colorScheme.error)
+                        Text(L("Package unknown: game data can't be placed"), fontSize = 11.sp, color = MaterialTheme.colorScheme.error)
                     }
                 }
-                if (!baseOn) Text("The main app part is needed", fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
-                else if (missingAbi) Text("No part for this device's processor is ticked", fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
+                if (!baseOn) Text(L("The main app part is needed"), fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
+                else if (missingAbi) Text(L("No part for this device's processor is ticked"), fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
                 Spacer(Modifier.height(4.dp))
                 Row {
-                    TextButton(enabled = baseOn, onClick = { onConvert(chosen) }) { Text("Convert to APK…") }
-                    if (onBrowse != null) TextButton(onClick = onBrowse) { Text("Open as folder") }
+                    TextButton(enabled = baseOn, onClick = { onConvert(chosen) }) { Text(L("Convert to APK…")) }
+                    if (onBrowse != null) TextButton(onClick = onBrowse) { Text(L("Open as folder")) }
                 }
             }
         },
         confirmButton = {
             when {
-                running -> TextButton(onClick = { BundleInstallService.cancel(context) }, enabled = install.stage != BundleStage.INSTALLING && install.stage != BundleStage.CONFIRM) { Text("Cancel") }
-                finished -> TextButton(onClick = { BundleInstallManager.clearIfTerminal(); onDismiss() }) { Text("Close") }
+                running -> TextButton(onClick = { BundleInstallService.cancel(context) }, enabled = install.stage != BundleStage.INSTALLING && install.stage != BundleStage.CONFIRM) { Text(L("Cancel")) }
+                finished -> TextButton(onClick = { BundleInstallManager.clearIfTerminal(); onDismiss() }) { Text(L("Close")) }
                 else -> TextButton(
                     enabled = baseOn && !install.isRunning && info.obbs.none { obbOn && it.target.startsWith("Android/obb//") },
                     onClick = {
                         startedHere = true
                         onInstall(chosen, if (obbOn) info.obbs else emptyList())
                     },
-                ) { Text("Install") }
+                ) { Text(L("Install")) }
             }
         },
-        dismissButton = { if (!running && !finished) TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { if (!running && !finished) TextButton(onClick = onDismiss) { Text(L("Cancel")) } },
     )
 }
 
@@ -262,16 +263,16 @@ internal fun ConvertBundleDialog(
     val ok = outName.isNotBlank() && !outName.contains('/') && (schemes.v1 || schemes.v2 || schemes.v3)
     OutlinedAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Convert to APK") },
+        title = { Text(L("Convert to APK")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text("$sourceName · $partCount parts", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(L("%1\$s · %2\$s parts", sourceName, partCount), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(6.dp))
-                OutlinedTextField(value = outName, onValueChange = { outName = it }, label = { Text("Output file") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = outName, onValueChange = { outName = it }, label = { Text(L("Output file")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(6.dp))
                 KeyAndSchemesRows(keys, key, { key = it }, schemes, { schemes = it }, onManageKeys)
                 Row(Modifier.fillMaxWidth().clickable { installAfter = !installAfter }, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Install when done", fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    Text(L("Install when done"), fontSize = 13.sp, modifier = Modifier.weight(1f))
                     Switch(checked = installAfter, onCheckedChange = { installAfter = it })
                 }
                 Spacer(Modifier.width(1.dp))
@@ -282,8 +283,8 @@ internal fun ConvertBundleDialog(
             TextButton(enabled = ok, onClick = {
                 SigningKeys.setLastUsed(context, key); SigningKeys.setLastSchemes(context, schemes)
                 onConfirm(outName.trim().let { if (it.endsWith(".apk", true)) it else "$it.apk" }, key, schemes, installAfter)
-            }) { Text("Convert") }
+            }) { Text(L("Convert")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L("Cancel")) } },
     )
 }

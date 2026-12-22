@@ -26,6 +26,9 @@ jobs:
       with:
         fetch-depth: 1
 
+    - name: Texts and translations match the code
+      run: python3 tools/i18n/strings.py check
+
     - name: Set up JDK 17
       uses: actions/setup-java@v4
       with:

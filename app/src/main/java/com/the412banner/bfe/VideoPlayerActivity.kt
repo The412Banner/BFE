@@ -1,5 +1,6 @@
 package com.the412banner.bfe
 
+import com.the412banner.bfe.i18n.L
 import android.app.PendingIntent
 import android.app.PictureInPictureParams
 import android.app.RemoteAction
@@ -154,10 +155,10 @@ class VideoPlayerActivity : ComponentActivity() {
         val (w, h) = VideoGeometry.pipAspect(aspect)
         b.setAspectRatio(Rational(w, h))
         val actions = ArrayList<RemoteAction>()
-        if (state.items.size > 1) actions += action(CONTROL_PREVIOUS, R.drawable.ic_pip_previous, "Previous")
-        actions += if (state.engine.isPlaying) action(CONTROL_TOGGLE, R.drawable.ic_pip_pause, "Pause")
-        else action(CONTROL_TOGGLE, R.drawable.ic_pip_play, "Play")
-        if (state.items.size > 1) actions += action(CONTROL_NEXT, R.drawable.ic_pip_next, "Next")
+        if (state.items.size > 1) actions += action(CONTROL_PREVIOUS, R.drawable.ic_pip_previous, L("Previous"))
+        actions += if (state.engine.isPlaying) action(CONTROL_TOGGLE, R.drawable.ic_pip_pause, L("Pause"))
+        else action(CONTROL_TOGGLE, R.drawable.ic_pip_play, L("Play"))
+        if (state.items.size > 1) actions += action(CONTROL_NEXT, R.drawable.ic_pip_next, L("Next"))
         b.setActions(actions)
         if (Build.VERSION.SDK_INT >= 31) {
             // Gesture navigation: slide into PiP smoothly on Home instead of waiting for onUserLeaveHint.

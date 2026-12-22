@@ -1,5 +1,6 @@
 package com.the412banner.bfe.cloud
 
+import com.the412banner.bfe.i18n.L
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddToDrive
 import androidx.compose.material.icons.filled.Cloud
@@ -69,16 +70,16 @@ data class CloudService(
 
 object CloudServices {
     private val S3_KEYS = listOf(
-        ServiceField("access_key_id", "Access key ID", required = true),
-        ServiceField("secret_access_key", "Secret access key", FieldKind.PASSWORD, required = true),
+        ServiceField("access_key_id", L("Access key ID"), required = true),
+        ServiceField("secret_access_key", L("Secret access key"), FieldKind.PASSWORD, required = true),
     )
 
     /** BFE-only form value: the folder/bucket the browser opens at (not an rclone option). */
     const val START_PATH_KEY = "bfe_start_path"
     private val BUCKET = ServiceField(
-        START_PATH_KEY, "Bucket (optional)",
+        START_PATH_KEY, L("Bucket (optional)"),
         hint = "my-bucket",
-        help = "Open this bucket directly. Needed when your key can only see one bucket.",
+        help = L("Open this bucket directly. Needed when your key can only see one bucket."),
     )
 
     val all: List<CloudService> = listOf(
@@ -86,85 +87,84 @@ object CloudServices {
         CloudService(
             "drive", "Google Drive", "drive", CloudSection.CLOUD, oauth = true,
             icon = Icons.Filled.AddToDrive, color = Color(0xFF1E8E3E),
-            blurb = "Sign in with Google",
+            blurb = L("Sign in with Google"),
             autoAnswers = mapOf("config_shared_client_id" to "true"),
-            note = "rclone's shared Google client ID is being retired during 2026. It still works for now, but " +
-                "your own free client ID keeps Drive working after that and isn't rate-limited with everyone else.",
+            note = L("rclone's shared Google client ID is being retired during 2026. It still works for now, but your own free client ID keeps Drive working after that and isn't rate-limited with everyone else."),
             noteLink = "https://rclone.org/drive/#making-your-own-client-id",
             ownClientIdRecommended = true,
         ),
         CloudService(
             "onedrive", "OneDrive", "onedrive", CloudSection.CLOUD, oauth = true,
             icon = Icons.Filled.Cloud, color = Color(0xFF0F6CBD),
-            blurb = "Personal or work account",
+            blurb = L("Personal or work account"),
             // Personal / Business drive (SharePoint libraries: use More services). The drive picker
             // that follows is answered automatically when the account has a single drive.
             autoAnswers = mapOf("config_type" to "onedrive", "config_drive_ok" to "true"),
         ),
         CloudService(
             "dropbox", "Dropbox", "dropbox", CloudSection.CLOUD, oauth = true,
-            icon = Icons.Filled.Inventory2, color = Color(0xFF0061FE), blurb = "Sign in with Dropbox",
+            icon = Icons.Filled.Inventory2, color = Color(0xFF0061FE), blurb = L("Sign in with Dropbox"),
         ),
         CloudService(
             "box", "Box", "box", CloudSection.CLOUD, oauth = true,
-            icon = Icons.Filled.Inventory, color = Color(0xFF0061D5), blurb = "Sign in with Box",
+            icon = Icons.Filled.Inventory, color = Color(0xFF0061D5), blurb = L("Sign in with Box"),
         ),
         CloudService(
             "pcloud", "pCloud", "pcloud", CloudSection.CLOUD, oauth = true,
-            icon = Icons.Filled.CloudQueue, color = Color(0xFF17BED0), blurb = "Sign in with pCloud",
+            icon = Icons.Filled.CloudQueue, color = Color(0xFF17BED0), blurb = L("Sign in with pCloud"),
         ),
         CloudService(
             "yandex", "Yandex Disk", "yandex", CloudSection.CLOUD, oauth = true,
-            icon = Icons.Filled.CloudSync, color = Color(0xFFE53935), blurb = "Sign in with Yandex",
+            icon = Icons.Filled.CloudSync, color = Color(0xFFE53935), blurb = L("Sign in with Yandex"),
         ),
         // ── Cloud: forms ──
         CloudService(
             "mega", "MEGA", "mega", CloudSection.CLOUD, oauth = false,
-            icon = Icons.Filled.CloudCircle, color = Color(0xFFD9272E), blurb = "Email and password",
+            icon = Icons.Filled.CloudCircle, color = Color(0xFFD9272E), blurb = L("Email and password"),
             fields = listOf(
-                ServiceField("user", "Email", FieldKind.EMAIL, required = true),
-                ServiceField("pass", "Password", FieldKind.PASSWORD, required = true),
-                ServiceField("2fa", "Two-factor code", FieldKind.NUMBER, hint = "Only if 2FA is on", help = "The current 6-digit code from your authenticator app."),
+                ServiceField("user", L("Email"), FieldKind.EMAIL, required = true),
+                ServiceField("pass", L("Password"), FieldKind.PASSWORD, required = true),
+                ServiceField("2fa", L("Two-factor code"), FieldKind.NUMBER, hint = L("Only if 2FA is on"), help = L("The current 6-digit code from your authenticator app.")),
             ),
         ),
         CloudService(
             "protondrive", "Proton Drive", "protondrive", CloudSection.CLOUD, oauth = false,
-            icon = Icons.Filled.Shield, color = Color(0xFF6D4AFF), blurb = "Proton account",
+            icon = Icons.Filled.Shield, color = Color(0xFF6D4AFF), blurb = L("Proton account"),
             fields = listOf(
-                ServiceField("username", "Proton email or username", FieldKind.EMAIL, required = true),
-                ServiceField("password", "Password", FieldKind.PASSWORD, required = true),
-                ServiceField("2fa", "Two-factor code", FieldKind.NUMBER, hint = "Only if 2FA is on", help = "The current 6-digit code; needed only for this first sign-in."),
-                ServiceField("mailbox_password", "Mailbox password", FieldKind.PASSWORD, hint = "Only for two-password accounts"),
+                ServiceField("username", L("Proton email or username"), FieldKind.EMAIL, required = true),
+                ServiceField("password", L("Password"), FieldKind.PASSWORD, required = true),
+                ServiceField("2fa", L("Two-factor code"), FieldKind.NUMBER, hint = L("Only if 2FA is on"), help = L("The current 6-digit code; needed only for this first sign-in.")),
+                ServiceField("mailbox_password", L("Mailbox password"), FieldKind.PASSWORD, hint = L("Only for two-password accounts")),
             ),
-            note = "Proton Drive support in rclone is a community integration, not an official Proton app.",
+            note = L("Proton Drive support in rclone is a community integration, not an official Proton app."),
         ),
         CloudService(
             "nextcloud", "Nextcloud", "webdav", CloudSection.CLOUD, oauth = false,
-            icon = Icons.Filled.CloudDone, color = Color(0xFF0082C9), blurb = "Your Nextcloud server",
+            icon = Icons.Filled.CloudDone, color = Color(0xFF0082C9), blurb = L("Your Nextcloud server"),
             fixed = mapOf("vendor" to "nextcloud"),
             fields = listOf(
-                ServiceField("url", "WebDAV address", FieldKind.URL, required = true, hint = "https://cloud.example.com/remote.php/dav/files/USER/",
-                    help = "Nextcloud shows it under Files → Settings → WebDAV."),
-                ServiceField("user", "Username", required = true),
-                ServiceField("pass", "App password", FieldKind.PASSWORD, required = true, help = "Create one under Settings → Security → Devices & sessions."),
+                ServiceField("url", L("WebDAV address"), FieldKind.URL, required = true, hint = "https://cloud.example.com/remote.php/dav/files/USER/",
+                    help = L("Nextcloud shows it under Files → Settings → WebDAV.")),
+                ServiceField("user", L("Username"), required = true),
+                ServiceField("pass", L("App password"), FieldKind.PASSWORD, required = true, help = L("Create one under Settings → Security → Devices & sessions.")),
             ),
         ),
         CloudService(
             "owncloud", "ownCloud", "webdav", CloudSection.CLOUD, oauth = false,
-            icon = Icons.Filled.CloudDone, color = Color(0xFF041E42), blurb = "Your ownCloud server",
+            icon = Icons.Filled.CloudDone, color = Color(0xFF041E42), blurb = L("Your ownCloud server"),
             fixed = mapOf("vendor" to "owncloud"),
             fields = listOf(
-                ServiceField("url", "WebDAV address", FieldKind.URL, required = true, hint = "https://owncloud.example.com/remote.php/webdav/"),
-                ServiceField("user", "Username", required = true),
-                ServiceField("pass", "Password", FieldKind.PASSWORD, required = true),
+                ServiceField("url", L("WebDAV address"), FieldKind.URL, required = true, hint = "https://owncloud.example.com/remote.php/webdav/"),
+                ServiceField("user", L("Username"), required = true),
+                ServiceField("pass", L("Password"), FieldKind.PASSWORD, required = true),
             ),
         ),
         CloudService(
             "s3", "Amazon S3", "s3", CloudSection.CLOUD, oauth = false,
-            icon = Icons.Filled.Storage, color = Color(0xFFFF9900), blurb = "Access key",
+            icon = Icons.Filled.Storage, color = Color(0xFFFF9900), blurb = L("Access key"),
             fixed = mapOf("provider" to "AWS"), bucketBased = true,
             fields = S3_KEYS + listOf(
-                ServiceField("region", "Region", default = "us-east-1", choices = listOf(
+                ServiceField("region", L("Region"), default = "us-east-1", choices = listOf(
                     "us-east-1" to "US East (N. Virginia)", "us-east-2" to "US East (Ohio)", "us-west-1" to "US West (N. California)",
                     "us-west-2" to "US West (Oregon)", "eu-west-1" to "EU (Ireland)", "eu-west-2" to "EU (London)",
                     "eu-central-1" to "EU (Frankfurt)", "ap-southeast-1" to "Asia Pacific (Singapore)", "ap-northeast-1" to "Asia Pacific (Tokyo)",
@@ -175,19 +175,19 @@ object CloudServices {
         ),
         CloudService(
             "b2", "Backblaze B2", "b2", CloudSection.CLOUD, oauth = false,
-            icon = Icons.Filled.Storage, color = Color(0xFFE21E29), blurb = "Application key", bucketBased = true,
+            icon = Icons.Filled.Storage, color = Color(0xFFE21E29), blurb = L("Application key"), bucketBased = true,
             fields = listOf(
-                ServiceField("account", "Key ID", required = true, help = "The keyID of an application key (or your account ID with the master key)."),
-                ServiceField("key", "Application key", FieldKind.PASSWORD, required = true),
+                ServiceField("account", L("Key ID"), required = true, help = L("The keyID of an application key (or your account ID with the master key).")),
+                ServiceField("key", L("Application key"), FieldKind.PASSWORD, required = true),
                 BUCKET,
             ),
         ),
         CloudService(
             "wasabi", "Wasabi", "s3", CloudSection.CLOUD, oauth = false,
-            icon = Icons.Filled.Storage, color = Color(0xFF00C853), blurb = "Access key",
+            icon = Icons.Filled.Storage, color = Color(0xFF00C853), blurb = L("Access key"),
             fixed = mapOf("provider" to "Wasabi"), bucketBased = true,
             fields = S3_KEYS + listOf(
-                ServiceField("endpoint", "Endpoint", default = "s3.wasabisys.com", choices = listOf(
+                ServiceField("endpoint", L("Endpoint"), default = "s3.wasabisys.com", choices = listOf(
                     "s3.wasabisys.com" to "US East 1", "s3.us-east-2.wasabisys.com" to "US East 2",
                     "s3.us-central-1.wasabisys.com" to "US Central 1", "s3.us-west-1.wasabisys.com" to "US West 1",
                     "s3.ca-central-1.wasabisys.com" to "CA Central 1", "s3.eu-central-1.wasabisys.com" to "EU Central 1",
@@ -200,88 +200,88 @@ object CloudServices {
         ),
         CloudService(
             "r2", "Cloudflare R2", "s3", CloudSection.CLOUD, oauth = false,
-            icon = Icons.Filled.Storage, color = Color(0xFFF38020), blurb = "API token keys",
+            icon = Icons.Filled.Storage, color = Color(0xFFF38020), blurb = L("API token keys"),
             fixed = mapOf("provider" to "Cloudflare", "region" to "auto"), bucketBased = true,
             fields = S3_KEYS + listOf(
-                ServiceField("endpoint", "Endpoint", FieldKind.URL, required = true, hint = "https://ACCOUNT_ID.r2.cloudflarestorage.com"),
+                ServiceField("endpoint", L("Endpoint"), FieldKind.URL, required = true, hint = "https://ACCOUNT_ID.r2.cloudflarestorage.com"),
                 BUCKET,
             ),
         ),
         CloudService(
             "minio", "MinIO", "s3", CloudSection.CLOUD, oauth = false,
-            icon = Icons.Filled.Storage, color = Color(0xFFC72C48), blurb = "Self-hosted S3",
+            icon = Icons.Filled.Storage, color = Color(0xFFC72C48), blurb = L("Self-hosted S3"),
             fixed = mapOf("provider" to "Minio"), bucketBased = true,
-            fields = listOf(ServiceField("endpoint", "Server address", FieldKind.URL, required = true, hint = "http://192.168.1.10:9000")) + S3_KEYS + BUCKET,
+            fields = listOf(ServiceField("endpoint", L("Server address"), FieldKind.URL, required = true, hint = "http://192.168.1.10:9000")) + S3_KEYS + BUCKET,
         ),
         CloudService(
             "s3other", "S3-compatible", "s3", CloudSection.CLOUD, oauth = false,
-            icon = Icons.Filled.Storage, color = Color(0xFF607D8B), blurb = "Any other S3 service",
+            icon = Icons.Filled.Storage, color = Color(0xFF607D8B), blurb = L("Any other S3 service"),
             fixed = mapOf("provider" to "Other"), bucketBased = true,
-            fields = listOf(ServiceField("endpoint", "Endpoint", FieldKind.URL, required = true, hint = "https://s3.example.com")) +
-                S3_KEYS + listOf(ServiceField("region", "Region", hint = "Leave empty if unsure")) + BUCKET,
+            fields = listOf(ServiceField("endpoint", L("Endpoint"), FieldKind.URL, required = true, hint = "https://s3.example.com")) +
+                S3_KEYS + listOf(ServiceField("region", L("Region"), hint = L("Leave empty if unsure"))) + BUCKET,
         ),
 
         // ── Remote: servers ──
         CloudService(
             "sftp", "SFTP", "sftp", CloudSection.REMOTE, oauth = false,
-            icon = Icons.Filled.Terminal, color = Color(0xFF455A64), blurb = "SSH file transfer",
+            icon = Icons.Filled.Terminal, color = Color(0xFF455A64), blurb = L("SSH file transfer"),
             fields = listOf(
-                ServiceField("host", "Host", required = true, hint = "192.168.1.20 or server.example.com"),
+                ServiceField("host", L("Host"), required = true, hint = L("192.168.1.20 or server.example.com")),
                 HOME_ADDRESS,
-                ServiceField("port", "Port", FieldKind.NUMBER, default = "22"),
-                ServiceField("user", "Username", required = true),
-                ServiceField("pass", "Password", FieldKind.PASSWORD, hint = "Leave empty to use a key file"),
-                ServiceField("key_file", "Private key file", hint = "/storage/emulated/0/.ssh/id_ed25519", help = "Path to an OpenSSH private key on this device (optional)."),
-                ServiceField("key_file_pass", "Key passphrase", FieldKind.PASSWORD, hint = "Only if the key is encrypted"),
+                ServiceField("port", L("Port"), FieldKind.NUMBER, default = "22"),
+                ServiceField("user", L("Username"), required = true),
+                ServiceField("pass", L("Password"), FieldKind.PASSWORD, hint = L("Leave empty to use a key file")),
+                ServiceField("key_file", L("Private key file"), hint = "/storage/emulated/0/.ssh/id_ed25519", help = L("Path to an OpenSSH private key on this device (optional).")),
+                ServiceField("key_file_pass", L("Key passphrase"), FieldKind.PASSWORD, hint = L("Only if the key is encrypted")),
             ),
         ),
         CloudService(
             "ftp", "FTP", "ftp", CloudSection.REMOTE, oauth = false,
-            icon = Icons.Filled.Dns, color = Color(0xFF5D4037), blurb = "FTP or FTPS server",
+            icon = Icons.Filled.Dns, color = Color(0xFF5D4037), blurb = L("FTP or FTPS server"),
             fields = listOf(
-                ServiceField("host", "Host", required = true, hint = "192.168.1.20 or ftp.example.com"),
+                ServiceField("host", L("Host"), required = true, hint = L("192.168.1.20 or ftp.example.com")),
                 HOME_ADDRESS,
-                ServiceField("port", "Port", FieldKind.NUMBER, default = "21"),
-                ServiceField("user", "Username", hint = "Empty = anonymous", blankValue = "anonymous"),
-                ServiceField("pass", "Password", FieldKind.PASSWORD),
-                ServiceField("explicit_tls", "Use TLS (explicit FTPS)", FieldKind.BOOL, default = "false"),
-                ServiceField("tls", "Implicit FTPS (port 990)", FieldKind.BOOL, default = "false"),
-                ServiceField("no_check_certificate", "Accept self-signed certificates", FieldKind.BOOL, default = "false"),
+                ServiceField("port", L("Port"), FieldKind.NUMBER, default = "21"),
+                ServiceField("user", L("Username"), hint = L("Empty = anonymous"), blankValue = "anonymous"),
+                ServiceField("pass", L("Password"), FieldKind.PASSWORD),
+                ServiceField("explicit_tls", L("Use TLS (explicit FTPS)"), FieldKind.BOOL, default = "false"),
+                ServiceField("tls", L("Implicit FTPS (port 990)"), FieldKind.BOOL, default = "false"),
+                ServiceField("no_check_certificate", L("Accept self-signed certificates"), FieldKind.BOOL, default = "false"),
             ),
         ),
         CloudService(
-            "smb", "SMB / Windows share", "smb", CloudSection.REMOTE, oauth = false,
-            icon = Icons.Filled.Computer, color = Color(0xFF1565C0), blurb = "PC, NAS or router share",
+            "smb", L("SMB / Windows share"), "smb", CloudSection.REMOTE, oauth = false,
+            icon = Icons.Filled.Computer, color = Color(0xFF1565C0), blurb = L("PC, NAS or router share"),
             fields = listOf(
-                ServiceField("host", "Host", required = true, hint = "192.168.1.20 or NAS-NAME"),
+                ServiceField("host", L("Host"), required = true, hint = L("192.168.1.20 or NAS-NAME")),
                 HOME_ADDRESS,
-                ServiceField("user", "Username", hint = "Empty = guest", blankValue = "guest"),
-                ServiceField("pass", "Password", FieldKind.PASSWORD),
-                ServiceField("domain", "Domain / workgroup", default = "WORKGROUP"),
-                ServiceField("port", "Port", FieldKind.NUMBER, default = "445"),
+                ServiceField("user", L("Username"), hint = L("Empty = guest"), blankValue = "guest"),
+                ServiceField("pass", L("Password"), FieldKind.PASSWORD),
+                ServiceField("domain", L("Domain / workgroup"), default = "WORKGROUP"),
+                ServiceField("port", L("Port"), FieldKind.NUMBER, default = "445"),
             ),
         ),
         CloudService(
             "webdav", "WebDAV", "webdav", CloudSection.REMOTE, oauth = false,
-            icon = Icons.Filled.Language, color = Color(0xFF00897B), blurb = "Any WebDAV server",
+            icon = Icons.Filled.Language, color = Color(0xFF00897B), blurb = L("Any WebDAV server"),
             fixed = mapOf("vendor" to "other"),
             fields = listOf(
-                ServiceField("url", "Address", FieldKind.URL, required = true, hint = "https://dav.example.com/files/"),
-                ServiceField("user", "Username"),
-                ServiceField("pass", "Password", FieldKind.PASSWORD),
+                ServiceField("url", L("Address"), FieldKind.URL, required = true, hint = "https://dav.example.com/files/"),
+                ServiceField("user", L("Username")),
+                ServiceField("pass", L("Password"), FieldKind.PASSWORD),
             ),
         ),
         CloudService(
-            "http", "HTTP folder", "http", CloudSection.REMOTE, oauth = false,
-            icon = Icons.Filled.Public, color = Color(0xFF6A1B9A), blurb = "Read-only web directory",
-            fields = listOf(ServiceField("url", "Address", FieldKind.URL, required = true, hint = "https://downloads.example.com/")),
+            "http", L("HTTP folder"), "http", CloudSection.REMOTE, oauth = false,
+            icon = Icons.Filled.Public, color = Color(0xFF6A1B9A), blurb = L("Read-only web directory"),
+            fields = listOf(ServiceField("url", L("Address"), FieldKind.URL, required = true, hint = "https://downloads.example.com/")),
         ),
     )
 
     /** Optional second address for server remotes, used whenever it answers ([RemoteHosts]). */
     private val HOME_ADDRESS get() = ServiceField(
-        RemoteHosts.KEY, "Home address", hint = "Optional, e.g. 192.168.1.20",
-        help = "Used instead of Host whenever it answers, e.g. on your home Wi-Fi.",
+        RemoteHosts.KEY, L("Home address"), hint = L("Optional, e.g. 192.168.1.20"),
+        help = L("Used instead of Host whenever it answers, e.g. on your home Wi-Fi."),
     )
 
     fun forSection(section: CloudSection) = all.filter { it.section == section }

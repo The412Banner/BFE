@@ -1,5 +1,6 @@
 package com.the412banner.bfe.util
 
+import com.the412banner.bfe.i18n.L
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
@@ -123,13 +124,13 @@ object IncomingFile {
         val part = File(dir, out.name + ".part")
         writing.add(part.absolutePath)
         try {
-            val input = ctx.contentResolver.openInputStream(uri) ?: error("The sending app didn't provide the file")
+            val input = ctx.contentResolver.openInputStream(uri) ?: error(L("The sending app didn't provide the file"))
             input.use { src ->
                 part.outputStream().use { dst ->
                     val buf = ByteArray(1 shl 20)
                     var total = 0L
                     while (true) {
-                        if (isCancelled()) throw CancellationException("Copy cancelled")
+                        if (isCancelled()) throw CancellationException(L("Copy cancelled"))
                         val n = src.read(buf)
                         if (n < 0) break
                         dst.write(buf, 0, n)
@@ -139,7 +140,7 @@ object IncomingFile {
                 }
             }
             out.delete()
-            if (!part.renameTo(out)) error("Couldn't finish the copy")
+            if (!part.renameTo(out)) error(L("Couldn't finish the copy"))
             return out
         } catch (t: Throwable) {
             part.delete()

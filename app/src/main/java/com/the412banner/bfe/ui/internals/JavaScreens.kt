@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.internals
 
+import com.the412banner.bfe.i18n.L
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -79,20 +80,20 @@ internal fun JarScreen(jar: File, onClose: () -> Unit) {
             subtitle = ready?.let { "%,d classes".format(it.entries.size) },
             onBack = onClose,
         ) {
-            IconButton(onClick = { searching = !searching; if (!searching) query = "" }) { Icon(Icons.Filled.Search, "Search") }
+            IconButton(onClick = { searching = !searching; if (!searching) query = "" }) { Icon(Icons.Filled.Search, L("Search")) }
         }
-        if (searching) InternalsSearchField(query, { query = it }, "Find a class…", Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
+        if (searching) InternalsSearchField(query, { query = it }, L("Find a class…"), Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (val st = load) {
-                JarLoad.Loading -> DocNotice(Icons.Filled.Code, "Reading ${jar.name}…", null)
-                is JarLoad.Failed -> DocNotice(Icons.Filled.ErrorOutline, "Couldn't read ${jar.name}", st.message)
+                JarLoad.Loading -> DocNotice(Icons.Filled.Code, L("Reading %1\$s…", jar.name), null)
+                is JarLoad.Failed -> DocNotice(Icons.Filled.ErrorOutline, L("Couldn't read %1\$s", jar.name), st.message)
                 is JarLoad.Ready -> DocSurface {
                     if (st.entries.isEmpty()) {
-                        DocNotice(Icons.Filled.SearchOff, "No Java classes", "${jar.name} has no .class files.")
+                        DocNotice(Icons.Filled.SearchOff, L("No Java classes"), L("%1\$s has no .class files.", jar.name))
                     } else if (searching && query.isNotBlank()) {
                         val q = query.trim()
                         val found = remember(st, q) { st.names.filter { it.replace('/', '.').contains(q, ignoreCase = true) }.take(2000) }
-                        if (found.isEmpty()) DocNotice(Icons.Filled.SearchOff, "Nothing found", "No class matches “$q”.")
+                        if (found.isEmpty()) DocNotice(Icons.Filled.SearchOff, L("Nothing found"), L("No class matches “%1\$s”.", q))
                         else LazyColumn(Modifier.fillMaxSize()) {
                             items(found, key = { it }) { n -> InternalsRow(Icons.Filled.Code, n.replace('/', '.'), null, { open = "$n.class" }, code = true) }
                         }
@@ -126,16 +127,16 @@ internal fun JavaClassScreen(source: InternalsSource, onClose: () -> Unit) {
         ClassLoad.Loading -> Column(Modifier.fillMaxSize()) {
             BackHandler { onClose() }
             DocTopBar(title, null, onBack = onClose) {}
-            DocNotice(Icons.Filled.Code, "Reading ${source.name}…", null)
+            DocNotice(Icons.Filled.Code, L("Reading %1\$s…", source.name), null)
         }
         is ClassLoad.Failed -> Column(Modifier.fillMaxSize()) {
             BackHandler { onClose() }
             DocTopBar(title, null, onBack = onClose) {}
-            DocNotice(Icons.Filled.ErrorOutline, "Couldn't read ${source.name}", st.message)
+            DocNotice(Icons.Filled.ErrorOutline, L("Couldn't read %1\$s", source.name), st.message)
         }
         is ClassLoad.Ready -> CodeScreen(
             title = title,
-            subtitle = listOfNotNull(source.entry?.substringBeforeLast('/', "")?.replace('/', '.')?.ifEmpty { null }, source.entry?.let { source.file.name }).joinToString(" · ").ifEmpty { "Java class" },
+            subtitle = listOfNotNull(source.entry?.substringBeforeLast('/', "")?.replace('/', '.')?.ifEmpty { null }, source.entry?.let { source.file.name }).joinToString(" · ").ifEmpty { L("Java class") },
             text = st.text,
             lang = CodeLang.CLIKE,
             onBack = onClose,

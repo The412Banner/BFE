@@ -1,5 +1,6 @@
 package com.the412banner.bfe.util
 
+import com.the412banner.bfe.i18n.L
 import android.app.Activity
 import android.app.Application
 import android.content.Context
@@ -19,7 +20,7 @@ import java.lang.ref.WeakReference
  * player keeps its own rotation control, so it is left alone.
  */
 object ScreenRotation {
-    enum class Mode(val label: String) { AUTO("Auto"), PORTRAIT("Portrait"), LANDSCAPE("Landscape") }
+    enum class Mode(val label: String) { AUTO(L("Auto")), PORTRAIT(L("Portrait")), LANDSCAPE(L("Landscape")) }
 
     private const val PREF = "screen_rotation"
 

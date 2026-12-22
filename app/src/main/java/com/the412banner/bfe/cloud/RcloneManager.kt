@@ -1,5 +1,6 @@
 package com.the412banner.bfe.cloud
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.os.Environment
 import android.os.StatFs
@@ -99,7 +100,7 @@ object RcloneManager {
             try {
                 val need = GZ_SIZE + BIN_SIZE + 8L * 1024 * 1024
                 val free = runCatching { StatFs(dir.path).availableBytes }.getOrDefault(Long.MAX_VALUE)
-                if (free < need) throw UserFacing("Not enough free space: rclone needs about ${mb(need)} MB while installing.")
+                if (free < need) throw UserFacing(L("Not enough free space: rclone needs about %1\$s MB while installing.", mb(need)))
 
                 val gzSha = if (fromLocal != null) {
                     fromLocal.inputStream().use { copyHashing(it, gzPart, GZ_SIZE, true) }
@@ -109,14 +110,14 @@ object RcloneManager {
                 _state.value = State.Verifying
                 if (gzSha != GZ_SHA256) {
                     Log.w(TAG, "download sha256 $gzSha != $GZ_SHA256")
-                    throw UserFacing("The download didn't match its checksum, so it wasn't used. Try again.")
+                    throw UserFacing(L("The download didn't match its checksum, so it wasn't used. Try again."))
                 }
                 val binSha = GZIPInputStream(gzPart.inputStream().buffered(256 * 1024)).use { copyHashing(it, binPart, BIN_SIZE, false) }
                 gzPart.delete()
-                if (binSha != BIN_SHA256) throw UserFacing("The unpacked engine didn't match its checksum, so it wasn't used.")
+                if (binSha != BIN_SHA256) throw UserFacing(L("The unpacked engine didn't match its checksum, so it wasn't used."))
                 val bin = binary(app)
                 bin.delete()
-                if (!binPart.renameTo(bin)) throw IOException("rename failed")
+                if (!binPart.renameTo(bin)) throw IOException(L("rename failed"))
                 bin.setExecutable(true, true)
                 bin.setReadable(true, true)
                 selfTest(bin)
@@ -134,9 +135,9 @@ object RcloneManager {
                 runCatching { binary(app).delete(); marker(app).delete() }
                 _state.value = State.Failed(
                     when (e) {
-                        is UserFacing -> e.message ?: "Install failed"
-                        is HttpStatus -> if (e.code == 404) "The rclone download isn't published yet (HTTP 404). Try again later." else "The download failed (HTTP ${e.code}). Try again."
-                        else -> "The download didn't finish. Check your connection and try again."
+                        is UserFacing -> e.message ?: L("Install failed")
+                        is HttpStatus -> if (e.code == 404) L("The rclone download isn't published yet (HTTP 404). Try again later.") else L("The download failed (HTTP %1\$s). Try again.", e.code)
+                        else -> L("The download didn't finish. Check your connection and try again.")
                     }
                 )
             }
@@ -175,7 +176,7 @@ object RcloneManager {
             }
             val code = c.responseCode
             if (code in 300..399) {
-                val loc = c.getHeaderField("Location") ?: throw IOException("redirect without location")
+                val loc = c.getHeaderField("Location") ?: throw IOException(L("redirect without location"))
                 c.disconnect()
                 target = URL(target, loc)
                 continue
@@ -184,7 +185,7 @@ object RcloneManager {
             conn = c
             break
         }
-        val c = conn ?: throw IOException("too many redirects")
+        val c = conn ?: throw IOException(L("too many redirects"))
         try {
             val total = c.contentLengthLong.takeIf { it > 0 } ?: GZ_SIZE
             return c.inputStream.use { copyHashing(it, dest, total, true) }
@@ -225,11 +226,11 @@ object RcloneManager {
         val out = p.inputStream.bufferedReader().readText()
         if (!p.waitFor(20, TimeUnit.SECONDS)) {
             p.destroyForcibly()
-            throw UserFacing("rclone didn't start on this device.")
+            throw UserFacing(L("rclone didn't start on this device."))
         }
         if (p.exitValue() != 0 || !out.contains(VERSION)) {
             Log.w(TAG, "self-test failed (${p.exitValue()}): $out")
-            throw UserFacing("rclone couldn't run on this device: ${out.lineSequence().firstOrNull().orEmpty().take(120)}")
+            throw UserFacing(L("rclone couldn't run on this device: %1\$s", out.lineSequence().firstOrNull().orEmpty().take(120)))
         }
     }
 }

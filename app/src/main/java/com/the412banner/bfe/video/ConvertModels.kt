@@ -1,5 +1,6 @@
 package com.the412banner.bfe.video
 
+import com.the412banner.bfe.i18n.L
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -8,14 +9,14 @@ import java.io.RandomAccessFile
 
 /** Encode effort → x264 preset + CRF. */
 enum class ConvertQuality(val label: String, val preset: String, val crf: Int) {
-    FAST("Fast", "veryfast", 26),
-    BALANCED("Balanced", "medium", 23),
-    HIGH("High", "slow", 20),
+    FAST(L("Fast"), "veryfast", 26),
+    BALANCED(L("Balanced"), "medium", 23),
+    HIGH(L("High"), "slow", 20),
 }
 
 /** Output height cap (aspect kept, even dimensions); null = keep the source size. */
 enum class ConvertResolution(val label: String, val height: Int?) {
-    KEEP("Keep", null),
+    KEEP(L("Keep"), null),
     P1080("1080p", 1080),
     P720("720p", 720),
     P480("480p", 480),

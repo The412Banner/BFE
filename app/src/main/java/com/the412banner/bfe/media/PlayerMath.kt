@@ -1,5 +1,6 @@
 package com.the412banner.bfe.media
 
+import com.the412banner.bfe.i18n.L
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -110,10 +111,10 @@ object GestureMath {
 
     /** "+250 ms" / "−1.5 s" for audio / subtitle delays. */
     fun formatDelay(ms: Long): String {
-        if (ms == 0L) return "0 ms"
+        if (ms == 0L) return L("0 ms")
         val sign = if (ms < 0) "−" else "+"
         val a = abs(ms)
-        return if (a < 1000) "$sign$a ms" else sign + "%.2f s".format(a / 1000.0).replace(".00 s", " s").replace("0 s", " s")
+        return if (a < 1000) L("%1\$s%2\$s ms", sign, a) else sign + "%.2f s".format(a / 1000.0).replace(".00 s", " s").replace("0 s", " s")
     }
 
     /** "1×", "1.25×", "0.5×". */

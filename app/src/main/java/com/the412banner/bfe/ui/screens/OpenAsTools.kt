@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.screens
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.net.Uri
 import androidx.compose.material.icons.Icons
@@ -69,45 +70,45 @@ internal fun openAsTools(
     onApkTools: () -> Unit,
 ): List<SheetAction> = buildList {
     fun start(intent: android.content.Intent) {
-        runCatching { context.startActivity(intent) }.onFailure { AppSnackbar.show(context, "Couldn't open ${t.name}") }
+        runCatching { context.startActivity(intent) }.onFailure { AppSnackbar.show(context, L("Couldn't open %1\$s", t.name)) }
     }
-    add(SheetAction("Text editor", Icons.Filled.EditNote) {
+    add(SheetAction(L("Text editor"), Icons.Filled.EditNote) {
         DocumentViewer.open(context, t.path, t.uri, t.name, t.mime, forceText = true)
     })
-    add(SheetAction("Hex editor", Icons.Filled.Tag) {
+    add(SheetAction(L("Hex editor"), Icons.Filled.Tag) {
         start(HexEditorActivity.intent(context, t.path, t.uri, t.name, t.writable))
     })
-    add(SheetAction("Archive", Icons.Filled.FolderOpen) {
+    add(SheetAction(L("Archive"), Icons.Filled.FolderOpen) {
         if (onArchive != null) onArchive()
-        else AppSnackbar.show(context, "Only a file in a folder BFE reads directly can be opened as an archive")
+        else AppSnackbar.show(context, L("Only a file in a folder BFE reads directly can be opened as an archive"))
     })
-    add(SheetAction("Image", Icons.Filled.Photo) { onMedia(MediaType.IMAGE) })
-    add(SheetAction("Music", Icons.Filled.MusicNote) { onMedia(MediaType.AUDIO) })
-    add(SheetAction("Video", Icons.Filled.Movie) { onMedia(MediaType.VIDEO) })
-    add(SheetAction("Web page", Icons.Filled.Language) {
+    add(SheetAction(L("Image"), Icons.Filled.Photo) { onMedia(MediaType.IMAGE) })
+    add(SheetAction(L("Music"), Icons.Filled.MusicNote) { onMedia(MediaType.AUDIO) })
+    add(SheetAction(L("Video"), Icons.Filled.Movie) { onMedia(MediaType.VIDEO) })
+    add(SheetAction(L("Web page"), Icons.Filled.Language) {
         start(HtmlViewerActivity.intent(context, t.path, t.uri, t.name, forceHtml = true))
     })
-    add(SheetAction("Document", Icons.Filled.Description) {
+    add(SheetAction(L("Document"), Icons.Filled.Description) {
         DocumentViewer.open(context, t.path, t.uri, t.name, t.mime)
     })
-    add(SheetAction("Install APK", Icons.Filled.Android, onClick = onInstall))
-    add(SheetAction("APK tools", Icons.Filled.Build, onClick = onApkTools))
-    add(SheetAction("Font", Icons.Filled.FontDownload) {
+    add(SheetAction(L("Install APK"), Icons.Filled.Android, onClick = onInstall))
+    add(SheetAction(L("APK tools"), Icons.Filled.Build, onClick = onApkTools))
+    add(SheetAction(L("Font"), Icons.Filled.FontDownload) {
         start(FontViewerActivity.intent(context, t.path, t.uri, t.name))
     })
-    add(SheetAction("SVG", Icons.Filled.Brush) {
+    add(SheetAction(L("SVG"), Icons.Filled.Brush) {
         start(SvgViewerActivity.intent(context, t.path, t.uri, t.name))
     })
-    add(SheetAction("Run script", Icons.Filled.Terminal) {
+    add(SheetAction(L("Run script"), Icons.Filled.Terminal) {
         start(ScriptRunnerActivity.intent(context, t.rootPath ?: t.path, t.uri, t.name, rootOnly = t.rootPath != null))
     })
     // Android app internals: an APK as a whole goes to the hub; each tool also reads a file on its own.
     fun internals(tool: InternalsTool) = start(ApkInternalsActivity.intent(context, tool, t.path, t.uri, t.name))
-    add(SheetAction("APK internals", Icons.Filled.AccountTree) { internals(InternalsTool.HUB) })
-    add(SheetAction("Binary XML", Icons.Filled.Code) { internals(InternalsTool.AXML) })
-    add(SheetAction("Resources", Icons.Filled.Inventory2) { internals(InternalsTool.ARSC) })
-    add(SheetAction("Dex", Icons.Filled.Memory) { internals(InternalsTool.DEX) })
-    add(SheetAction("Java class / jar", Icons.Filled.Coffee) { internals(InternalsTool.JAVA) })
+    add(SheetAction(L("APK internals"), Icons.Filled.AccountTree) { internals(InternalsTool.HUB) })
+    add(SheetAction(L("Binary XML"), Icons.Filled.Code) { internals(InternalsTool.AXML) })
+    add(SheetAction(L("Resources"), Icons.Filled.Inventory2) { internals(InternalsTool.ARSC) })
+    add(SheetAction(L("Dex"), Icons.Filled.Memory) { internals(InternalsTool.DEX) })
+    add(SheetAction(L("Java class / jar"), Icons.Filled.Coffee) { internals(InternalsTool.JAVA) })
 }
 
 /**
@@ -117,6 +118,6 @@ internal fun openAsTools(
 internal fun openAsArchive(context: Context, scope: CoroutineScope, file: File, browse: (File) -> Unit) {
     scope.launch {
         val ok = withContext(Dispatchers.IO) { runCatching { SevenZip.list(context, file)?.type != null }.getOrDefault(false) }
-        if (ok) browse(file) else AppSnackbar.show(context, "${file.name} can't be read as an archive")
+        if (ok) browse(file) else AppSnackbar.show(context, L("%1\$s can't be read as an archive", file.name))
     }
 }

@@ -2,6 +2,7 @@
 
 package com.the412banner.bfe.ui.screens.cloud
 
+import com.the412banner.bfe.i18n.L
 import com.the412banner.bfe.ui.components.bfeCardColors
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -67,19 +68,19 @@ import com.the412banner.bfe.core.StringUtils
 
 /** "45%  •  12.3 MB/s  •  ETA 1m 5s" (or the file count for folders). */
 internal fun transferLine(t: TransferItem): String = when (t.status) {
-    TransferStatus.QUEUED -> "Waiting"
+    TransferStatus.QUEUED -> L("Waiting")
     TransferStatus.PREPARING -> "Preparing… " + StringUtils.formatBytes(t.bytes)
     TransferStatus.RUNNING -> buildString {
-        if (t.attempt > 1) append("Retrying (try ${t.attempt})  •  ")
-        if (t.totalBytes > 0) append("${t.percent}%  •  ${StringUtils.formatBytes(t.bytes)} of ${StringUtils.formatBytes(t.totalBytes)}")
+        if (t.attempt > 1) append(L("Retrying (try %1\$s)", t.attempt) + "  •  ")
+        if (t.totalBytes > 0) append(L("%1\$s%%  •  %2\$s of %3\$s", t.percent, StringUtils.formatBytes(t.bytes), StringUtils.formatBytes(t.totalBytes)))
         else append(StringUtils.formatBytes(t.bytes))
-        if (t.isDir && t.totalFiles > 0) append("  •  ${t.files}/${t.totalFiles} files")
+        if (t.isDir && t.totalFiles > 0) append("  •  " + L("%1\$s/%2\$s files", t.files, t.totalFiles))
         if (t.speed > 0) append("  •  ${StringUtils.formatBytes(t.speed.toLong())}/s")
-        if (t.etaSec >= 0) append("  •  ETA ${StringUtils.humanDuration(t.etaSec * 1000)}")
+        if (t.etaSec >= 0) append("  •  " + L("ETA %1\$s", StringUtils.humanDuration(t.etaSec * 1000)))
     }
-    TransferStatus.DONE -> "Done" + (t.resultPath?.let { " → $it" } ?: "")
-    TransferStatus.FAILED -> t.error ?: "Failed"
-    TransferStatus.CANCELLED -> "Cancelled"
+    TransferStatus.DONE -> L("Done") + (t.resultPath?.let { " → $it" } ?: "")
+    TransferStatus.FAILED -> t.error ?: L("Failed")
+    TransferStatus.CANCELLED -> L("Cancelled")
 }
 
 /** The kind's icon: cloud down / cloud up, or a copy for a file-manager paste. */
@@ -153,7 +154,7 @@ fun CloudTransferPill(modifier: Modifier = Modifier, showFailed: Boolean = false
                     )
                 }
                 IconButton(onClick = { CloudTransfers.cancelAll() }) {
-                    Icon(Icons.Filled.Close, "Cancel transfers", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Filled.Close, L("Cancel transfers"), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
                 }
             }
             Spacer(Modifier.height(6.dp))
@@ -182,7 +183,7 @@ private fun FailedTransfersPill(failed: Int, modifier: Modifier, onClick: () -> 
             Icon(Icons.Filled.ErrorOutline, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text(
-                if (failed == 1) "1 transfer failed  •  tap to retry" else "$failed transfers failed  •  tap to retry",
+                if (failed == 1) L("1 transfer failed  •  tap to retry") else L("%1\$s transfers failed  •  tap to retry", failed),
                 color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
@@ -191,7 +192,7 @@ private fun FailedTransfersPill(failed: Int, modifier: Modifier, onClick: () -> 
                 modifier = Modifier.weight(1f),
             )
             IconButton(onClick = { CloudTransfers.clearFinished() }) {
-                Icon(Icons.Filled.Close, "Dismiss", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                Icon(Icons.Filled.Close, L("Dismiss"), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
             }
         }
     }
@@ -205,7 +206,7 @@ internal fun TransfersButton(onClick: () -> Unit) {
     val active = items.count { it.isActive }
     IconButton(onClick = onClick) {
         Box {
-            Icon(Icons.Filled.SyncAlt, "Transfers")
+            Icon(Icons.Filled.SyncAlt, L("Transfers"))
             if (active > 0) {
                 Badge(modifier = Modifier.align(Alignment.TopEnd)) { Text("$active", fontSize = 9.sp) }
             }
@@ -225,14 +226,14 @@ internal fun TransfersSheet(onDismiss: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp),
             ) {
-                Text("Transfers", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                if (items.count { it.canRetry } > 1) TextButton(onClick = { CloudTransfers.retryFailed(context) }) { Text("Retry failed") }
-                if (items.any { it.isActive }) TextButton(onClick = { CloudTransfers.cancelAll() }) { Text("Cancel all") }
-                if (items.any { !it.isActive }) TextButton(onClick = { CloudTransfers.clearFinished() }) { Text("Clear finished") }
+                Text(L("Transfers"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                if (items.count { it.canRetry } > 1) TextButton(onClick = { CloudTransfers.retryFailed(context) }) { Text(L("Retry failed")) }
+                if (items.any { it.isActive }) TextButton(onClick = { CloudTransfers.cancelAll() }) { Text(L("Cancel all")) }
+                if (items.any { !it.isActive }) TextButton(onClick = { CloudTransfers.clearFinished() }) { Text(L("Clear finished")) }
             }
             if (items.isEmpty()) {
                 Text(
-                    "Nothing transferring.",
+                    L("Nothing transferring."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(20.dp),
                 )
@@ -281,11 +282,11 @@ private fun TransferRow(t: TransferItem, onRetry: () -> Unit) {
         }
         if (t.isActive) {
             IconButton(onClick = { CloudTransfers.cancel(t.id) }) {
-                Icon(Icons.Filled.Close, "Cancel", tint = cs.onSurfaceVariant)
+                Icon(Icons.Filled.Close, L("Cancel"), tint = cs.onSurfaceVariant)
             }
         } else if (t.canRetry) {
             IconButton(onClick = onRetry) {
-                Icon(Icons.Filled.Refresh, "Retry", tint = cs.primary)
+                Icon(Icons.Filled.Refresh, L("Retry"), tint = cs.primary)
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.screens.categories
 
+import com.the412banner.bfe.i18n.L
 import android.content.ContentUris
 import android.content.Context
 import android.database.Cursor
@@ -20,11 +21,11 @@ import java.io.File
 
 /** The Home dashboard's file categories, each answered by one MediaStore query across all volumes. */
 enum class MediaCategory(val title: String) {
-    IMAGES("Images"),
-    AUDIO("Audio"),
-    VIDEOS("Videos"),
-    DOCUMENTS("Documents"),
-    RECENT("New files"),
+    IMAGES(L("Images")),
+    AUDIO(L("Audio")),
+    VIDEOS(L("Videos")),
+    DOCUMENTS(L("Documents")),
+    RECENT(L("New files")),
 }
 
 /** What a MediaStore row is, for its icon and thumbnail. */
@@ -100,7 +101,7 @@ object MediaQueries {
         // internals, not something you went looking for.
         MediaCategory.DOCUMENTS -> Spec(
             filesUri(),
-            DOCUMENT_EXTS.joinToString(" OR ", "(", ")") { "${MediaStore.MediaColumns.DATA} LIKE ?" } +
+            DOCUMENT_EXTS.joinToString(" OR ", "(", ")") { L("%1\$s LIKE ?", MediaStore.MediaColumns.DATA) } +
                 " AND ${MediaStore.MediaColumns.DATA} NOT LIKE ?",
             (DOCUMENT_EXTS.map { "%.$it" } + "%/.%").toTypedArray(),
             true, null,

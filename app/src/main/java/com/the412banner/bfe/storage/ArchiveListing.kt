@@ -1,5 +1,6 @@
 package com.the412banner.bfe.storage
 
+import com.the412banner.bfe.i18n.L
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -334,10 +335,10 @@ sealed class SltOutcome {
             val err = stderr.lowercase()
             val empty = listing.entries.isEmpty()
             if (empty && ("wrong password" in err || "cannot open encrypted archive" in err || "enter password" in err)) return NeedsPassword
-            if (PROGRAM_TYPES.contains(listing.type ?: "")) return NotArchive("This is a program (${listing.type}), not an archive")
+            if (PROGRAM_TYPES.contains(listing.type ?: "")) return NotArchive(L("This is a program (%1\$s), not an archive", listing.type))
             if (empty && exitCode != 0) {
-                if ("cannot open the file as" in err || "is not archive" in err) return NotArchive("Not an archive 7-Zip can open")
-                return Failed(lastMessage(stderr) ?: listing.headerMessages.lastOrNull() ?: "7-Zip couldn't list it (exit $exitCode)")
+                if ("cannot open the file as" in err || "is not archive" in err) return NotArchive(L("Not an archive 7-Zip can open"))
+                return Failed(lastMessage(stderr) ?: listing.headerMessages.lastOrNull() ?: L("7-Zip couldn't list it (exit %1\$s)", exitCode))
             }
             // Only a failing exit is worth a warning (a damaged tail); informational header notes on a
             // clean listing (data after the end of an APK's zip, …) stay quiet.

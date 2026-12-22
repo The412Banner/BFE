@@ -1,5 +1,6 @@
 package com.the412banner.bfe.apk.bundle
 
+import com.the412banner.bfe.i18n.L
 import com.reandroid.arsc.chunk.xml.AndroidManifestBlock
 import org.json.JSONObject
 import java.io.File
@@ -101,7 +102,7 @@ object Bundles {
 
     private fun finish(source: File, folder: Boolean, parts: List<Part>, obbs: List<Obb>, meta: Meta, icon: String?): Info {
         if (parts.none { it.kind == Kind.BASE }) {
-            throw NotABundle(if (parts.isEmpty()) "No APKs inside" else "No base APK inside (only split parts)")
+            throw NotABundle(if (parts.isEmpty()) L("No APKs inside") else L("No base APK inside (only split parts)"))
         }
         // An OBB with no package in its path can only be placed once the package is known.
         val pkg = meta.packageName
@@ -326,7 +327,7 @@ object Bundles {
 
     /** Short, readable name of a part for the checklist. */
     fun describe(p: Part): String = when (p.kind) {
-        Kind.BASE -> "Main app"
+        Kind.BASE -> L("Main app")
         Kind.FEATURE -> "Feature: ${p.module}"
         Kind.ABI -> "Processor: ${p.config!!.replace('_', '-')}" + moduleSuffix(p)
         Kind.DENSITY -> "Screen: ${p.config}" + moduleSuffix(p)

@@ -1,5 +1,6 @@
 package com.the412banner.bfe.storage
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -44,7 +45,7 @@ object PinnedStorage {
             (0 until arr.length()).mapNotNull { i ->
                 val o = arr.optJSONObject(i) ?: return@mapNotNull null
                 val kind = o.optString("kind").ifBlank { PinnedLocation.KIND_SAF }
-                val label = o.optString("label").ifBlank { "App storage" }
+                val label = o.optString("label").ifBlank { L("App storage") }
                 val pkg = o.optString("pkg").takeIf { it.isNotBlank() }
                 if (kind == PinnedLocation.KIND_ROOT) {
                     val path = o.optString("path").takeIf { it.isNotBlank() } ?: return@mapNotNull null

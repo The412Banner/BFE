@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui
 
+import com.the412banner.bfe.i18n.L
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
@@ -231,7 +232,7 @@ fun AuroraSnackbar(data: SnackbarData) {
             )
         }
         if (data.visuals.withDismissAction) {
-            GlassIconButton(Icons.Filled.Close, "Dismiss", onClick = { data.dismiss() }, size = 36.dp, iconSize = 18.dp)
+            GlassIconButton(Icons.Filled.Close, L("Dismiss"), onClick = { data.dismiss() }, size = 36.dp, iconSize = 18.dp)
         } else {
             Spacer(Modifier.width(12.dp))
         }

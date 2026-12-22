@@ -2,6 +2,7 @@
 
 package com.the412banner.bfe.ui.screens.apps
 
+import com.the412banner.bfe.i18n.L
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -131,13 +132,13 @@ private fun fileUri(context: Context, file: File): Uri? = runCatching {
 }.getOrNull()
 
 private fun installApk(context: Context, file: File) {
-    val uri = fileUri(context, file) ?: run { AppSnackbar.show(context, "Couldn't open ${file.name}"); return }
+    val uri = fileUri(context, file) ?: run { AppSnackbar.show(context, L("Couldn't open %1\$s", file.name)); return }
     runCatching {
         context.startActivity(Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, "application/vnd.android.package-archive")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         })
-    }.onFailure { AppSnackbar.show(context, "Couldn't start the installer for ${file.name}") }
+    }.onFailure { AppSnackbar.show(context, L("Couldn't start the installer for %1\$s", file.name)) }
 }
 
 /**
@@ -224,7 +225,7 @@ fun AppsScreen(onBack: () -> Unit, onBrowseData: (FmLocationRequest) -> Unit) {
 
     fun startClone(app: AppEntry) {
         scope.launch {
-            busyLabel = "Reading ${app.label}…"
+            busyLabel = L("Reading %1\$s…", app.label)
             val base = File(app.sourceDir)
             val splits = app.splitDirs.map(::File).filter { it.isFile }
             val meta = withContext(Dispatchers.IO) {
@@ -235,7 +236,7 @@ fun AppsScreen(onBack: () -> Unit, onBrowseData: (FmLocationRequest) -> Unit) {
             }
             busyLabel = null
             meta.onSuccess { cloneTarget = CloneTarget(it, base, splits) }
-                .onFailure { AppSnackbar.show(context, "Couldn't read ${app.label}: ${it.message}", long = true) }
+                .onFailure { AppSnackbar.show(context, L("Couldn't read %1\$s: %2\$s", app.label, it.message), long = true) }
         }
     }
 
@@ -250,7 +251,7 @@ fun AppsScreen(onBack: () -> Unit, onBrowseData: (FmLocationRequest) -> Unit) {
             }
             ApkJobStage.ERROR, ApkJobStage.CANCELLED -> {
                 cloneJobId = 0L
-                if (apkState.stage == ApkJobStage.ERROR) AppSnackbar.show(context, "Clone failed: ${apkState.error ?: "unknown error"}", long = true)
+                if (apkState.stage == ApkJobStage.ERROR) AppSnackbar.show(context, L("Clone failed: %1\$s", apkState.error ?: L("unknown error")), long = true)
             }
             else -> Unit
         }
@@ -282,7 +283,7 @@ fun AppsScreen(onBack: () -> Unit, onBrowseData: (FmLocationRequest) -> Unit) {
                         context,
                         ApkJobRequest(ApkJobKind.CLONE, t.base.absolutePath, t.splits.map { it.absolutePath }, out.absolutePath, r.edits, r.key, r.schemes, r.installAfter),
                     )
-                    AppSnackbar.show(context, "Clone started — saving to ${dir.name}; see the pill for progress")
+                    AppSnackbar.show(context, L("Clone started — saving to %1\$s; see the pill for progress", dir.name))
                 }
             },
         )
@@ -298,35 +299,35 @@ fun AppsScreen(onBack: () -> Unit, onBrowseData: (FmLocationRequest) -> Unit) {
         OutlinedAlertDialog(
             onDismissRequest = { backupFor = null },
             icon = { Icon(Icons.Filled.Backup, null) },
-            title = { Text("Back up ${app.label}") },
+            title = { Text(L("Back up %1\$s", app.label)) },
             text = {
                 Column {
                     Text(AppBackups.fileName(app), fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     if (app.isSplit) {
                         Text(
-                            "Split install (${app.splitDirs.size + 1} APKs): saved as one .apks bundle that split installers (SAI and others) can install.",
+                            L("Split install (%1\$s APKs): saved as one .apks bundle that split installers (SAI and others) can install.", app.splitDirs.size + 1),
                             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     Spacer(Modifier.height(10.dp))
-                    Text("Save to", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                    Text(L("Save to"), fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         FileTypeIcon(backupDir.name, isDir = true, size = 18.dp)
                         Spacer(Modifier.width(6.dp))
                         Text(backupDir.absolutePath.removePrefix("/storage/emulated/0/"), fontSize = 12.sp, modifier = Modifier.weight(1f))
                     }
-                    TextButton(onClick = { pickBackupDir = true }) { Text("Change folder…") }
+                    TextButton(onClick = { pickBackupDir = true }) { Text(L("Change folder…")) }
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
                     backupFor = null
                     AppBackups.backup(context, app, backupDir) { f ->
-                        AppSnackbar.show(context, if (f != null) "Saved ${f.name} to ${f.parentFile?.name}" else "Backup of ${app.label} failed", long = true)
+                        AppSnackbar.show(context, if (f != null) L("Saved %1\$s to %2\$s", f.name, f.parentFile?.name) else L("Backup of %1\$s failed", app.label), long = true)
                     }
-                }) { Text("Back up") }
+                }) { Text(L("Back up")) }
             },
-            dismissButton = { TextButton(onClick = { backupFor = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { backupFor = null }) { Text(L("Cancel")) } },
         )
     }
 
@@ -337,19 +338,19 @@ fun AppsScreen(onBack: () -> Unit, onBrowseData: (FmLocationRequest) -> Unit) {
             sizeSource = sizeSource,
             onDismiss = { sheetFor = null },
             onBackup = {
-                if (backup != null) AppSnackbar.show(context, "A backup is already running") else backupFor = app
+                if (backup != null) AppSnackbar.show(context, L("A backup is already running")) else backupFor = app
             },
             onShare = {
-                if (backup != null) AppSnackbar.show(context, "A backup is already running")
+                if (backup != null) AppSnackbar.show(context, L("A backup is already running"))
                 else AppBackups.stageForShare(context, app) { f ->
                     val uri = f?.let { fileUri(context, it) }
-                    if (f == null || uri == null) AppSnackbar.show(context, "Couldn't prepare ${app.label}'s APK")
+                    if (f == null || uri == null) AppSnackbar.show(context, L("Couldn't prepare %1\$s's APK", app.label))
                     else runCatching {
                         context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
                             type = if (app.isSplit) "application/octet-stream" else "application/vnd.android.package-archive"
                             putExtra(Intent.EXTRA_STREAM, uri)
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        }, "Share ${f.name}"))
+                        }, L("Share %1\$s", f.name)))
                     }
                 }
             },
@@ -358,12 +359,12 @@ fun AppsScreen(onBack: () -> Unit, onBrowseData: (FmLocationRequest) -> Unit) {
                 scope.launch {
                     val ok = withContext(Dispatchers.IO) { RootAccess.ensure() }
                     if (!ok) {
-                        AppSnackbar.show(context, "Root access unavailable — grant BFE root in Magisk to browse app data", long = true)
+                        AppSnackbar.show(context, L("Root access unavailable — grant BFE root in Magisk to browse app data"), long = true)
                         return@launch
                     }
                     val root = withContext(Dispatchers.IO) { RootBackend.stat("/data/data/${app.packageName}") }
                     if (root != null && root.isDir) onBrowseData(FmLocationRequest.alt(root, app.label))
-                    else AppSnackbar.show(context, "Can't open ${app.label}'s data directory", long = true)
+                    else AppSnackbar.show(context, L("Can't open %1\$s's data directory", app.label), long = true)
                 }
             },
         )
@@ -372,7 +373,7 @@ fun AppsScreen(onBack: () -> Unit, onBrowseData: (FmLocationRequest) -> Unit) {
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             AppsTopBar(
-                subtitle = apps?.let { "${shown.size} app${if (shown.size == 1) "" else "s"}" + if (sizeSource != SizeSource.NONE && sizes.isNotEmpty()) " · ${StringUtils.formatBytes(shown.sumOf { sizeOf(it) })}" else "" },
+                subtitle = apps?.let { (if (shown.size == 1) L("%1\$s app", shown.size) else L("%1\$s apps", shown.size)) + if (sizeSource != SizeSource.NONE && sizes.isNotEmpty()) " · ${StringUtils.formatBytes(shown.sumOf { sizeOf(it) })}" else "" },
                 sortBy = sortBy,
                 sortDesc = sortDesc,
                 onBack = onBack,
@@ -387,11 +388,11 @@ fun AppsScreen(onBack: () -> Unit, onBrowseData: (FmLocationRequest) -> Unit) {
                     value = query,
                     onValueChange = { query = it },
                     singleLine = true,
-                    placeholder = { Text("Search apps", fontSize = 13.sp) },
+                    placeholder = { Text(L("Search apps"), fontSize = 13.sp) },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                 )
             }
-            val filters = listOf("user" to "User", "system" to "System", "all" to "All")
+            val filters = listOf("user" to L("User"), "system" to L("System"), "all" to L("All"))
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
                 filters.forEachIndexed { i, (key, label) ->
                     SegmentedButton(
@@ -409,14 +410,14 @@ fun AppsScreen(onBack: () -> Unit, onBrowseData: (FmLocationRequest) -> Unit) {
                     onRoot = {
                         scope.launch {
                             val ok = withContext(Dispatchers.IO) { RootAccess.ensure() }
-                            if (ok) reloadTick++ else AppSnackbar.show(context, "Root access unavailable")
+                            if (ok) reloadTick++ else AppSnackbar.show(context, L("Root access unavailable"))
                         }
                     },
                 )
             }
 
             // Running backup / share staging, or reading an APK for the cloner.
-            val progressLabel = backup?.let { "Backing up ${it.label}…  ${(it.done * 100 / it.total.coerceAtLeast(1)).toInt()}%" } ?: busyLabel
+            val progressLabel = backup?.let { L("Backing up %1\$s…  %2\$s%%", it.label, (it.done * 100 / it.total.coerceAtLeast(1)).toInt()) } ?: busyLabel
             if (progressLabel != null) {
                 Column(modifier = Modifier.fillMaxWidth().bfeBarBackground(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Text(progressLabel, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -443,7 +444,7 @@ fun AppsScreen(onBack: () -> Unit, onBrowseData: (FmLocationRequest) -> Unit) {
                         ) {
                             Icon(Icons.Filled.SearchOff, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(48.dp))
                             Spacer(Modifier.height(12.dp))
-                            Text(if (query.isBlank()) "No apps here" else "No apps match “$query”", fontSize = 15.sp)
+                            Text(if (query.isBlank()) L("No apps here") else L("No apps match “%1\$s”", query), fontSize = 15.sp)
                         }
                     }
                     else -> LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 4.dp)) {
@@ -457,7 +458,7 @@ fun AppsScreen(onBack: () -> Unit, onBrowseData: (FmLocationRequest) -> Unit) {
 
         if (pickBackupDir) {
             FolderPickerOverlay(
-                title = "Save backups to…",
+                title = L("Save backups to…"),
                 start = backupDir,
                 onPick = { dir -> pickBackupDir = false; backupDir = dir; AppBackups.setDir(context, dir) },
                 onDismiss = { pickBackupDir = false },
@@ -479,17 +480,17 @@ private fun AppsTopBar(
     TopAppBar(
         title = {
             Column {
-                Text("Apps")
+                Text(L("Apps"))
                 if (subtitle != null) Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
         },
-        navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "Back") } },
+        navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, L("Back")) } },
         actions = {
-            IconButton(onClick = onSearch) { Icon(Icons.Filled.Search, "Search") }
+            IconButton(onClick = onSearch) { Icon(Icons.Filled.Search, L("Search")) }
             Box {
-                IconButton(onClick = { sortMenu = true }) { Icon(Icons.Filled.Sort, "Sort") }
+                IconButton(onClick = { sortMenu = true }) { Icon(Icons.Filled.Sort, L("Sort")) }
                 BfeDropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }, modifier = Modifier.outlinedMenuCard()) {
-                    listOf("name" to "Name", "size" to "Size", "installed" to "Install date", "updated" to "Update date").forEach { (key, label) ->
+                    listOf("name" to L("Name"), "size" to L("Size"), "installed" to L("Install date"), "updated" to L("Update date")).forEach { (key, label) ->
                         DropdownMenuItem(
                             text = { Text(if (sortBy == key) "$label  ${if (sortDesc) "↓" else "↑"}" else label) },
                             onClick = { sortMenu = false; onSort(key) },
@@ -511,17 +512,16 @@ private fun SizeAccessBanner(onGrant: () -> Unit, showRoot: Boolean, onRoot: () 
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Text("Sizes shown are APK only", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text(L("Sizes shown are APK only"), fontSize = 14.sp, fontWeight = FontWeight.Medium)
             Text(
-                "Allow Usage access to see each app's full size (app + data + cache). Android only shares other apps' " +
-                    "storage use with apps you allow there" + if (showRoot) ", or with root." else ".",
+                L("Allow Usage access to see each app's full size (app + data + cache). Android only shares other apps' storage use with apps you allow there") + if (showRoot) ", " + L("or with root.") else ".",
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onGrant) { Text("Allow usage access", fontSize = 13.sp) }
-                if (showRoot) OutlinedButton(onClick = onRoot) { Text("Use root", fontSize = 13.sp) }
+                Button(onClick = onGrant) { Text(L("Allow usage access"), fontSize = 13.sp) }
+                if (showRoot) OutlinedButton(onClick = onRoot) { Text(L("Use root"), fontSize = 13.sp) }
             }
         }
     }
@@ -555,7 +555,7 @@ private fun AppRow(app: AppEntry, size: AppSize?, showSystemBadge: Boolean, onCl
                     if (showSystemBadge && app.isSystem) {
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            "System",
+                            L("System"),
                             fontSize = 9.sp,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier.background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
@@ -565,7 +565,7 @@ private fun AppRow(app: AppEntry, size: AppSize?, showSystemBadge: Boolean, onCl
                 Text(
                     listOfNotNull(
                         app.versionName.takeIf { it.isNotBlank() }?.let { "v$it" },
-                        size?.let { StringUtils.formatBytes(it.total) } ?: "APK ${StringUtils.formatBytes(app.apkBytes)}",
+                        size?.let { StringUtils.formatBytes(it.total) } ?: L("APK %1\$s", StringUtils.formatBytes(app.apkBytes)),
                     ).joinToString("  ·  "),
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -573,7 +573,7 @@ private fun AppRow(app: AppEntry, size: AppSize?, showSystemBadge: Boolean, onCl
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    if (app.wasUpdated) "Updated ${DateText.dateTime(context, app.lastUpdate)}" else "Installed ${DateText.dateTime(context, app.firstInstall)}",
+                    if (app.wasUpdated) L("Updated %1\$s", DateText.dateTime(context, app.lastUpdate)) else L("Installed %1\$s", DateText.dateTime(context, app.firstInstall)),
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -611,17 +611,17 @@ private fun AppActionsSheet(
             }
             Spacer(Modifier.height(8.dp))
             val details = buildList {
-                add("Version ${app.versionName.ifBlank { "—" }} (${app.versionCode})" + if (app.isSystem) " · System app" else "")
+                add(L("Version %1\$s (%2\$s)", app.versionName.ifBlank { "—" }, app.versionCode) + if (app.isSystem) " · " + L("System app") else "")
                 add(
                     when {
                         size != null && sizeSource == SizeSource.USAGE_ACCESS ->
-                            "${StringUtils.formatBytes(size.total)} — app ${StringUtils.formatBytes(size.app)}, data ${StringUtils.formatBytes(size.data - size.cache)}, cache ${StringUtils.formatBytes(size.cache)}"
-                        size != null -> "${StringUtils.formatBytes(size.total)} — APK ${StringUtils.formatBytes(size.app)}, data ${StringUtils.formatBytes(size.data)}"
-                        else -> "APK ${StringUtils.formatBytes(app.apkBytes)}"
+                            L("%1\$s — app %2\$s, data %3\$s, cache %4\$s", StringUtils.formatBytes(size.total), StringUtils.formatBytes(size.app), StringUtils.formatBytes(size.data - size.cache), StringUtils.formatBytes(size.cache))
+                        size != null -> L("%1\$s — APK %2\$s, data %3\$s", StringUtils.formatBytes(size.total), StringUtils.formatBytes(size.app), StringUtils.formatBytes(size.data))
+                        else -> L("APK %1\$s", StringUtils.formatBytes(app.apkBytes))
                     }
                 )
-                if (app.isSplit) add("Split install · ${app.splitDirs.size + 1} APKs")
-                add("Installed ${DateText.dateTime(context, app.firstInstall)}" + if (app.wasUpdated) " · updated ${DateText.dateTime(context, app.lastUpdate)}" else "")
+                if (app.isSplit) add(L("Split install · %1\$s APKs", app.splitDirs.size + 1))
+                add(L("Installed %1\$s", DateText.dateTime(context, app.firstInstall)) + if (app.wasUpdated) " · " + L("updated %1\$s", DateText.dateTime(context, app.lastUpdate)) else "")
             }
             details.forEach { Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 8.dp))
@@ -641,11 +641,11 @@ private fun AppActionsSheet(
                 }
             }
 
-            if (launchIntent != null) Action("Open", Icons.Filled.OpenInNew) {
+            if (launchIntent != null) Action(L("Open"), Icons.Filled.OpenInNew) {
                 runCatching { context.startActivity(launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                    .onFailure { AppSnackbar.show(context, "Couldn't open ${app.label}") }
+                    .onFailure { AppSnackbar.show(context, L("Couldn't open %1\$s", app.label)) }
             }
-            Action("App info", Icons.Filled.Info) {
+            Action(L("App info"), Icons.Filled.Info) {
                 runCatching {
                     context.startActivity(
                         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", app.packageName, null))
@@ -653,17 +653,17 @@ private fun AppActionsSheet(
                     )
                 }
             }
-            Action("Back up APK", Icons.Filled.Backup, onClick = onBackup)
-            Action("Share APK", Icons.Filled.Share, onClick = onShare)
-            Action("Clone…", Icons.Filled.FileCopy, onClick = onClone)
+            Action(L("Back up APK"), Icons.Filled.Backup, onClick = onBackup)
+            Action(L("Share APK"), Icons.Filled.Share, onClick = onShare)
+            Action(L("Clone…"), Icons.Filled.FileCopy, onClick = onClone)
             // Root is only requested when this is tapped; once root is known to be missing it's hidden.
-            if (RootAccess.available != false) Action("Browse app data (root)", Icons.Filled.Security, onClick = onBrowseData)
+            if (RootAccess.available != false) Action(L("Browse app data (root)"), Icons.Filled.Security, onClick = onBrowseData)
             // A system app that was never updated can't be uninstalled; an updated one can drop its updates.
             if (!app.isSystem || app.wasUpdated) {
-                Action(if (app.isSystem) "Uninstall updates" else "Uninstall", Icons.Filled.Delete, danger = true) {
+                Action(if (app.isSystem) L("Uninstall updates") else L("Uninstall"), Icons.Filled.Delete, danger = true) {
                     runCatching {
                         context.startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:${app.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                    }.onFailure { AppSnackbar.show(context, "Couldn't start the uninstaller") }
+                    }.onFailure { AppSnackbar.show(context, L("Couldn't start the uninstaller")) }
                 }
             }
         }

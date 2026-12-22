@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.script
 
+import com.the412banner.bfe.i18n.L
 import com.the412banner.bfe.storage.RootAccess
 import com.topjohnwu.superuser.CallbackList
 import com.topjohnwu.superuser.Shell
@@ -76,12 +77,12 @@ internal class ScriptRunner(private val script: File, private val shebang: Sheba
     }
 
     private fun runRoot(cmd: String, take: (String) -> Unit): Int {
-        if (!RootAccess.ensure()) throw IOException("Root access wasn't granted to BFE.")
+        if (!RootAccess.ensure()) throw IOException(L("Root access wasn't granted to BFE."))
         // Its own shell, so a long script never holds up the shell BFE's root file browsing uses.
         val sh = Shell.Builder.create().setFlags(Shell.FLAG_MOUNT_MASTER).build()
         shell = sh
         try {
-            if (!sh.isRoot) throw IOException("Root access wasn't granted to BFE.")
+            if (!sh.isRoot) throw IOException(L("Root access wasn't granted to BFE."))
             val out = object : CallbackList<String>(Executor { it.run() }) {
                 override fun onAddElement(e: String) = take(e)
             }

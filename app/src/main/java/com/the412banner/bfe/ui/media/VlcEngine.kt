@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.media
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.net.Uri
 import android.os.Handler
@@ -145,7 +146,7 @@ class VlcEngine(context: Context) : IVLCVout.OnNewVideoLayoutListener {
                 MediaPlayer.Event.EncounteredError -> {
                     isPlaying = false
                     opening = false
-                    error = "VLC couldn't play ${current?.name ?: "this file"}."
+                    error = L("VLC couldn't play %1\$s.", current?.name ?: L("this file"))
                 }
                 MediaPlayer.Event.TimeChanged -> {
                     timeMs = event.timeChanged
@@ -256,7 +257,7 @@ class VlcEngine(context: Context) : IVLCVout.OnNewVideoLayoutListener {
             ensureEngine(args)
         } catch (t: Throwable) {
             Log.e(TAG, "libVLC failed to start", t)
-            error = "The video engine couldn't start on this device."
+            error = L("The video engine couldn't start on this device.")
             opening = false
             return
         }
@@ -268,7 +269,7 @@ class VlcEngine(context: Context) : IVLCVout.OnNewVideoLayoutListener {
             null
         }
         if (media == null) {
-            error = "Couldn't open ${ref.name}."
+            error = L("Couldn't open %1\$s.", ref.name)
             opening = false
             return
         }
@@ -564,8 +565,8 @@ class VlcEngine(context: Context) : IVLCVout.OnNewVideoLayoutListener {
 
     private fun refreshTracks() {
         val p = player ?: return
-        audioTracks = p.audioTracks?.map { Track(it.id, it.name ?: "Track ${it.id}") }.orEmpty()
-        spuTracks = p.spuTracks?.map { Track(it.id, it.name ?: "Track ${it.id}") }.orEmpty()
+        audioTracks = p.audioTracks?.map { Track(it.id, it.name ?: L("Track %1\$s", it.id)) }.orEmpty()
+        spuTracks = p.spuTracks?.map { Track(it.id, it.name ?: L("Track %1\$s", it.id)) }.orEmpty()
         audioTrack = p.getAudioTrack()
         spuTrack = p.getSpuTrack()
         // After a re-open, put back the subtitle track that was showing.

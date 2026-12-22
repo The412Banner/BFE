@@ -1,5 +1,6 @@
 package com.the412banner.bfe.cloud
 
+import com.the412banner.bfe.i18n.L
 import com.the412banner.bfe.nearby.NearbyProxy
 import android.content.Context
 import android.util.Log
@@ -92,7 +93,7 @@ object CloudSetup {
             putAll(HINTS)
         }
         val startPath = form[CloudServices.START_PATH_KEY]?.trim()?.trim('/').orEmpty()
-        _session.value = Session(name, type, service, form, isNew = true, phase = Phase.Working(if (service?.oauth == true) "Preparing sign-in…" else "Connecting…"))
+        _session.value = Session(name, type, service, form, isNew = true, phase = Phase.Working(if (service?.oauth == true) L("Preparing sign-in…") else L("Connecting…")))
         job = scope.launch {
             try {
                 val api = RcloneDaemon.api(app)
@@ -114,7 +115,7 @@ object CloudSetup {
     fun edit(ctx: Context, remote: RcRemote, service: CloudService, changes: Map<String, String>, startPath: String?) {
         if (job?.isActive == true) return
         val app = ctx.applicationContext
-        _session.value = Session(remote.name, remote.type, service, changes, isNew = false, phase = Phase.Working("Saving…"), editing = true)
+        _session.value = Session(remote.name, remote.type, service, changes, isNew = false, phase = Phase.Working(L("Saving…")), editing = true)
         job = scope.launch {
             try {
                 val api = RcloneDaemon.api(app)
@@ -134,7 +135,7 @@ object CloudSetup {
         if (job?.isActive == true) return
         val app = ctx.applicationContext
         val service = CloudServices.forRemote(remote)
-        _session.value = Session(remote.name, remote.type, service, emptyMap(), isNew = false, phase = Phase.Working("Preparing sign-in…"))
+        _session.value = Session(remote.name, remote.type, service, emptyMap(), isNew = false, phase = Phase.Working(L("Preparing sign-in…")))
         job = scope.launch {
             try {
                 val api = RcloneDaemon.api(app)
@@ -195,7 +196,7 @@ object CloudSetup {
         var step = first
         var guard = 0
         while (!step.isDone) {
-            if (++guard > 60) throw IllegalStateException("rclone kept asking questions")
+            if (++guard > 60) throw IllegalStateException(L("rclone kept asking questions"))
             val opt = step.option
             val error = step.error.ifBlank { null }
             step = when {
@@ -209,7 +210,7 @@ object CloudSetup {
                     val url = Regex("https?://\\S+").find(opt.help)?.value
                     setPhase(Phase.Code(url, opt, error))
                     val code = awaitAnswer()
-                    setPhase(Phase.Working("Signing in…"))
+                    setPhase(Phase.Working(L("Signing in…")))
                     api.continueConfig(name, step.state, code, HINTS)
                 }
                 error == null && auto.containsKey(opt.name) -> api.continueConfig(name, step.state, auto.getValue(opt.name), HINTS)
@@ -218,7 +219,7 @@ object CloudSetup {
                 else -> {
                     setPhase(Phase.Question(opt, error))
                     val value = awaitAnswer()
-                    setPhase(Phase.Working("Saving…"))
+                    setPhase(Phase.Working(L("Saving…")))
                     api.continueConfig(name, step.state, value, HINTS)
                 }
             }
@@ -228,7 +229,7 @@ object CloudSetup {
         if (step.error.isNotBlank()) Log.i(TAG, "setup of $name ended with: ${step.error}")
 
         // Prove it works before calling it done: list the starting folder once.
-        setPhase(Phase.Working("Checking the connection…"))
+        setPhase(Phase.Working(L("Checking the connection…")))
         val tested = runCatching { api.list(name, startPath) }
         if (tested.isFailure) {
             setPhase(Phase.TestFailed(friendly(tested.exceptionOrNull()?.message)))
@@ -239,7 +240,7 @@ object CloudSetup {
 
     /** Answers "use a browser" as a job, opens the sign-in page, and waits for the provider's redirect. */
     private suspend fun browserSignIn(api: RcloneApi, name: String, step: RcConfigStep): RcConfigStep {
-        setPhase(Phase.Working("Opening the sign-in page…"))
+        setPhase(Phase.Working(L("Opening the sign-in page…")))
         val jobId = api.startContinueConfig(name, step.state, "true", HINTS)
         try {
             // The listener comes up within a second; a job that finishes first needed no browser
@@ -259,10 +260,10 @@ object CloudSetup {
             if (url != null) setPhase(Phase.Browser(url, opened = false))
             else if (!finishedEarly) {
                 api.rc.stopJob(jobId)
-                throw IllegalStateException("rclone's sign-in page didn't start. " + RcloneDaemon.logTail().lineSequence().lastOrNull().orEmpty())
+                throw IllegalStateException(L("rclone's sign-in page didn't start.") + " " + RcloneDaemon.logTail().lineSequence().lastOrNull().orEmpty())
             }
             val out = api.rc.awaitJob(jobId, pollMs = 600)
-            setPhase(Phase.Working("Finishing sign-in…"))
+            setPhase(Phase.Working(L("Finishing sign-in…")))
             return RcConfigStep.parse(out)
         } catch (e: kotlinx.coroutines.CancellationException) {
             api.oauthStop()
@@ -286,19 +287,19 @@ object CloudSetup {
     fun friendly(raw: String?): String {
         val m = raw.orEmpty().trim()
         return when {
-            m.isEmpty() -> "Something went wrong."
-            m.contains(NearbyProxy.OFFLINE) -> "That device isn't answering. Open BFE on it with Nearby devices on, on the same Wi-Fi."
-            m.contains("nearby-readonly") -> "That device only lets you view and copy its files."
-            m.contains("nearby-unpaired") -> "That device doesn't know this one any more. Pair them again."
-            m.contains("oauth authentication was cancelled") -> "Sign-in was cancelled."
-            m.contains("No code returned by remote server") || m.contains("access_denied") -> "Sign-in was declined in the browser."
-            m.contains("failed to start auth webserver") -> "Another sign-in is already waiting. Finish or cancel it, then try again."
-            m.contains("no such host") || m.contains("dial tcp") && m.contains("lookup") -> "Couldn't reach the server. Check the address and your connection."
-            RcloneApi.isDroppedConnection(m) -> "Lost the connection to the server. It may be busy or limiting connections; try again in a moment."
-            m.contains("connection refused") -> "The server refused the connection. Check the address and port."
-            m.contains("i/o timeout") || m.contains("deadline exceeded") -> "The server didn't answer in time."
+            m.isEmpty() -> L("Something went wrong.")
+            m.contains(NearbyProxy.OFFLINE) -> L("That device isn't answering. Open BFE on it with Nearby devices on, on the same Wi-Fi.")
+            m.contains("nearby-readonly") -> L("That device only lets you view and copy its files.")
+            m.contains("nearby-unpaired") -> L("That device doesn't know this one any more. Pair them again.")
+            m.contains("oauth authentication was cancelled") -> L("Sign-in was cancelled.")
+            m.contains("No code returned by remote server") || m.contains("access_denied") -> L("Sign-in was declined in the browser.")
+            m.contains("failed to start auth webserver") -> L("Another sign-in is already waiting. Finish or cancel it, then try again.")
+            m.contains("no such host") || m.contains("dial tcp") && m.contains("lookup") -> L("Couldn't reach the server. Check the address and your connection.")
+            RcloneApi.isDroppedConnection(m) -> L("Lost the connection to the server. It may be busy or limiting connections; try again in a moment.")
+            m.contains("connection refused") -> L("The server refused the connection. Check the address and port.")
+            m.contains("i/o timeout") || m.contains("deadline exceeded") -> L("The server didn't answer in time.")
             m.contains("401") || m.contains("403") || m.contains("Unauthorized") || m.contains("authentication") || m.contains("Access Denied") || m.contains("AccessDenied") ->
-                "The server didn't accept these credentials. " + m.lineSequence().first().take(160)
+                L("The server didn't accept these credentials.") + " " + m.lineSequence().first().take(160)
             else -> m.lineSequence().first().take(240)
         }
     }

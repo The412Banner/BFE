@@ -2,6 +2,7 @@
 
 package com.the412banner.bfe.ui.screens.cloud
 
+import com.the412banner.bfe.i18n.L
 import com.the412banner.bfe.ui.components.bfeTopBarColors
 import com.the412banner.bfe.ui.components.bfeCardColors
 import com.the412banner.bfe.ui.components.bfeScreenColor
@@ -143,7 +144,7 @@ private fun PageScaffold(title: String, onBack: () -> Unit, content: @Composable
             TopAppBar(
                 colors = bfeTopBarColors(TopAppBarDefaults.topAppBarColors()),
                 title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "Back") } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, L("Back")) } },
             )
         },
         content = content,
@@ -152,7 +153,7 @@ private fun PageScaffold(title: String, onBack: () -> Unit, content: @Composable
 
 @Composable
 private fun ServicePicker(section: CloudSection, onPick: (CloudService) -> Unit, onMore: () -> Unit, onBack: () -> Unit) {
-    PageScaffold(if (section == CloudSection.CLOUD) "Add account" else "Add connection", onBack) { pad ->
+    PageScaffold(if (section == CloudSection.CLOUD) L("Add account") else L("Add connection"), onBack) { pad ->
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 156.dp),
             contentPadding = PaddingValues(16.dp),
@@ -164,7 +165,7 @@ private fun ServicePicker(section: CloudSection, onPick: (CloudService) -> Unit,
                 ServiceTile(s.label, s.blurb, { ServiceAvatar(s.icon, s.color) }) { onPick(s) }
             }
             item(key = "more") {
-                ServiceTile("More services…", "Every backend rclone has", {
+                ServiceTile(L("More services…"), L("Every backend rclone has"), {
                     ServiceAvatar(Icons.Filled.Widgets, MaterialTheme.colorScheme.onSurfaceVariant)
                 }, onMore)
             }
@@ -200,7 +201,7 @@ private fun MoreServicesList(onPick: (String) -> Unit, onBack: () -> Unit) {
                 .onFailure { error = CloudSetup.friendly(it.message) }
         }
     }
-    PageScaffold("More services", onBack) { pad ->
+    PageScaffold(L("More services"), onBack) { pad ->
         val list = providers?.filter { !it.hidden && it.name != "local" }?.sortedBy { it.description.lowercase() }
         Box(Modifier.padding(pad).fillMaxSize()) {
             when {
@@ -209,8 +210,7 @@ private fun MoreServicesList(onPick: (String) -> Unit, onBack: () -> Unit) {
                 else -> LazyColumn(Modifier.fillMaxSize()) {
                     item {
                         Text(
-                            "Every storage system this rclone build includes, set up with rclone's own options. " +
-                                "The services on the previous page are the same backends with simpler forms.",
+                            L("Every storage system this rclone build includes, set up with rclone's own options. The services on the previous page are the same backends with simpler forms."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(16.dp),
@@ -269,12 +269,12 @@ private fun ServiceForm(service: CloudService, taken: List<String>, prefill: Clo
                 }
             }
             service.note?.let { note ->
-                NoteCard(note, service.noteLink?.let { link -> "How to make one" to link })
+                NoteCard(note, service.noteLink?.let { link -> L("How to make one") to link })
             }
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("Name in BFE") },
+                label = { Text(L("Name in BFE")) },
                 singleLine = true,
                 isError = nameError != null,
                 supportingText = if (nameError != null) { { Text(nameError) } } else null,
@@ -285,8 +285,7 @@ private fun ServiceForm(service: CloudService, taken: List<String>, prefill: Clo
             }
             if (service.oauth) {
                 Text(
-                    "Signing in opens ${service.label} in your browser. When it's done, tap “Return to BFE”. " +
-                        "BFE keeps the sign-in only on this device.",
+                    L("Signing in opens %1\$s in your browser. When it's done, tap “Return to BFE”. BFE keeps the sign-in only on this device.", service.label),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -295,9 +294,9 @@ private fun ServiceForm(service: CloudService, taken: List<String>, prefill: Clo
                     modifier = Modifier.fillMaxWidth().clickable { ownId = !ownId }.padding(vertical = 4.dp),
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("Use my own client ID", style = MaterialTheme.typography.bodyLarge)
+                        Text(L("Use my own client ID"), style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            if (service.ownClientIdRecommended) "Recommended for ${service.label}" else "Optional; rclone's built-in one works",
+                            if (service.ownClientIdRecommended) L("Recommended for %1\$s", service.label) else L("Optional; rclone's built-in one works"),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -305,10 +304,10 @@ private fun ServiceForm(service: CloudService, taken: List<String>, prefill: Clo
                     Switch(checked = ownId, onCheckedChange = { ownId = it })
                 }
                 if (ownId) {
-                    FieldInput(ServiceField("client_id", "Client ID", required = true), values["client_id"].orEmpty()) { values["client_id"] = it }
-                    FieldInput(ServiceField("client_secret", "Client secret", FieldKind.PASSWORD), values["client_secret"].orEmpty()) { values["client_secret"] = it }
+                    FieldInput(ServiceField("client_id", L("Client ID"), required = true), values["client_id"].orEmpty()) { values["client_id"] = it }
+                    FieldInput(ServiceField("client_secret", L("Client secret"), FieldKind.PASSWORD), values["client_secret"].orEmpty()) { values["client_secret"] = it }
                     Text(
-                        "Set the app's redirect URL to http://127.0.0.1:53682/ (http://localhost:53682/ for Dropbox).",
+                        L("Set the app's redirect URL to http://127.0.0.1:53682/ (http://localhost:53682/ for Dropbox)."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -333,7 +332,7 @@ private fun ServiceForm(service: CloudService, taken: List<String>, prefill: Clo
                     CloudSetup.begin(context, name.trim(), service.type, service, form)
                 },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
-            ) { Text(if (service.oauth) "Sign in with ${service.label}" else "Connect") }
+            ) { Text(if (service.oauth) L("Sign in with %1\$s", service.label) else L("Connect")) }
         }
     }
 }
@@ -359,7 +358,7 @@ internal fun EditAccountPage(remote: RcRemote, onBack: () -> Unit) {
     }
     val missing = service.fields.any { it.required && it.kind != FieldKind.PASSWORD && values[it.key].isNullOrBlank() }
 
-    PageScaffold("Edit ${remote.name}", onBack) { pad ->
+    PageScaffold(L("Edit %1\$s", remote.name), onBack) { pad ->
         Column(
             Modifier.padding(pad).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -373,7 +372,7 @@ internal fun EditAccountPage(remote: RcRemote, onBack: () -> Unit) {
                 }
             }
             service.fields.forEach { f ->
-                val shown = if (f.kind == FieldKind.PASSWORD) f.copy(required = false, hint = "", help = "Leave empty to keep the saved one") else f
+                val shown = if (f.kind == FieldKind.PASSWORD) f.copy(required = false, hint = "", help = L("Leave empty to keep the saved one")) else f
                 FieldInput(shown, values[f.key].orEmpty()) { values[f.key] = it }
             }
             Spacer(Modifier.height(4.dp))
@@ -384,7 +383,7 @@ internal fun EditAccountPage(remote: RcRemote, onBack: () -> Unit) {
                     CloudSetup.edit(context, remote, service, edit.changes, edit.startPath)
                 },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
-            ) { Text("Save") }
+            ) { Text(L("Save")) }
         }
     }
 }
@@ -448,8 +447,8 @@ internal fun FieldInput(field: ServiceField, value: String, onChange: (String) -
                 autoCorrect = false,
             ),
             trailingIcon = when {
-                password -> { { IconButton(onClick = { reveal = !reveal }) { Icon(if (reveal) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, if (reveal) "Hide" else "Show") } } }
-                field.choices.isNotEmpty() -> { { IconButton(onClick = { menu = true }) { Icon(Icons.Filled.ArrowDropDown, "Choose") } } }
+                password -> { { IconButton(onClick = { reveal = !reveal }) { Icon(if (reveal) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, if (reveal) L("Hide") else L("Show")) } } }
+                field.choices.isNotEmpty() -> { { IconButton(onClick = { menu = true }) { Icon(Icons.Filled.ArrowDropDown, L("Choose")) } } }
                 else -> null
             },
             modifier = Modifier.fillMaxWidth(),
@@ -514,7 +513,7 @@ private fun ProviderFormBody(p: RcProvider, taken: List<String>, prefill: CloudS
         OutlinedTextField(
             value = name,
             onValueChange = { name = it },
-            label = { Text("Name in BFE") },
+            label = { Text(L("Name in BFE")) },
             singleLine = true,
             isError = nameError != null,
             supportingText = if (nameError != null) { { Text(nameError) } } else null,
@@ -527,7 +526,7 @@ private fun ProviderFormBody(p: RcProvider, taken: List<String>, prefill: CloudS
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().clickable { advanced = !advanced }.padding(vertical = 4.dp),
         ) {
-            Text("Show advanced options", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            Text(L("Show advanced options"), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             Switch(checked = advanced, onCheckedChange = { advanced = it })
         }
         Button(
@@ -542,7 +541,7 @@ private fun ProviderFormBody(p: RcProvider, taken: List<String>, prefill: CloudS
                 CloudSetup.begin(context, name.trim(), p.name, null, form)
             },
             modifier = Modifier.fillMaxWidth().height(48.dp),
-        ) { Text("Connect") }
+        ) { Text(L("Connect")) }
     }
 }
 
@@ -591,7 +590,7 @@ internal fun SetupDialogs(session: CloudSetup.Session, onEdit: () -> Unit, onKee
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { CloudSetup.cancel(context) }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { CloudSetup.cancel(context) }) { Text(L("Cancel")) } },
         )
 
         is CloudSetup.Phase.Browser -> {
@@ -605,20 +604,20 @@ internal fun SetupDialogs(session: CloudSetup.Session, onEdit: () -> Unit, onKee
                 onDismissRequest = {},
                 properties = noDismiss,
                 icon = { Icon(Icons.Filled.OpenInBrowser, null) },
-                title = { Text("Sign in to $label") },
+                title = { Text(L("Sign in to %1\$s", label)) },
                 text = {
                     Column {
-                        Text("Finish signing in in your browser, then tap “Return to BFE” there (or just come back here).")
+                        Text(L("Finish signing in in your browser, then tap “Return to BFE” there (or just come back here)."))
                         Spacer(Modifier.height(16.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                             Spacer(Modifier.width(12.dp))
-                            Text("Waiting for the sign-in…", style = MaterialTheme.typography.bodySmall)
+                            Text(L("Waiting for the sign-in…"), style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 },
-                confirmButton = { TextButton(onClick = { openInBrowser(context, ph.url) }) { Text("Open again") } },
-                dismissButton = { TextButton(onClick = { CloudSetup.cancel(context) }) { Text("Cancel") } },
+                confirmButton = { TextButton(onClick = { openInBrowser(context, ph.url) }) { Text(L("Open again")) } },
+                dismissButton = { TextButton(onClick = { CloudSetup.cancel(context) }) { Text(L("Cancel")) } },
             )
         }
 
@@ -627,20 +626,20 @@ internal fun SetupDialogs(session: CloudSetup.Session, onEdit: () -> Unit, onKee
             OutlinedAlertDialog(
                 onDismissRequest = {},
                 properties = noDismiss,
-                title = { Text("Sign in to $label") },
+                title = { Text(L("Sign in to %1\$s", label)) },
                 text = {
                     Column {
                         ph.error?.let { Text(it, color = MaterialTheme.colorScheme.error); Spacer(Modifier.height(8.dp)) }
-                        Text("Open the sign-in page, approve access, then paste the code it shows.")
+                        Text(L("Open the sign-in page, approve access, then paste the code it shows."))
                         val url = ph.url
                         if (url != null) {
-                            TextButton(onClick = { openInBrowser(context, url) }, contentPadding = PaddingValues(0.dp)) { Text("Open sign-in page") }
+                            TextButton(onClick = { openInBrowser(context, url) }, contentPadding = PaddingValues(0.dp)) { Text(L("Open sign-in page")) }
                         }
-                        OutlinedTextField(value = code, onValueChange = { code = it }, singleLine = true, label = { Text("Code") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = code, onValueChange = { code = it }, singleLine = true, label = { Text(L("Code")) }, modifier = Modifier.fillMaxWidth())
                     }
                 },
-                confirmButton = { TextButton(enabled = code.isNotBlank(), onClick = { CloudSetup.answer(code.trim()) }) { Text("Continue") } },
-                dismissButton = { TextButton(onClick = { CloudSetup.cancel(context) }) { Text("Cancel") } },
+                confirmButton = { TextButton(enabled = code.isNotBlank(), onClick = { CloudSetup.answer(code.trim()) }) { Text(L("Continue")) } },
+                dismissButton = { TextButton(onClick = { CloudSetup.cancel(context) }) { Text(L("Cancel")) } },
             )
         }
 
@@ -649,27 +648,25 @@ internal fun SetupDialogs(session: CloudSetup.Session, onEdit: () -> Unit, onKee
         is CloudSetup.Phase.TestFailed -> OutlinedAlertDialog(
             onDismissRequest = {},
             properties = noDismiss,
-            title = { Text("${session.name} didn't open") },
+            title = { Text(L("%1\$s didn't open", session.name)) },
             text = {
                 Text(
-                    if (session.editing) "The changes were saved, but listing its files failed:\n\n${ph.error}\n\n" +
-                        "Edit the details again, or keep them (e.g. if the server is offline right now)."
-                    else "It was saved, but listing its files failed:\n\n${ph.error}\n\n" +
-                        "Edit the details, keep it anyway (e.g. if the server is offline right now), or remove it.",
+                    if (session.editing) L("The changes were saved, but listing its files failed:\n\n%1\$s\n\nEdit the details again, or keep them (e.g. if the server is offline right now).", ph.error)
+                    else L("It was saved, but listing its files failed:\n\n%1\$s\n\nEdit the details, keep it anyway (e.g. if the server is offline right now), or remove it.", ph.error),
                 )
             },
             confirmButton = {
                 Row {
-                    if (!session.editing) TextButton(onClick = { CloudSetup.discard(context) }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
-                    if (session.isNew || session.editing) TextButton(onClick = onEdit) { Text("Edit") }
-                    TextButton(onClick = onKeep) { Text("Keep") }
+                    if (!session.editing) TextButton(onClick = { CloudSetup.discard(context) }) { Text(L("Remove"), color = MaterialTheme.colorScheme.error) }
+                    if (session.isNew || session.editing) TextButton(onClick = onEdit) { Text(L("Edit")) }
+                    TextButton(onClick = onKeep) { Text(L("Keep")) }
                 }
             },
         )
 
         is CloudSetup.Phase.Failed -> OutlinedAlertDialog(
             onDismissRequest = { CloudSetup.cancel(context) },
-            title = { Text(if (session.isNew) "Couldn't add ${session.name}" else if (session.editing) "Couldn't save ${session.name}" else "Couldn't sign in") },
+            title = { Text(if (session.isNew) L("Couldn't add %1\$s", session.name) else if (session.editing) L("Couldn't save %1\$s", session.name) else L("Couldn't sign in")) },
             text = { Text(ph.error) },
             confirmButton = { TextButton(onClick = { CloudSetup.cancel(context) }) { Text("OK") } },
         )
@@ -728,7 +725,7 @@ private fun QuestionDialog(option: RcOption, error: String?, onAnswer: (String) 
                         value = value,
                         onValueChange = { value = it },
                         singleLine = true,
-                        label = { Text(if (choices.isEmpty()) option.name else "Or enter a value") },
+                        label = { Text(if (choices.isEmpty()) option.name else L("Or enter a value")) },
                         visualTransformation = if (option.isPassword && !reveal) PasswordVisualTransformation() else VisualTransformation.None,
                         trailingIcon = if (option.isPassword) {
                             { IconButton(onClick = { reveal = !reveal }) { Icon(if (reveal) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, null) } }
@@ -739,8 +736,8 @@ private fun QuestionDialog(option: RcOption, error: String?, onAnswer: (String) 
             }
         },
         confirmButton = {
-            TextButton(enabled = !option.required || value.isNotEmpty(), onClick = { onAnswer(value) }) { Text("Continue") }
+            TextButton(enabled = !option.required || value.isNotEmpty(), onClick = { onAnswer(value) }) { Text(L("Continue")) }
         },
-        dismissButton = { TextButton(onClick = onCancel) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onCancel) { Text(L("Cancel")) } },
     )
 }

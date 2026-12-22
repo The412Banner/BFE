@@ -1,5 +1,6 @@
 package com.the412banner.bfe
 
+import com.the412banner.bfe.i18n.L
 import com.the412banner.bfe.ui.components.BfePage
 import android.content.Context
 import android.content.Intent
@@ -87,11 +88,11 @@ class UnpackArchiveActivity : ComponentActivity() {
                         )
                         is Stage.Copying -> CopyingScreen(s, copied, onCancel = { finish() })
                         is Stage.Failed -> Centered {
-                            Text("Can't open this file", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text(L("Can't open this file"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.height(8.dp))
                             Text(s.message, style = MaterialTheme.typography.bodyMedium)
                             Spacer(Modifier.height(16.dp))
-                            Button(onClick = { finish() }) { Text("Close") }
+                            Button(onClick = { finish() }) { Text(L("Close")) }
                         }
                     }
                 }
@@ -101,7 +102,7 @@ class UnpackArchiveActivity : ComponentActivity() {
 
     /** Finds the real file behind [uri], else copies it into app storage, showing [Stage.Copying] meanwhile. */
     private suspend fun resolve(uri: Uri?, onStage: (Stage) -> Unit, onProgress: (Long) -> Unit): Stage {
-        if (uri == null) return Stage.Failed("No file was handed to BFE.")
+        if (uri == null) return Stage.Failed(L("No file was handed to BFE."))
         withContext(Dispatchers.IO) { IncomingFile.resolvePath(this@UnpackArchiveActivity, uri) }
             ?.let { return Stage.Ready(it, null) }
 
@@ -115,8 +116,7 @@ class UnpackArchiveActivity : ComponentActivity() {
         val free = IncomingFile.freeBytes(dir)
         if (meta.size > 0 && meta.size > free) {
             return Stage.Failed(
-                "${meta.name} is ${StringUtils.formatBytes(meta.size)} but only ${StringUtils.formatBytes(free)} is free. " +
-                    "Free up space, or open it from BFE's file browser instead.",
+                L("%1\$s is %2\$s but only %3\$s is free. Free up space, or open it from BFE's file browser instead.", meta.name, StringUtils.formatBytes(meta.size), StringUtils.formatBytes(free)),
             )
         }
         onStage(Stage.Copying(meta.name, meta.size))
@@ -127,7 +127,7 @@ class UnpackArchiveActivity : ComponentActivity() {
         } catch (c: CancellationException) {
             throw c
         } catch (t: Throwable) {
-            Stage.Failed("Couldn't read the file from the app that sent it (${t.message ?: t.javaClass.simpleName}).")
+            Stage.Failed(L("Couldn't read the file from the app that sent it (%1\$s).", t.message ?: t.javaClass.simpleName))
         }
     }
 
@@ -160,23 +160,23 @@ private fun Centered(content: @Composable () -> Unit) {
 @Composable
 private fun CopyingScreen(s: Stage.Copying, copied: Long, onCancel: () -> Unit) {
     Centered {
-        Text("Opening ${s.name}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(L("Opening %1\$s", s.name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(8.dp))
         Text(
-            "The app that sent this file doesn't share where it's stored, so BFE is copying it in first.",
+            L("The app that sent this file doesn't share where it's stored, so BFE is copying it in first."),
             style = MaterialTheme.typography.bodyMedium,
         )
         Spacer(Modifier.height(16.dp))
         if (s.size > 0) {
             LinearProgressIndicator(progress = { (copied.toFloat() / s.size).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(6.dp))
-            Text("${StringUtils.formatBytes(copied)} of ${StringUtils.formatBytes(s.size)}", style = MaterialTheme.typography.bodySmall)
+            Text(L("%1\$s of %2\$s", StringUtils.formatBytes(copied), StringUtils.formatBytes(s.size)), style = MaterialTheme.typography.bodySmall)
         } else {
             LinearProgressIndicator(Modifier.fillMaxWidth())
             Spacer(Modifier.height(6.dp))
             Text(StringUtils.formatBytes(copied), style = MaterialTheme.typography.bodySmall)
         }
         Spacer(Modifier.height(16.dp))
-        OutlinedButton(onClick = onCancel) { Text("Cancel") }
+        OutlinedButton(onClick = onCancel) { Text(L("Cancel")) }
     }
 }

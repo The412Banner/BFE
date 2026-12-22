@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui
 
+import com.the412banner.bfe.i18n.L
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -90,13 +91,13 @@ fun UnpackProgressPill(modifier: Modifier = Modifier) {
 }
 
 private fun unpackDetail(state: UnpackState): String = when {
-    state.phase == UnpackPhase.WAITING -> "Waiting for its turn"
-    state.phase == UnpackPhase.LISTING -> "Reading archive…"
+    state.phase == UnpackPhase.WAITING -> L("Waiting for its turn")
+    state.phase == UnpackPhase.LISTING -> L("Reading archive…")
     else -> buildString {
-        if (state.paused) append("Paused  •  ")
+        if (state.paused) append(L("Paused") + "  •  ")
         append("${state.percent}%")
         if (!state.paused && state.speedBps > 0) append("  •  ${StringUtils.formatBytes(state.speedBps)}/s")
-        if (!state.paused && state.etaSeconds >= 0) append("  •  ETA ${StringUtils.humanDuration(state.etaSeconds * 1000)}")
+        if (!state.paused && state.etaSeconds >= 0) append("  •  " + L("ETA %1\$s", StringUtils.humanDuration(state.etaSeconds * 1000)))
     }
 }
 
@@ -108,11 +109,11 @@ private fun UnpackJobPill(state: UnpackState, modifier: Modifier) {
             val listing = state.phase != UnpackPhase.EXTRACTING
             AuroraJobPill(
                 icon = Icons.Filled.Unarchive,
-                title = state.archiveName.ifBlank { "Unpacking" },
+                title = state.archiveName.ifBlank { L("Unpacking") },
                 detail = unpackDetail(state),
                 progress = if (listing) null else state.percent / 100f,
                 onClick = { context.startActivity(UnpackArchiveActivity.intent(context, state.archivePath)) },
-                cancelLabel = "Cancel unpack",
+                cancelLabel = L("Cancel unpack"),
                 onCancel = { UnpackService.cancel(context, state.id) },
             )
         }
@@ -140,7 +141,7 @@ private fun UnpackJobPill(state: UnpackState, modifier: Modifier) {
                 Spacer(Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        state.archiveName.ifBlank { "Unpacking" },
+                        state.archiveName.ifBlank { L("Unpacking") },
                         color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
@@ -156,7 +157,7 @@ private fun UnpackJobPill(state: UnpackState, modifier: Modifier) {
                     )
                 }
                 IconButton(onClick = { UnpackService.cancel(context, state.id) }) {
-                    Icon(Icons.Filled.Close, "Cancel unpack", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Filled.Close, L("Cancel unpack"), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
                 }
             }
             Spacer(Modifier.height(6.dp))
@@ -189,16 +190,16 @@ fun PackProgressPill(modifier: Modifier = Modifier) {
             val scanning = state.phase == PackPhase.SCANNING
             AuroraJobPill(
                 icon = Icons.Filled.Archive,
-                title = state.archiveName.ifBlank { "Compressing" },
-                detail = if (scanning) "Scanning files…" else buildString {
+                title = state.archiveName.ifBlank { L("Compressing") },
+                detail = if (scanning) L("Scanning files…") else buildString {
                     append("${state.percent}%")
                     if (state.speedBps > 0) append("  •  ${StringUtils.formatBytes(state.speedBps)}/s")
-                    if (state.etaSeconds >= 0) append("  •  ETA ${StringUtils.humanDuration(state.etaSeconds * 1000)}")
+                    if (state.etaSeconds >= 0) append("  •  " + L("ETA %1\$s", StringUtils.humanDuration(state.etaSeconds * 1000)))
                     state.currentFile?.let { append("  •  ").append(it.substringAfterLast('/')) }
                 },
                 progress = if (scanning) null else state.percent / 100f,
                 onClick = null,
-                cancelLabel = "Cancel compression",
+                cancelLabel = L("Cancel compression"),
                 onCancel = { PackService.cancel(context) },
             )
         }
@@ -225,7 +226,7 @@ fun PackProgressPill(modifier: Modifier = Modifier) {
                 Spacer(Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        state.archiveName.ifBlank { "Compressing" },
+                        state.archiveName.ifBlank { L("Compressing") },
                         color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
@@ -233,11 +234,11 @@ fun PackProgressPill(modifier: Modifier = Modifier) {
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        if (scanning) "Scanning files…"
+                        if (scanning) L("Scanning files…")
                         else buildString {
                             append("${state.percent}%")
                             if (state.speedBps > 0) append("  •  ${StringUtils.formatBytes(state.speedBps)}/s")
-                            if (state.etaSeconds >= 0) append("  •  ETA ${StringUtils.humanDuration(state.etaSeconds * 1000)}")
+                            if (state.etaSeconds >= 0) append("  •  " + L("ETA %1\$s", StringUtils.humanDuration(state.etaSeconds * 1000)))
                             state.currentFile?.let { append("  •  ").append(it.substringAfterLast('/')) }
                         },
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -247,7 +248,7 @@ fun PackProgressPill(modifier: Modifier = Modifier) {
                     )
                 }
                 IconButton(onClick = { PackService.cancel(context) }) {
-                    Icon(Icons.Filled.Close, "Cancel compression", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Filled.Close, L("Cancel compression"), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
                 }
             }
             Spacer(Modifier.height(6.dp))
@@ -278,7 +279,7 @@ fun ApkJobPill(modifier: Modifier = Modifier) {
                 detail = state.stage.label + "…",
                 progress = state.fraction,
                 onClick = null,
-                cancelLabel = "Cancel",
+                cancelLabel = L("Cancel"),
                 onCancel = { ApkJobService.cancel(context) },
             )
         }
@@ -304,7 +305,7 @@ fun ApkJobPill(modifier: Modifier = Modifier) {
                     Text(state.stage.label + "…", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1)
                 }
                 IconButton(onClick = { ApkJobService.cancel(context) }) {
-                    Icon(Icons.Filled.Close, "Cancel", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Filled.Close, L("Cancel"), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
                 }
             }
             Spacer(Modifier.height(6.dp))
@@ -323,16 +324,16 @@ fun ConvertProgressPill(modifier: Modifier = Modifier) {
             val probing = state.phase == ConvertPhase.PROBING
             AuroraJobPill(
                 icon = Icons.Filled.Movie,
-                title = (if (state.batchTotal > 1) "Video ${state.batchIndex}/${state.batchTotal} — " else "Converting ") + state.currentName,
-                detail = if (probing) "Reading…" else buildString {
+                title = (if (state.batchTotal > 1) L("Video %1\$s/%2\$s —", state.batchIndex, state.batchTotal) + " " else "Converting ") + state.currentName,
+                detail = if (probing) L("Reading…") else buildString {
                     append("${state.percent}%")
                     if (state.speed > 0f) append("  •  ${"%.1f".format(state.speed)}×")
                     if (state.outputBytes > 0) append("  •  ${StringUtils.formatBytes(state.outputBytes)}")
-                    if (state.etaSeconds >= 0) append("  •  ETA ${StringUtils.humanDuration(state.etaSeconds * 1000)}")
+                    if (state.etaSeconds >= 0) append("  •  " + L("ETA %1\$s", StringUtils.humanDuration(state.etaSeconds * 1000)))
                 },
                 progress = if (probing) null else state.overallPercent / 100f,
                 onClick = null,
-                cancelLabel = "Cancel conversion",
+                cancelLabel = L("Cancel conversion"),
                 onCancel = { ConvertService.cancel(context) },
             )
         }
@@ -352,23 +353,23 @@ fun ConvertProgressPill(modifier: Modifier = Modifier) {
                 Spacer(Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        (if (state.batchTotal > 1) "Video ${state.batchIndex}/${state.batchTotal} — " else "Converting ") + state.currentName,
+                        (if (state.batchTotal > 1) L("Video %1\$s/%2\$s —", state.batchIndex, state.batchTotal) + " " else "Converting ") + state.currentName,
                         color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        if (probing) "Reading…"
+                        if (probing) L("Reading…")
                         else buildString {
                             append("${state.percent}%")
                             if (state.speed > 0f) append("  •  ${"%.1f".format(state.speed)}×")
                             if (state.outputBytes > 0) append("  •  ${StringUtils.formatBytes(state.outputBytes)}")
-                            if (state.etaSeconds >= 0) append("  •  ETA ${StringUtils.humanDuration(state.etaSeconds * 1000)}")
+                            if (state.etaSeconds >= 0) append("  •  " + L("ETA %1\$s", StringUtils.humanDuration(state.etaSeconds * 1000)))
                         },
                         color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
                 IconButton(onClick = { ConvertService.cancel(context) }) {
-                    Icon(Icons.Filled.Close, "Cancel conversion", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Filled.Close, L("Cancel conversion"), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
                 }
             }
             Spacer(Modifier.height(6.dp))

@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.internals
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.content.Intent
 import android.os.Environment
@@ -110,7 +111,7 @@ internal fun installApkFile(ctx: Context, apk: File) {
             setDataAndType(uri, "application/vnd.android.package-archive")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         })
-    }.onFailure { AppSnackbar.show(ctx, "Couldn't start the installer for ${apk.name}") }
+    }.onFailure { AppSnackbar.show(ctx, L("Couldn't start the installer for %1\$s", apk.name)) }
 }
 
 /**
@@ -152,22 +153,22 @@ internal fun SaveIntoApkDialog(apk: File, what: String, onDismiss: () -> Unit, o
     val ok = (overwrite || (name.isNotBlank() && !name.contains('/'))) && (schemes.v1 || schemes.v2 || schemes.v3)
     OutlinedAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Save into APK") },
+        title = { Text(L("Save into APK")) },
         text = {
             Column {
                 Text("$what → ${apk.name}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text("The APK is rebuilt with the change, zip-aligned and signed again, in the background.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(L("The APK is rebuilt with the change, zip-aligned and signed again, in the background."), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(8.dp))
-                ChoiceRow("Save to a new APK", selected = !overwrite) { overwrite = false }
+                ChoiceRow(L("Save to a new APK"), selected = !overwrite) { overwrite = false }
                 if (!overwrite) {
                     OutlinedTextField(
                         value = name, onValueChange = { name = it }, singleLine = true,
-                        label = { Text("File name") },
-                        supportingText = { Text("In ${dir.absolutePath}", fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        label = { Text(L("File name")) },
+                        supportingText = { Text(L("In %1\$s", dir.absolutePath), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         modifier = Modifier.fillMaxWidth().padding(start = 12.dp),
                     )
                 }
-                ChoiceRow(if (canOverwrite) "Overwrite ${apk.name}" else "Overwrite (this copy can't be written)", selected = overwrite, enabled = canOverwrite) { overwrite = true }
+                ChoiceRow(if (canOverwrite) L("Overwrite %1\$s", apk.name) else L("Overwrite (this copy can't be written)"), selected = overwrite, enabled = canOverwrite) { overwrite = true }
                 Spacer(Modifier.height(8.dp))
                 KeyAndSchemesRows(keys, key, { key = it }, schemes, { schemes = it }, { manageKeys = true })
             }
@@ -177,9 +178,9 @@ internal fun SaveIntoApkDialog(apk: File, what: String, onDismiss: () -> Unit, o
                 SigningKeys.setLastUsed(context, key); SigningKeys.setLastSchemes(context, schemes)
                 val out = if (overwrite) apk else uniqueFile(dir, name.trim().let { if (it.endsWith(".apk", true)) it else "$it.apk" })
                 onConfirm(ApkSaveChoice(out, key, schemes))
-            }) { Text("Save") }
+            }) { Text(L("Save")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L("Cancel")) } },
     )
     if (manageKeys) KeyManagerDialog(onDismiss = { manageKeys = false; keyTick++ })
 }
@@ -229,8 +230,8 @@ internal class ApkSaveRunner(private val context: Context) {
             if (!mine) return@LaunchedEffect
             when (st.stage) {
                 ApkJobStage.DONE -> { report = st.report; jobId = 0L; st.report?.let { onDone(File(it.outputPath)) } }
-                ApkJobStage.ERROR -> { AppSnackbar.show(context, "Couldn't save the APK: ${st.error ?: "unknown error"}", long = true); jobId = 0L }
-                ApkJobStage.CANCELLED -> { AppSnackbar.show(context, "Save cancelled"); jobId = 0L }
+                ApkJobStage.ERROR -> { AppSnackbar.show(context, L("Couldn't save the APK: %1\$s", st.error ?: L("unknown error")), long = true); jobId = 0L }
+                ApkJobStage.CANCELLED -> { AppSnackbar.show(context, L("Save cancelled")); jobId = 0L }
                 else -> Unit
             }
         }
@@ -241,8 +242,8 @@ internal class ApkSaveRunner(private val context: Context) {
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Saving ${st.sourceName} · ${st.stage.label}…", fontSize = 13.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    IconButton(onClick = { ApkJobService.cancel(context) }) { Icon(Icons.Filled.Close, "Cancel", tint = MaterialTheme.colorScheme.error) }
+                    Text(L("Saving %1\$s · %2\$s…", st.sourceName, st.stage.label), fontSize = 13.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    IconButton(onClick = { ApkJobService.cancel(context) }) { Icon(Icons.Filled.Close, L("Cancel"), tint = MaterialTheme.colorScheme.error) }
                 }
                 LinearProgressIndicator(progress = { st.fraction }, modifier = Modifier.fillMaxWidth().height(4.dp))
             }
@@ -252,7 +253,7 @@ internal class ApkSaveRunner(private val context: Context) {
                 report = r,
                 onInstall = { report = null; installApkFile(context, File(r.outputPath)) },
                 onDismiss = { report = null },
-                caveats = "The APK is signed with your key now, so Android installs it only over a copy signed with the same key: uninstall the original first.",
+                caveats = L("The APK is signed with your key now, so Android installs it only over a copy signed with the same key: uninstall the original first."),
             )
         }
     }
@@ -281,7 +282,7 @@ internal fun InternalsSearchField(query: String, onQuery: (String) -> Unit, plac
             singleLine = true,
             placeholder = { Text(placeholder) },
             leadingIcon = { Icon(Icons.Filled.Search, null) },
-            trailingIcon = if (query.isNotEmpty()) ({ IconButton(onClick = { onQuery("") }) { Icon(Icons.Filled.Close, "Clear") } }) else null,
+            trailingIcon = if (query.isNotEmpty()) ({ IconButton(onClick = { onQuery("") }) { Icon(Icons.Filled.Close, L("Clear")) } }) else null,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             modifier = Modifier.weight(1f),
         )

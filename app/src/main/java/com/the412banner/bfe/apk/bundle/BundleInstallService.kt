@@ -1,5 +1,6 @@
 package com.the412banner.bfe.apk.bundle
 
+import com.the412banner.bfe.i18n.L
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -33,13 +34,13 @@ import java.util.zip.ZipFile
 
 enum class BundleStage(val label: String) {
     IDLE(""),
-    OBB("Copying game data"),
-    WRITING("Sending to Android"),
-    CONFIRM("Waiting for you to confirm"),
-    INSTALLING("Installing"),
-    DONE("Installed"),
-    ERROR("Failed"),
-    CANCELLED("Cancelled");
+    OBB(L("Copying game data")),
+    WRITING(L("Sending to Android")),
+    CONFIRM(L("Waiting for you to confirm")),
+    INSTALLING(L("Installing")),
+    DONE(L("Installed")),
+    ERROR(L("Failed")),
+    CANCELLED(L("Cancelled"));
 
     val isRunning: Boolean get() = this == OBB || this == WRITING || this == CONFIRM || this == INSTALLING
 }
@@ -110,7 +111,7 @@ class BundleInstallService : Service() {
         internal fun ensureChannel(ctx: Context) {
             val nm = ctx.getSystemService(NOTIFICATION_SERVICE) as NotificationManager
             if (nm.getNotificationChannel(CHANNEL_ID) == null) {
-                nm.createNotificationChannel(NotificationChannel(CHANNEL_ID, "APK tools", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
+                nm.createNotificationChannel(NotificationChannel(CHANNEL_ID, L("APK tools"), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
             }
         }
 
@@ -131,7 +132,7 @@ class BundleInstallService : Service() {
                 val cancel = PendingIntent.getService(
                     ctx, 2, Intent(ctx, BundleInstallService::class.java).setAction(ACTION_CANCEL), PendingIntent.FLAG_IMMUTABLE,
                 )
-                b.addAction(Notification.Action.Builder(null, "Cancel", cancel).build())
+                b.addAction(Notification.Action.Builder(null, L("Cancel"), cancel).build())
             }
             (ctx.getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIFICATION_ID, b.build())
         }
@@ -150,7 +151,7 @@ class BundleInstallService : Service() {
                 ensureChannel(this)
                 val n = Notification.Builder(this, CHANNEL_ID)
                     .setSmallIcon(android.R.drawable.stat_sys_download)
-                    .setContentTitle("Installing ${job.optString("title")}").setContentText("Starting…")
+                    .setContentTitle(L("Installing %1\$s", job.optString("title"))).setContentText(L("Starting…"))
                     .setOngoing(true).setContentIntent(tapIntent(this)).build()
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
                 else startForeground(NOTIFICATION_ID, n)
@@ -182,13 +183,13 @@ class BundleInstallService : Service() {
                 BundleInstallManager.update { it.copy(stage = stage, done = done) }
                 val total = BundleInstallManager.current.total
                 val pct = if (total > 0) (done * 100 / total).toInt() else 0
-                if (pct != lastPct) { lastPct = pct; notifyText(this, "Installing $title", "${stage.label}… $pct%", true, pct) }
+                if (pct != lastPct) { lastPct = pct; notifyText(this, L("Installing %1\$s", title), "${stage.label}… $pct%", true, pct) }
             }
             fun open(entry: String): InputStream =
                 if (zip == null) File(source, entry).inputStream()
-                else zip.getInputStream(zip.getEntry(entry) ?: throw IOException("$entry is missing from the bundle"))
+                else zip.getInputStream(zip.getEntry(entry) ?: throw IOException(L("%1\$s is missing from the bundle", entry)))
             try {
-                if (zip == null && !source.isDirectory) throw IOException("Couldn't open ${source.name}")
+                if (zip == null && !source.isDirectory) throw IOException(L("Couldn't open %1\$s", source.name))
                 var done = 0L
                 // 1. Game data first: Android fixes the folder's owner when the app installs.
                 for (o in obbs) {
@@ -227,7 +228,7 @@ class BundleInstallService : Service() {
                 }
                 if (cancelled) throw InterruptedException()
                 BundleInstallManager.update { it.copy(stage = BundleStage.INSTALLING, done = it.total) }
-                notifyText(this, "Installing $title", "Installing…", false, null)
+                notifyText(this, L("Installing %1\$s", title), L("Installing…"), false, null)
                 val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
                 val status = PendingIntent.getBroadcast(
                     this, sessionId, Intent(this, BundleInstallReceiver::class.java).putExtra(BundleInstallReceiver.EXTRA_JOB, jobId)
@@ -245,9 +246,9 @@ class BundleInstallService : Service() {
                 if (session == null && sessionId >= 0) runCatching { packageManager.packageInstaller.abandonSession(sessionId) }
                 // Game data staged for an install that never happened is removed again.
                 ObbStaging.discard(writtenObbs)
-                val msg = if (wasCancel) "Cancelled" else (t.message?.takeIf { it.isNotBlank() } ?: t.javaClass.simpleName)
+                val msg = if (wasCancel) L("Cancelled") else (t.message?.takeIf { it.isNotBlank() } ?: t.javaClass.simpleName)
                 BundleInstallManager.update { it.copy(stage = if (wasCancel) BundleStage.CANCELLED else BundleStage.ERROR, message = msg) }
-                notifyText(this, if (wasCancel) "Install cancelled" else "Couldn't install $title", msg, false, null)
+                notifyText(this, if (wasCancel) L("Install cancelled") else L("Couldn't install %1\$s", title), msg, false, null)
             } finally {
                 runCatching { zip?.close() }
                 wakeLock?.let { if (it.isHeld) runCatching { it.release() } }
@@ -297,7 +298,7 @@ class BundleInstallService : Service() {
         if (cause is InterruptedException) throw cause
         Log.w(TAG, "direct OBB write refused: ${cause?.message}")
         if (!RootAccess.ensure()) {
-            throw IOException("Android didn't let BFE write the game data into ${File(target).parent} (${cause?.message}). Untick it to install the app alone.")
+            throw IOException(L("Android didn't let BFE write the game data into %1\$s (%2\$s). Untick it to install the app alone.", File(target).parent, cause?.message))
         }
         val raw = "/data/media/0/" + ObbStaging.tempOf(target)
         val rawDir = File(raw).parent!!
@@ -307,12 +308,12 @@ class BundleInstallService : Service() {
         val prep = Shell.cmd(
             "if [ -d ${q(rawDir)} ]; then echo kept; else mkdir -p ${q(rawDir)} && chown 1023:1079 ${q(rawDir)} && chmod 2770 ${q(rawDir)} && echo made; fi",
         ).exec()
-        if (!prep.isSuccess) throw IOException("Couldn't create ${File(target).parent} as root")
+        if (!prep.isSuccess) throw IOException(L("Couldn't create %1\$s as root", File(target).parent))
         val rootCreated = prep.out.lastOrNull()?.trim() == "made"
         try {
             SuFileOutputStream.open(SuFile(raw)).use(body)
             val fix = Shell.cmd("chown \$(stat -c %u:%g ${q(rawDir)}) ${q(raw)} && chmod 0660 ${q(raw)} && restorecon ${q(raw)} 2>/dev/null; true").exec()
-            if (!fix.isSuccess) throw IOException("Couldn't set the owner of ${dest.name}")
+            if (!fix.isSuccess) throw IOException(L("Couldn't set the owner of %1\$s", dest.name))
         } catch (t: Throwable) {
             runCatching { Shell.cmd("rm -f ${q(raw)}" + if (rootCreated) "; rmdir ${q(rawDir)} 2>/dev/null; true" else "").exec() }
             throw t
@@ -350,7 +351,7 @@ class BundleInstallReceiver : BroadcastReceiver() {
                 mine { it.copy(stage = BundleStage.CONFIRM) }
                 // Started directly while BFE is on screen; the notification is the way back otherwise.
                 val pi = PendingIntent.getActivity(context, jobId.toInt(), confirm, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-                BundleInstallService.notifyText(context, "Install $title", "Tap to confirm", false, null, pi)
+                BundleInstallService.notifyText(context, L("Install %1\$s", title), L("Tap to confirm"), false, null, pi)
                 runCatching { context.startActivity(confirm) }
             }
             PackageInstaller.STATUS_SUCCESS -> {
@@ -360,7 +361,7 @@ class BundleInstallReceiver : BroadcastReceiver() {
                     try {
                         val err = ObbStaging.commit(obbs)
                         mine { it.copy(stage = BundleStage.DONE, done = it.total, message = err) }
-                        BundleInstallService.notifyText(context, "Installed $title", err ?: "Done", false, null)
+                        BundleInstallService.notifyText(context, L("Installed %1\$s", title), err ?: L("Done"), false, null)
                     } finally { pending.finish() }
                 }.start()
             }
@@ -369,7 +370,7 @@ class BundleInstallReceiver : BroadcastReceiver() {
                 val msg = friendly(status, raw)
                 val obbs = intent.getStringArrayExtra(EXTRA_OBBS)?.toList().orEmpty()
                 mine { it.copy(stage = if (aborted) BundleStage.CANCELLED else BundleStage.ERROR, message = msg) }
-                BundleInstallService.notifyText(context, if (aborted) "Install cancelled" else "Couldn't install $title", msg, false, null)
+                BundleInstallService.notifyText(context, if (aborted) L("Install cancelled") else L("Couldn't install %1\$s", title), msg, false, null)
                 if (obbs.isNotEmpty()) {
                     val pending = goAsync()
                     Thread { try { ObbStaging.discard(obbs) } finally { pending.finish() } }.start()
@@ -380,13 +381,13 @@ class BundleInstallReceiver : BroadcastReceiver() {
 
     private fun friendly(status: Int, raw: String?): String {
         val what = when (status) {
-            PackageInstaller.STATUS_FAILURE_ABORTED -> "Cancelled"
-            PackageInstaller.STATUS_FAILURE_BLOCKED -> "Blocked by the device"
-            PackageInstaller.STATUS_FAILURE_CONFLICT -> "Conflicts with the installed app (different signature, or a newer version is installed). Uninstall it first."
-            PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "Not compatible with this device"
-            PackageInstaller.STATUS_FAILURE_INVALID -> "The bundle is broken or a needed part is missing"
-            PackageInstaller.STATUS_FAILURE_STORAGE -> "Not enough storage"
-            else -> "Install failed"
+            PackageInstaller.STATUS_FAILURE_ABORTED -> L("Cancelled")
+            PackageInstaller.STATUS_FAILURE_BLOCKED -> L("Blocked by the device")
+            PackageInstaller.STATUS_FAILURE_CONFLICT -> L("Conflicts with the installed app (different signature, or a newer version is installed). Uninstall it first.")
+            PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> L("Not compatible with this device")
+            PackageInstaller.STATUS_FAILURE_INVALID -> L("The bundle is broken or a needed part is missing")
+            PackageInstaller.STATUS_FAILURE_STORAGE -> L("Not enough storage")
+            else -> L("Install failed")
         }
         return if (raw.isNullOrBlank() || status == PackageInstaller.STATUS_FAILURE_ABORTED) what else "$what ($raw)"
     }
@@ -428,7 +429,7 @@ internal object ObbStaging {
             }
             if (!ok) failed += File(target).name
         }
-        return if (failed.isEmpty()) null else "Installed, but the game data couldn't be put in place: ${failed.joinToString()}"
+        return if (failed.isEmpty()) null else L("Installed, but the game data couldn't be put in place: %1\$s", failed.joinToString())
     }
 
     fun discard(items: List<String>) {

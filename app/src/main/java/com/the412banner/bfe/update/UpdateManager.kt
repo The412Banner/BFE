@@ -1,5 +1,6 @@
 package com.the412banner.bfe.update
 
+import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -226,11 +227,11 @@ object UpdateManager {
                     if (actual != info.sha256) {
                         part.delete()
                         Log.w(TAG, "sha256 mismatch: got $actual, manifest says ${info.sha256}")
-                        _download.value = DownloadState.Failed(info, "The download was corrupted (checksum mismatch). Try again.")
+                        _download.value = DownloadState.Failed(info, L("The download was corrupted (checksum mismatch). Try again."))
                         return@launch
                     }
                 }
-                if (!part.renameTo(apk)) throw IOException("rename failed")
+                if (!part.renameTo(apk)) throw IOException(L("rename failed"))
                 withContext(Dispatchers.Main) { proceedToInstall(app, info, apk) }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 part.delete()
@@ -238,7 +239,7 @@ object UpdateManager {
             } catch (e: Exception) {
                 part.delete()
                 Log.w(TAG, "download failed", e)
-                _download.value = DownloadState.Failed(info, "The download didn't finish. Check your connection and try again.")
+                _download.value = DownloadState.Failed(info, L("The download didn't finish. Check your connection and try again."))
             }
         }
     }
@@ -277,7 +278,7 @@ object UpdateManager {
     /** Re-open the system installer for an already verified download (Installing card's "Install"). */
     fun proceedToInstall(ctx: Context, info: UpdateInfo, apk: File) {
         if (!apk.isFile) {
-            _download.value = DownloadState.Failed(info, "The downloaded update is gone. Download it again.")
+            _download.value = DownloadState.Failed(info, L("The downloaded update is gone. Download it again."))
             return
         }
         if (!canInstallPackages(ctx)) {
@@ -294,7 +295,7 @@ object UpdateManager {
             _download.value = DownloadState.Installing(info, apk)
         } catch (e: Exception) {
             Log.w(TAG, "installer launch failed", e)
-            _download.value = DownloadState.Failed(info, "Couldn't open the system installer.")
+            _download.value = DownloadState.Failed(info, L("Couldn't open the system installer."))
         }
     }
 
@@ -317,15 +318,15 @@ object UpdateManager {
             }
             val code = c.responseCode
             if (code in 300..399) {
-                val loc = c.getHeaderField("Location") ?: throw IOException("redirect without location")
+                val loc = c.getHeaderField("Location") ?: throw IOException(L("redirect without location"))
                 c.disconnect()
                 target = URL(target, loc)
                 return@repeat
             }
-            if (code !in 200..299) { c.disconnect(); throw IOException("HTTP $code for $target") }
+            if (code !in 200..299) { c.disconnect(); throw IOException(L("HTTP %1\$s for %2\$s", code, target)) }
             return c
         }
-        throw IOException("too many redirects")
+        throw IOException(L("too many redirects"))
     }
 
     private fun httpGetText(url: String): String {
@@ -358,7 +359,7 @@ object UpdateManager {
                 }
             }
             onProgress(done, total)
-            if (total > 0 && done != total) throw IOException("short read $done/$total")
+            if (total > 0 && done != total) throw IOException(L("short read %1\$s/%2\$s", done, total))
         } finally {
             c.disconnect()
         }
