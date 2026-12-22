@@ -6,6 +6,21 @@ where it stands*.
 
 ---
 
+## 2026-12-22 — Fastest unpacking by itself (`feat/fastest-unpack`, building, NOT device-tested as an app)
+**Why:** user: "we need the app to automatically set these things to give the fastest unpacks as possible".
+**Measured (Odin, 704 MB / 2,713 game files, internal storage, BFE's own 7-Zip):** zip to storage 4.0–4.3 s whatever the
+thread setting (7-Zip unpacks zip on one core); the same zip dealt out over 8 processes 1.03 s. 7z 8 threads 3.2 s, 4 threads
+3.9 s, 1 thread 8.7 s. SD card (exFAT) 25.4 s with one process, 27.1 s with four. Busy processor: priority -8 = 3.0 s, 0 = 4.4 s.
+**Built:** `SplitUnpack` (zip and non-solid rar over all cores; not on SD / USB, not for passwords, links, odd or repeated names;
+falls back to one process when a part fails or a file is missing); all cores for Fast Extract (was half); priority -8 while a BFE
+screen shows, 0 otherwise; Power = Auto / Manual, Read buffer removed (it only sized the progress pipe).
+`lib7zz.so` = 7-Zip 24.08 from source with its arm64 LZMA assembler (`build-7zip.yml`, run 51177346656, sha256 952c80b4…; the old
+copy came from Termux): 7z 1.23 → 0.96 s, 1 thread 3.5 → 2.7 s, zip the same. 7z / zip / password / tar.xz / tar.bz2 / tar.gz made by
+one and unpacked by the other: identical both ways.
+**Bug found by the stress test:** several 7zz creating the same output folder = one gives up ("File exists"): 61 of 129 runs
+incomplete; every folder is now made first: 0 of 102.
+**Not covered:** rar (no test file), space-saving mode (own engine, unchanged), several unpacks at once with splitting.
+
 ## 2026-12-22 — Languages, space-saving unpack for more types, several unpacks at once (`feat/languages-spacesaver-parallel`, MERGED main 12-22 on the user's word, NOT released)
 **Why:** the user compared BFE with Hatch (Xnick417x, in-place extractor on HatchZip) and picked three gaps to close on a new branch:
 more languages, space-saving unpack for more archive types, several jobs at once. (Trash bin was offered, not picked.)
