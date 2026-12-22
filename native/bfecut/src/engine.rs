@@ -355,8 +355,11 @@ pub fn run(f: &mut dyn Format, store: &mut Store, ctx: &mut Ctx, st: &mut State,
             st.dirty = true;
             st.save(&ctx.state_dir)?;
         }
+        crash_point();
         f.extract(store, i, ctx)?;
+        crash_point();
         commit(ctx)?;
+        crash_point();
         st.done += 1;
         if view || o.eager {
             // The piece is out: cut it off (this also replaces a temporary index with the real one).
@@ -386,11 +389,24 @@ fn cut(f: &mut dyn Format, store: &mut Store, ctx: &Ctx, st: &mut State, keep: u
     debug_assert!(keep <= f.pieces().len() - st.done);
     st.dirty = true;
     st.save(&ctx.state_dir)?;
+    crash_point();
     f.rewrite(store, keep)?;
+    crash_point();
     st.keep = keep;
     st.dirty = false;
     st.save(&ctx.state_dir)?;
     Ok(())
+}
+
+/// Tests only: BFECUT_DIE_AT=n ends the process at the n-th call, as a crash would.
+pub fn crash_point() {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static N: AtomicU64 = AtomicU64::new(0);
+    if let Some(at) = std::env::var("BFECUT_DIE_AT").ok().and_then(|v| v.parse::<u64>().ok()) {
+        if N.fetch_add(1, Ordering::Relaxed) + 1 == at {
+            std::process::exit(99);
+        }
+    }
 }
 
 /// Gives up on an unfinished run: the archive gets a correct index for what's left (pieces not yet
@@ -400,7 +416,9 @@ pub fn abandon(f: &mut dyn Format, store: &mut Store, ctx: &Ctx, st: &State) -> 
     if keep < st.total || st.dirty {
         f.rewrite(store, keep)?;
     }
+    // Links and second names of files that are out: the archive no longer lists them.
+    let skipped = make_links(ctx)?;
     let _ = fs::remove_dir_all(&ctx.state_dir);
-    emit(&format!("{{\"ev\":\"abandoned\",\"archive\":{},\"pieces_left\":{}}}", store.len(), keep));
+    emit(&format!("{{\"ev\":\"abandoned\",\"archive\":{},\"pieces_left\":{},\"links_skipped\":{}}}", store.len(), keep, skipped));
     Ok(())
 }

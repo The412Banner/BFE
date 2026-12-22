@@ -14,6 +14,7 @@ mod bz2;
 mod engine;
 mod freearc;
 mod inflate;
+mod iso;
 mod lz4;
 mod lzma;
 mod rar;
@@ -87,6 +88,7 @@ fn open_format(store: &Store, saved: Option<(&str, &[u8])>, a: &Args) -> Res<Box
             "tar" => Box::new(tar::Tar::from_snapshot(snap)?),
             "7z" => Box::new(sevenz::SevenZ::from_snapshot(snap)?),
             "freearc" => Box::new(freearc::FreeArc::from_snapshot(snap, a.unarc.clone(), a.unarc_args.clone())?),
+            "iso" => Box::new(iso::Iso::from_snapshot(snap)?),
             "rar" => Box::new(rar::Rar::from_snapshot(snap)?),
             k => return Err(Error::new(Kind::Io, format!("journal names an unknown format {k}"))),
         });
@@ -103,6 +105,9 @@ fn open_format(store: &Store, saved: Option<(&str, &[u8])>, a: &Args) -> Res<Box
     }
     if tar::Tar::looks_like(&head) {
         return Ok(Box::new(tar::Tar::open(store)?));
+    }
+    if iso::Iso::looks_like(store) {
+        return Ok(Box::new(iso::Iso::open(store)?));
     }
     if zip::Zip::looks_like(&head, store) {
         return Ok(Box::new(zip::Zip::open(store)?));

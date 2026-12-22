@@ -105,13 +105,14 @@ jobs:
         done
         exit $fail
 
-    - name: Streams (bz2, zst, lz4, xz, gz), stopped and continued, and damaged
+    - name: Streams and disc images, stopped and continued, and damaged
       working-directory: native/bfecut
       run: |
         set -euo pipefail
-        sudo apt-get install -y -q lz4 zstd > /dev/null
+        sudo apt-get install -y -q lz4 zstd genisoimage xorriso p7zip-full > /dev/null
         for k in 1 2 3 4; do tests/streams.sh target/release/bfecut 1 $k/4 > "$RUNNER_TEMP/s$k" 2>&1 & p[$k]=$!; done
-        fail=0; for k in 1 2 3 4; do wait ${p[$k]} || fail=1; cat "$RUNNER_TEMP/s$k"; done
+        tests/iso.sh target/release/bfecut > "$RUNNER_TEMP/s5" 2>&1 & p[5]=$!
+        fail=0; for k in 1 2 3 4 5; do wait ${p[$k]} || fail=1; cat "$RUNNER_TEMP/s$k"; done
         exit $fail
 
     - name: Build for Android

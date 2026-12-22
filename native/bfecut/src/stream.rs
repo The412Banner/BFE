@@ -10,6 +10,7 @@
 
 use crate::inflate::{BitIn, Checkpoint, Inflater};
 use crate::bz2::Bz2;
+use crate::engine::crash_point;
 use crate::lz4::Lz4;
 use crate::lzma::lzma2_decode;
 use crate::seq::{crc64_update, SeqDec, Sha256, Src};
@@ -28,17 +29,6 @@ const XZ_MAGIC: [u8; 6] = [0xFD, b'7', b'z', b'X', b'Z', 0];
 const CP_EVERY: u64 = 64 << 20;
 fn cp_every() -> u64 {
     std::env::var("BFECUT_CP_EVERY").ok().and_then(|v| v.parse().ok()).unwrap_or(CP_EVERY)
-}
-
-/// Tests only: BFECUT_DIE_AT=n ends the process at the n-th call, as a crash would.
-fn crash_point() {
-    use std::sync::atomic::{AtomicU64, Ordering};
-    static N: AtomicU64 = AtomicU64::new(0);
-    if let Some(at) = std::env::var("BFECUT_DIE_AT").ok().and_then(|v| v.parse::<u64>().ok()) {
-        if N.fetch_add(1, Ordering::Relaxed) + 1 == at {
-            std::process::exit(99);
-        }
-    }
 }
 
 #[derive(Clone, Copy, PartialEq)]
