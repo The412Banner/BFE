@@ -10,6 +10,7 @@ import com.the412banner.bfe.cloud.RemoteThumbs
 import com.the412banner.bfe.i18n.Lang
 import com.the412banner.bfe.nearby.NearbyManager
 import com.the412banner.bfe.security.CredentialMigration
+import com.the412banner.bfe.unpack.AppFront
 import com.the412banner.bfe.util.ScreenRotation
 
 /**
@@ -29,6 +30,7 @@ class BfeApp : Application(), ImageLoaderFactory {
         ScreenRotation.install(this)
         RemoteThumbs.install(this)
         NearbyManager.install(this)
+        AppFront.install(this)
     }
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {

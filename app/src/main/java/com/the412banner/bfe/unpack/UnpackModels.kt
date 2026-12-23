@@ -12,20 +12,13 @@ import kotlinx.coroutines.flow.update
 enum class UnpackPhase { IDLE, WAITING, LISTING, EXTRACTING, DONE, ERROR, CANCELLED }
 
 /**
- * How many CPU threads to hand 7-Zip (`-mmt=`).
- *
- * Be honest in the UI: extraction is I/O-bound. Extra cores only help archives with many files
- * (7z / solid), and a single huge file won't parallelise at all — so more threads is not a speed
- * dial, it's a knob that occasionally helps.
+ * How many CPU cores an unpack may use. AUTO = all of them, in the way that is fastest for the archive:
+ * 7-Zip's own threads (`-mmt=`) for 7z, several processes for zip ([SplitUnpack]), one writer on an SD card.
  */
-enum class PowerMode { AUTO, MAX, MANUAL }
+enum class PowerMode { AUTO, MANUAL }
 
-/** The Read-buffer knob. Sizes the pipe drain in [SevenZip.extract]; a real FUSE-throughput lever. */
-enum class ReadBuffer(val bytes: Int, val label: String) {
-    KB256(256 * 1024, L("256 KB")),
-    MB1(1024 * 1024, L("1 MB")),
-    MB4(4 * 1024 * 1024, L("4 MB")),
-}
+/** Size of the buffer an engine's progress output is read with. No effect on speed. */
+enum class ReadBuffer(val bytes: Int) { MB1(1024 * 1024) }
 
 /**
  * One unpack, waiting, running or ended. The foreground service writes it; the Unpack screen, the
@@ -114,8 +107,7 @@ object UnpackManager {
     fun mmtFor(mode: PowerMode, manual: Int): Int {
         val cores = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
         return when (mode) {
-            PowerMode.AUTO -> (cores / 2).coerceAtLeast(1)
-            PowerMode.MAX -> cores
+            PowerMode.AUTO -> cores
             PowerMode.MANUAL -> manual.coerceIn(1, cores)
         }
     }

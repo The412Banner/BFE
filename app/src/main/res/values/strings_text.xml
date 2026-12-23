@@ -116,7 +116,6 @@
     <string name="t_0e2caa14">Cancel compression</string>
     <string name="t_0e4fa8cf">InnoSetup installer • checking…</string>
     <string name="t_0e7c944e">All Files Access is off. Extraction writes directly to storage and can\'t use the slow SAF fallback for an 80 GB image, so grant access to continue.</string>
-    <string name="t_0ed81a88">Extraction is limited by storage speed; extra cores only help archives with many files (7z/solid). A single huge file won\'t parallelize.</string>
     <string name="t_0eedfb32">Couldn\'t open %1$s: %2$s</string>
     <string name="t_0ef767f5">No base APK inside (only split parts)</string>
     <string name="t_0f0c1df2">Signing keys…</string>
@@ -326,7 +325,6 @@
     <string name="t_2badbf7d">Binary XML</string>
     <string name="t_2bb457bf">%1$s isn\'t answering</string>
     <string name="t_2bf3e104">Preset</string>
-    <string name="t_2c074956">Read buffer</string>
     <string name="t_2c0e3dcb">This isn\'t an APK.</string>
     <string name="t_2c1e9427">Add folder…</string>
     <string name="t_2c231d6d">It may use a layer BFE can\'t decode. Install Bannerlator to run %1$s on this device, or run it on a Windows PC.</string>
@@ -567,7 +565,6 @@
     <string name="t_54111296">No installed app opens this as %1$s.</string>
     <string name="t_544d3609">%1$s of %2$s parts · %3$s</string>
     <string name="t_545d3b82">%1$s icon</string>
-    <string name="t_549643ca">Larger buffers can improve throughput reading from FUSE-backed storage.</string>
     <string name="t_54b96548">Copying converted videos into %1$s…</string>
     <string name="t_54d625fb">What it can see here</string>
     <string name="t_54e7b984">Access token</string>
@@ -989,7 +986,6 @@
     <string name="t_8c34a013">New file…</string>
     <string name="t_8c79b541">rename failed</string>
     <string name="t_8c97aa5b">%1$s can\'t be read as an archive</string>
-    <string name="t_8c9b17cc">1 MB</string>
     <string name="t_8cbd62be">New folder “%1$s”</string>
     <string name="t_8cc36526">Find a %1$s…</string>
     <string name="t_8cde22bf">Generating RSA-2048…</string>
@@ -1299,7 +1295,6 @@
     <string name="t_badb10c4">the destination</string>
     <string name="t_bae841fd">Clone failed: %1$s</string>
     <string name="t_bb157530">%1$s done, %2$s skipped</string>
-    <string name="t_bb45e7fe">4 MB</string>
     <string name="t_bb4c9e3a">"%1$s%%  •  %2$s of %3$s"</string>
     <string name="t_bb4e12c5">Dark</string>
     <string name="t_bb618347">Extracted %1$s of %2$s into %3$s</string>
@@ -1690,7 +1685,6 @@
     <string name="t_f71c30b7">Compact rows</string>
     <string name="t_f74533ab">A device</string>
     <string name="t_f75d4b93">Replaced %1$s</string>
-    <string name="t_f7e3671c">256 KB</string>
     <string name="t_f80a47c4">Retry failed</string>
     <string name="t_f8246514">Detected</string>
     <string name="t_f83491da">To %1$s</string>

@@ -116,7 +116,6 @@
     <string name="t_0e2caa14">Komprimierung abbrechen</string>
     <string name="t_0e4fa8cf">InnoSetup-Installer • wird geprüft…</string>
     <string name="t_0e7c944e">Der Zugriff auf alle Dateien ist aus. Beim Entpacken wird direkt in den Speicher geschrieben; der langsame SAF-Umweg taugt nicht für ein 80-GB-Image. Erlaube den Zugriff, um fortzufahren.</string>
-    <string name="t_0ed81a88">Das Entpacken wird vom Speichertempo begrenzt; mehr Kerne helfen nur bei Archiven mit vielen Dateien (7z/solide). Eine einzelne riesige Datei lässt sich nicht parallelisieren.</string>
     <string name="t_0eedfb32">%1$s konnte nicht geöffnet werden: %2$s</string>
     <string name="t_0ef767f5">Keine Basis-APK enthalten (nur Split-Teile)</string>
     <string name="t_0f0c1df2">Signierschlüssel…</string>
@@ -326,7 +325,6 @@
     <string name="t_2badbf7d">Binäres XML</string>
     <string name="t_2bb457bf">%1$s antwortet nicht</string>
     <string name="t_2bf3e104">Preset</string>
-    <string name="t_2c074956">Lesepuffer</string>
     <string name="t_2c0e3dcb">Das ist keine APK.</string>
     <string name="t_2c1e9427">Ordner hinzufügen…</string>
     <string name="t_2c231d6d">Vielleicht nutzt es eine Schicht, die BFE nicht dekodieren kann. Installiere Bannerlator, um %1$s auf diesem Gerät auszuführen, oder führe es auf einem Windows-PC aus.</string>
@@ -567,7 +565,6 @@
     <string name="t_54111296">Keine installierte App öffnet das als %1$s.</string>
     <string name="t_544d3609">%1$s von %2$s Teilen · %3$s</string>
     <string name="t_545d3b82">Symbol von %1$s</string>
-    <string name="t_549643ca">Größere Puffer können den Lesedurchsatz bei FUSE-Speicher verbessern.</string>
     <string name="t_54b96548">Konvertierte Videos werden nach %1$s kopiert…</string>
     <string name="t_54d625fb">Was es hier sehen kann</string>
     <string name="t_54e7b984">Zugriffstoken</string>
@@ -989,7 +986,6 @@
     <string name="t_8c34a013">Neue Datei…</string>
     <string name="t_8c79b541">Umbenennen fehlgeschlagen</string>
     <string name="t_8c97aa5b">%1$s kann nicht als Archiv gelesen werden</string>
-    <string name="t_8c9b17cc">1 MB</string>
     <string name="t_8cbd62be">Neuer Ordner „%1$s“</string>
     <string name="t_8cc36526">%1$s suchen…</string>
     <string name="t_8cde22bf">RSA-2048 wird erzeugt…</string>
@@ -1299,7 +1295,6 @@
     <string name="t_badb10c4">das Ziel</string>
     <string name="t_bae841fd">Klonen fehlgeschlagen: %1$s</string>
     <string name="t_bb157530">%1$s fertig, %2$s übersprungen</string>
-    <string name="t_bb45e7fe">4 MB</string>
     <string name="t_bb4c9e3a">"%1$s %%  •  %2$s von %3$s"</string>
     <string name="t_bb4e12c5">Dunkel</string>
     <string name="t_bb618347">%1$s von %2$s nach %3$s entpackt</string>
@@ -1690,7 +1685,6 @@
     <string name="t_f71c30b7">Kompakte Zeilen</string>
     <string name="t_f74533ab">Ein Gerät</string>
     <string name="t_f75d4b93">%1$s ersetzt</string>
-    <string name="t_f7e3671c">256 KB</string>
     <string name="t_f80a47c4">Fehlgeschlagene wiederholen</string>
     <string name="t_f8246514">Erkannt</string>
     <string name="t_f83491da">Nach %1$s</string>

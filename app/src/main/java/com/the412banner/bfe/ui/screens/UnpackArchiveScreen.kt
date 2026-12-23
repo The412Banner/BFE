@@ -198,10 +198,9 @@ fun UnpackArchiveScreen(
         }
     }
 
-    var powerMode by remember { mutableStateOf(PowerMode.MAX) }
+    var powerMode by remember { mutableStateOf(PowerMode.AUTO) }
     var manualCores by remember { mutableStateOf(cores) }
-    var buffer by remember { mutableStateOf(ReadBuffer.MB1) }
-    var bufferMenu by remember { mutableStateOf(false) }
+    val buffer = ReadBuffer.MB1
 
     // Direct java.io.File writes need All Files Access; a native process can't write through SAF, so
     // when the destination is on shared storage and access isn't granted we gate extraction and send
@@ -472,13 +471,13 @@ fun UnpackArchiveScreen(
 
             Spacer(Modifier.height(12.dp))
 
-            // ── Power (7-Zip only; innoextract has no thread/buffer knobs) ──
+            // ── Power (7-Zip only; innoextract has no thread setting) ──
             if (sevenZipAllowed) {
             SectionCard {
                 Text(L("Power"), style = sectionTitle())
                 Spacer(Modifier.height(8.dp))
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    val modes = listOf(PowerMode.AUTO to L("Auto"), PowerMode.MAX to L("Max"), PowerMode.MANUAL to L("Manual"))
+                    val modes = listOf(PowerMode.AUTO to L("Auto"), PowerMode.MANUAL to L("Manual"))
                     modes.forEachIndexed { index, (mode, label) ->
                         SegmentedButton(
                             selected = powerMode == mode,
@@ -501,36 +500,6 @@ fun UnpackArchiveScreen(
                         steps = (cores - 2).coerceAtLeast(0),
                     )
                 }
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    L("Extraction is limited by storage speed; extra cores only help archives with many files (7z/solid). A single huge file won't parallelize."),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 11.sp,
-                )
-
-                Spacer(Modifier.height(12.dp))
-
-                // Read-buffer knob.
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(L("Read buffer"), color = MaterialTheme.colorScheme.onBackground, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                    Box {
-                        OutlinedButton(
-                            enabled = !running,
-                            onClick = { bufferMenu = true },
-                            border = bfeCardBorder(BorderStroke(1.dp, MaterialTheme.colorScheme.outline)),
-                        ) { Text(buffer.label, color = MaterialTheme.colorScheme.onBackground) }
-                        BfeDropdownMenu(expanded = bufferMenu, onDismissRequest = { bufferMenu = false }) {
-                            ReadBuffer.entries.forEach { b ->
-                                DropdownMenuItem(text = { Text(b.label) }, onClick = { buffer = b; bufferMenu = false })
-                            }
-                        }
-                    }
-                }
-                Text(
-                    L("Larger buffers can improve throughput reading from FUSE-backed storage."),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 11.sp,
-                )
             }
             Spacer(Modifier.height(12.dp))
             } // end Power (7-Zip only)

@@ -96,6 +96,8 @@ class UnpackService : Service() {
         private const val SIGKILL = 9
         private const val SIGCONT = 18
         private const val SIGSTOP = 19
+        private const val FAST = android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY
+        private const val NORMAL = android.os.Process.THREAD_PRIORITY_DEFAULT
         // bfecut (space-saving unpack) is safe to kill at any moment: its journal resumes the job.
         private val ENGINE_BINARIES = listOf("lib7zz.so", "libinnoextract.so", "libunarc.so", Unarc.LAYERS_BINARY, SpaceSaver.BINARY) + ExtraFormats.TOOL_BINARIES
 
@@ -175,6 +177,7 @@ class UnpackService : Service() {
     override fun onCreate() {
         super.onCreate()
         createChannel()
+        AppFront.onChange = ::onFrontChanged
         // BFE was killed while several ran: only the service's own notification goes away with it.
         synchronized(lock) {
             if (running.isEmpty()) {
@@ -680,17 +683,23 @@ class UnpackService : Service() {
                 // logic. Failed DLC siblings don't fail the job — they surface as batchFailed instead.
                 SevenZip.Result(if (primaryExit == 0) 0 else 2, stderrTail)
             } else {
-                SevenZip.extract(
-                    ctx, archive, destDir, mmt, buffer,
-                    object : SevenZip.Listener {
-                        override fun onProgress(percent: Int, currentFile: String?) = pushProgress(percent, currentFile)
-                        override fun onFile(name: String) {
-                            files++
-                            update { it.copy(currentFile = name, filesExtracted = files) }
-                        }
-                    },
-                    onProcess = { started(job, it) },
-                )
+                val listener = object : SevenZip.Listener {
+                    override fun onProgress(percent: Int, currentFile: String?) = pushProgress(percent, currentFile)
+                    override fun onFile(name: String) {
+                        files++
+                        update { it.copy(currentFile = name, filesExtracted = files) }
+                    }
+                }
+                // Several unpacks side by side share the cores.
+                val sharing = synchronized(lock) { running.size }.coerceAtLeast(1)
+                val split = SevenZip.planSplit(ctx, archive, destDir, mmt / sharing)
+                split?.let {
+                    com.the412banner.bfe.util.FullUnpackLog.line("[BFE] split over ${it.parts.size} processes, ${it.files} files")
+                    SevenZip.extractSplit(ctx, archive, destDir, it, listener) { p -> started(job, p) }
+                } ?: if (job.cancelled) SevenZip.Result(-1, "") else {
+                    files = 0
+                    SevenZip.extract(ctx, archive, destDir, mmt, buffer, listener, onProcess = { started(job, it) })
+                }
             }
         }.getOrElse { SevenZip.Result(-1, it.message ?: L("exec failed")) }
 
@@ -771,7 +780,25 @@ class UnpackService : Service() {
         if (job.cancelled) {
             signalEngines(job, SIGKILL)
             runCatching { p.destroy() }
-        } else if (job.paused) signalEngines(job, SIGSTOP)
+        } else {
+            if (job.paused) signalEngines(job, SIGSTOP)
+            pidOf(p)?.let { setNice(it, if (AppFront.visible) FAST else NORMAL) }
+        }
+    }
+
+    /**
+     * Ahead of other apps' background work while BFE is on the screen; ordinary once another app is, so a
+     * game in front never waits for an unpack.
+     */
+    private fun onFrontChanged(front: Boolean) {
+        val jobs = synchronized(lock) { running.keys.toList() }
+        jobs.forEach { id -> synchronized(lock) { running[id] }?.let { job -> enginePids(job).forEach { setNice(it, if (front) FAST else NORMAL) } } }
+    }
+
+    /** Every thread of [pid]; threads it starts later take over the priority of the one starting them. */
+    private fun setNice(pid: Int, nice: Int) {
+        runCatching { android.os.Process.setThreadPriority(pid, nice) }
+        File("/proc/$pid/task").list()?.mapNotNull { it.toIntOrNull() }?.forEach { runCatching { android.os.Process.setThreadPriority(it, nice) } }
     }
 
     /**
@@ -885,6 +912,7 @@ class UnpackService : Service() {
     private fun signalEngines(job: Job, signal: Int) = enginePids(job).forEach { runCatching { android.os.Process.sendSignal(it, signal) } }
 
     override fun onDestroy() {
+        AppFront.onChange = null
         releaseWakeLock()   // backstop — the worker's finally already releases on normal exits
         super.onDestroy()
     }
