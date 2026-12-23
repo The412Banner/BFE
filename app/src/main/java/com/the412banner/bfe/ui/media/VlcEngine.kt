@@ -345,12 +345,12 @@ class VlcEngine(context: Context) : IVLCVout.OnNewVideoLayoutListener {
     /** Sound only: the picture isn't decoded. Kept for the files that follow. */
     var videoOff = false; private set
 
-    fun playWithoutPicture(off: Boolean) {
+    fun playWithoutPicture(off: Boolean, reopen: Boolean = true) {
         if (videoOff == off) return
         videoOff = off
         if (off) { player?.setVideoTrackEnabled(false); hasVideo = false; layout = null }
         // A file opened without its picture has none to switch on: open it again at the same spot.
-        else if (current != null) reload(settings)
+        else if (reopen && current != null) reload(settings)
     }
 
     fun toggle() { if (isPlaying) pause() else play() }

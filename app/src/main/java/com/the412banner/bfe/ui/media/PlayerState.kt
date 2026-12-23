@@ -73,7 +73,8 @@ class PlayerState(private val context: Context, private val scope: CoroutineScop
 
     fun load(request: MediaRequest) {
         savePosition()
-        playAsAudio(false)
+        asAudio = false
+        engine.playWithoutPicture(false, reopen = false)
         items = request.items
         index = request.index.coerceIn(0, (items.size - 1).coerceAtLeast(0))
         settings = MediaPrefs.startSettings(context)
