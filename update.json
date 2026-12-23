@@ -1,11 +1,11 @@
 {
-  "versionCode": 24,
-  "versionName": "1.6.1",
-  "notes": "Fix: a cancelled app-bundle install no longer leaves an empty folder behind.\n- In 1.6.0, cancelling (or a failed) install of an XAPK with game data removed the copied game data but left an empty Android/obb/<app> folder that BFE had made. BFE now removes that folder again, only when BFE made it and it is empty. Folders and game data that were already there are not touched.\n\nTried on a Pocket FIT: installing an XAPK with game data and pressing Cancel on Android's screen. The folder is gone afterwards. Not tried yet: a finished install, Convert, folders of split APKs, and the clean-up when BFE needs root to copy game data.",
-  "apkName": "BFE-1.6.1.apk",
-  "apkUrl": "https://github.com/The412Banner/BFE/releases/download/v1.6.1/BFE-1.6.1.apk",
-  "sha256": "9b4a565074ac6bc8febc184c30ddbe5a8b5029432377b6c497dbbd817eb13274",
-  "size": 60345230,
-  "publishedAt": "2026-11-20",
+  "versionCode": 25,
+  "versionName": "1.6.2",
+  "notes": "BFE 1.6.2 adds six languages, copying files between your own devices on the same Wi-Fi, and several unpacks running at once. Unpacking while the download is deleted, for when space is tight, now works with more file types.\n\nNew:\n- Nearby devices: BFE on two devices on the same Wi-Fi can find each other. Pair them once with a code, then open the other device like a folder and copy. Off until you turn it on. A paired device can only view and copy unless you give it full access.\n- Languages: German, Spanish, French, Portuguese (Brazil), Russian and Simplified Chinese. BFE follows the phone, or pick one in Settings > Language. The translations are machine-drafted, corrections are welcome.\n- Several unpacks at once: two by default, one to four in Settings. Each has its own progress, Pause and Cancel. The rest wait for their turn, and so do unpacks that use the same archive or folder. Compressing can run alongside.\n- Unpack and delete the download as it goes: now also for .bz2, .zst, .lz4, Winlator .wcp, more .xz files and most .iso disc images. The compressed types need internal storage.\n\nFixed:\n- \"Put back what's left\" keeps links and duplicate files that were already unpacked.\n- A stopped space-saving unpack of a .gz or .xz file can be continued.",
+  "apkName": "BFE-1.6.2.apk",
+  "apkUrl": "https://github.com/The412Banner/BFE/releases/download/v1.6.2/BFE-1.6.2.apk",
+  "sha256": "44f9abcb6e79b2f538ddee8e70d122d540dc783bd96c78af43a44eadc7da01ff",
+  "size": 61852615,
+  "publishedAt": "2026-12-23",
   "minSupported": 1
 }
