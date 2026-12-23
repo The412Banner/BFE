@@ -283,6 +283,7 @@
     <string name="t_25b9f308">Waiting for the sign-in…</string>
     <string name="t_25c84b25">Subtitles</string>
     <string name="t_2605043f">Finishing sign-in…</string>
+    <string name="t_2608d559">BFE didn\'t get root. Allow it in your root app (Magisk, KernelSU), then try again.</string>
     <string name="t_26296dd2">Normal</string>
     <string name="t_26535370">Email</string>
     <string name="t_265ab126">Packed</string>
@@ -393,6 +394,7 @@
     <string name="t_3561bf71">In %1$s</string>
     <string name="t_358733d4">Put back: %1$s holds the rest again</string>
     <string name="t_35b9cf51">Couldn\'t start: %1$s</string>
+    <string name="t_361af898">BFE has root</string>
     <string name="t_363bcd6f">[couldn\'t run: %1$s]</string>
     <string name="t_365ee9ba">Default apps</string>
     <string name="t_3665c650">Extracting %1$s files…</string>
@@ -539,6 +541,7 @@
     <string name="t_4ed098b6">Archive details aren\'t loaded.</string>
     <string name="t_4ed21b3d">Go to end</string>
     <string name="t_4f0c9846">Move</string>
+    <string name="t_4f11ac25">Asked for when something needs it</string>
     <string name="t_4f326e33">Source code on GitHub</string>
     <string name="t_4f58de33">Ports go up to 65535</string>
     <string name="t_4f8243f7">Corrupt OTA payload (manifest size %1$s)</string>

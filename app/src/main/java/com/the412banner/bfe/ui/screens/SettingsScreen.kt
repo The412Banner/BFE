@@ -1,5 +1,9 @@
 package com.the412banner.bfe.ui.screens
 
+import kotlinx.coroutines.launch
+import com.the412banner.bfe.storage.RootAccess
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import com.the412banner.bfe.i18n.L
 import com.the412banner.bfe.i18n.Lang
 import com.the412banner.bfe.ui.components.bfeTopBarColors
@@ -436,6 +440,7 @@ private fun MainSettings(
         // ── Security ──
         SectionHeader(L("Security"))
         CredentialProtectionRow()
+        RootAccessRow()
 
         SettingsDivider()
         // ── Troubleshooting ──
@@ -500,6 +505,38 @@ private fun MainSettings(
 }
 
 /** Read-only: where the credential vault's key lives (StrongBox / TEE / software), as the keystore reports it. */
+/** Whether BFE may use root, and whether it has it. */
+@Composable
+private fun RootAccessRow() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var has by remember { mutableStateOf(RootAccess.available) }
+    var busy by remember { mutableStateOf(false) }
+    val on = RootAccess.allowed && has != false
+    fun switch() {
+        if (busy) return
+        busy = true
+        val want = !on
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) { RootAccess.allow(want) }
+            has = ok
+            busy = false
+            if (want && !ok) AppSnackbar.show(context, L("BFE didn't get root. Allow it in your root app (Magisk, KernelSU), then try again."), long = true)
+        }
+    }
+    SettingRow(
+        icon = Icons.Filled.AdminPanelSettings,
+        title = L("Root access"),
+        subtitle = when {
+            has == true -> L("BFE has root")
+            on -> L("Asked for when something needs it")
+            else -> L("Off")
+        },
+        onClick = { switch() },
+        trailing = { Switch(checked = on, enabled = !busy, onCheckedChange = { switch() }) },
+    )
+}
+
 /** BFE's language; picking another starts BFE again in it. */
 @Composable
 private fun LanguageRow() {

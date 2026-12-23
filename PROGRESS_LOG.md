@@ -6,7 +6,7 @@ where it stands*.
 
 ---
 
-## 2026-12-23 09:20 EST — Play as audio, Drime, Shizuku (`feat/shizuku` = all three, NOT merged)
+## 2026-12-23 09:14 EST — Play as audio, Drime, Shizuku (`feat/shizuku` = all three, NOT merged)
 **Why:** user on issues #3 / #4: "3 shizuku last" = build the bigger three in this order.
 **Play as audio:** menu item in the player; `PlaybackService` (media session + notification) keeps music and videos-as-audio going.
 **Drime:** rclone rebuilt with its backend (run 51347051818, not published yet: release `rclone-v1.75.2-2-android-arm64`). The first
@@ -16,6 +16,7 @@ engine stays accepted, only adding Drime asks for the new one (Nearby devices us
 copied out (same SHA-256), deleted; an app reads what Shizuku wrote. Play as audio: sound goes on after leaving, notification, pause /
 play keys, ends with the player; no crash. **Fixed after it:** a notification sound paused music instead of lowering it, the resume
 bubble covered a button, a rooted device is asked for root when Android/data is opened.
+**Root access row** (user 09:17 EST: yes): Settings › Security shows whether BFE has root and switches it on (asks at once) or off.
 **Open:** Drime with a real account, back to the picture, screen off, root path, release of the engine.
 
 ## 2026-12-23 08:30 EST — GitHub issues #1 to #5 (`feat/issues-1-to-5`, MERGED main 12-23 08:40 EST, released in 1.6.3)

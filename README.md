@@ -279,6 +279,8 @@ starting.
   **Audio** (10-band equalizer with presets, boost, A/V sync, speed with keep-pitch), **Subtitles**
   (tracks, delay, size, colour).
 - Music plays with cover art and the folder as a playlist.
+- **Play as audio:** any video as sound only (⋮ menu). Music and videos played as audio go on in the background, with
+  controls in the notifications and on the lock screen.
 
 </details>
 
@@ -399,6 +401,7 @@ starting.
 
 - With Magisk root, open any app's `/data/data/<pkg>` (and `Android/data/<pkg>`) with full management.
 - Files written as root are handed back to the owning app automatically, so apps keep working.
+- **Root access** in Settings shows whether BFE has root and switches it on or off; off, BFE never asks for it.
 - **Android/data and Android/obb without root:** open them like any folder; BFE goes in through
   [Shizuku](https://shizuku.rikka.app/) when it is running and allows BFE. BFE's helper there works on those two folders only.
 
@@ -523,8 +526,7 @@ app/src/main/java/com/the412banner/bfe/
   ACE 2.0, password-protected EGG / ALZ / ACE and incremental OTAs aren't supported.
 - **Video converter:** Bink 2 (`.bk2`) is proprietary and can't be decoded; encoding is software-only.
 - **Player:** libVLC for Android omits some desktop VLC filters (posterize, mirror, psychedelic…);
-  sharpen needs Android 13+; CPU filters and crop / zoom / 90° turns briefly re-open the file; music
-  has no background notification yet.
+  sharpen needs Android 13+; CPU filters and crop / zoom / 90° turns briefly re-open the file.
 - **Cloud / Remote:** files open as downloaded copies (edits stay in the copy); a copy between a
   remote and app storage (SAF) or a root folder runs in the app rather than in the background; Compress
   and Convert need the files copied to the phone first; videos in remote folders show no preview frame. rclone's shared Google Drive key is being retired in 2026 — use your own client ID.

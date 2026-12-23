@@ -1,5 +1,6 @@
 package com.the412banner.bfe
 
+import com.the412banner.bfe.storage.RootAccess
 import android.app.Application
 import coil.ImageLoader
 import coil.ImageLoaderFactory
@@ -22,6 +23,7 @@ class BfeApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         Lang.init(this)
+        RootAccess.init(this)
         AppIcons.install(this)
         CredentialMigration.start(this)
         ScreenRotation.install(this)

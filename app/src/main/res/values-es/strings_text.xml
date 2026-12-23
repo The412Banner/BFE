@@ -283,6 +283,7 @@
     <string name="t_25b9f308">Esperando el inicio de sesión…</string>
     <string name="t_25c84b25">Subtítulos</string>
     <string name="t_2605043f">Terminando el inicio de sesión…</string>
+    <string name="t_2608d559">BFE no obtuvo root. Permítelo en tu app de root (Magisk, KernelSU) e inténtalo de nuevo.</string>
     <string name="t_26296dd2">Normal</string>
     <string name="t_26535370">Correo</string>
     <string name="t_265ab126">Comprimido</string>
@@ -393,6 +394,7 @@
     <string name="t_3561bf71">En %1$s</string>
     <string name="t_358733d4">Recompuesto: %1$s vuelve a contener el resto</string>
     <string name="t_35b9cf51">No se pudo iniciar: %1$s</string>
+    <string name="t_361af898">BFE tiene root</string>
     <string name="t_363bcd6f">[no se pudo ejecutar: %1$s]</string>
     <string name="t_365ee9ba">Apps predeterminadas</string>
     <string name="t_3665c650">Extrayendo %1$s archivos…</string>
@@ -539,6 +541,7 @@
     <string name="t_4ed098b6">Los detalles del archivo comprimido no están cargados.</string>
     <string name="t_4ed21b3d">Ir al final</string>
     <string name="t_4f0c9846">Mover</string>
+    <string name="t_4f11ac25">Se pide cuando algo lo necesita</string>
     <string name="t_4f326e33">Código fuente en GitHub</string>
     <string name="t_4f58de33">Los puertos llegan hasta el 65535</string>
     <string name="t_4f8243f7">Payload OTA dañado (tamaño del manifiesto %1$s)</string>

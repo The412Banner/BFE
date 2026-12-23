@@ -283,6 +283,7 @@
     <string name="t_25b9f308">En attente de la connexion…</string>
     <string name="t_25c84b25">Sous-titres</string>
     <string name="t_2605043f">Finalisation de la connexion…</string>
+    <string name="t_2608d559">BFE n\'a pas obtenu le root. Autorisez-le dans votre appli root (Magisk, KernelSU), puis réessayez.</string>
     <string name="t_26296dd2">Normal</string>
     <string name="t_26535370">E-mail</string>
     <string name="t_265ab126">Compressé</string>
@@ -393,6 +394,7 @@
     <string name="t_3561bf71">Dans %1$s</string>
     <string name="t_358733d4">Remis : %1$s contient à nouveau le reste</string>
     <string name="t_35b9cf51">Démarrage impossible : %1$s</string>
+    <string name="t_361af898">BFE a le root</string>
     <string name="t_363bcd6f">[exécution impossible : %1$s]</string>
     <string name="t_365ee9ba">Applications par défaut</string>
     <string name="t_3665c650">Extraction de %1$s fichiers…</string>
@@ -539,6 +541,7 @@
     <string name="t_4ed098b6">Les détails de l\'archive ne sont pas chargés.</string>
     <string name="t_4ed21b3d">Aller à la fin</string>
     <string name="t_4f0c9846">Déplacer</string>
+    <string name="t_4f11ac25">Demandé quand c\'est nécessaire</string>
     <string name="t_4f326e33">Code source sur GitHub</string>
     <string name="t_4f58de33">Les ports vont jusqu\'à 65535</string>
     <string name="t_4f8243f7">Payload OTA corrompu (taille du manifeste %1$s)</string>

@@ -283,6 +283,7 @@
     <string name="t_25b9f308">Warte auf die Anmeldung…</string>
     <string name="t_25c84b25">Untertitel</string>
     <string name="t_2605043f">Anmeldung wird abgeschlossen…</string>
+    <string name="t_2608d559">BFE hat kein Root bekommen. Erlaube es in deiner Root-App (Magisk, KernelSU) und versuche es erneut.</string>
     <string name="t_26296dd2">Normal</string>
     <string name="t_26535370">E-Mail</string>
     <string name="t_265ab126">Gepackt</string>
@@ -393,6 +394,7 @@
     <string name="t_3561bf71">In %1$s</string>
     <string name="t_358733d4">Wieder abgelegt: %1$s enthält wieder den Rest</string>
     <string name="t_35b9cf51">Start fehlgeschlagen: %1$s</string>
+    <string name="t_361af898">BFE hat Root</string>
     <string name="t_363bcd6f">[Ausführen fehlgeschlagen: %1$s]</string>
     <string name="t_365ee9ba">Standard-Apps</string>
     <string name="t_3665c650">%1$s Dateien werden entpackt…</string>
@@ -539,6 +541,7 @@
     <string name="t_4ed098b6">Die Archivdetails sind nicht geladen.</string>
     <string name="t_4ed21b3d">Zum Ende</string>
     <string name="t_4f0c9846">Verschieben</string>
+    <string name="t_4f11ac25">Wird angefragt, wenn etwas es braucht</string>
     <string name="t_4f326e33">Quellcode auf GitHub</string>
     <string name="t_4f58de33">Ports gehen bis 65535</string>
     <string name="t_4f8243f7">Beschädigter OTA-Payload (Manifestgröße %1$s)</string>

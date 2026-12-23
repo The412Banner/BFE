@@ -283,6 +283,7 @@
     <string name="t_25b9f308">Aguardando o login…</string>
     <string name="t_25c84b25">Legendas</string>
     <string name="t_2605043f">Concluindo o login…</string>
+    <string name="t_2608d559">O BFE não obteve root. Permita no seu app de root (Magisk, KernelSU) e tente de novo.</string>
     <string name="t_26296dd2">Normal</string>
     <string name="t_26535370">E-mail</string>
     <string name="t_265ab126">Compactado</string>
@@ -393,6 +394,7 @@
     <string name="t_3561bf71">Em %1$s</string>
     <string name="t_358733d4">Recomposto: %1$s contém o restante de novo</string>
     <string name="t_35b9cf51">Não foi possível iniciar: %1$s</string>
+    <string name="t_361af898">O BFE tem root</string>
     <string name="t_363bcd6f">[não foi possível executar: %1$s]</string>
     <string name="t_365ee9ba">Apps padrão</string>
     <string name="t_3665c650">Extraindo %1$s arquivos…</string>
@@ -539,6 +541,7 @@
     <string name="t_4ed098b6">Os detalhes do arquivo compactado não foram carregados.</string>
     <string name="t_4ed21b3d">Ir para o fim</string>
     <string name="t_4f0c9846">Mover</string>
+    <string name="t_4f11ac25">Pedido quando algo precisa</string>
     <string name="t_4f326e33">Código-fonte no GitHub</string>
     <string name="t_4f58de33">As portas vão até 65535</string>
     <string name="t_4f8243f7">Payload OTA corrompido (tamanho do manifesto %1$s)</string>

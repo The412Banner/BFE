@@ -21,8 +21,30 @@ object RootAccess {
     @Volatile var available: Boolean? = null
         private set
 
+    private const val PREF = "root_allowed"
+    private var prefs: android.content.SharedPreferences? = null
+
+    /** Settings › Root access: off = BFE never asks for or uses root. */
+    val allowed: Boolean get() = prefs?.getBoolean(PREF, true) ?: true
+
+    /** At app start. */
+    fun init(context: Context) {
+        prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        if (!allowed) available = false
+    }
+
+    /** Switches root use on (asking for it now) or off. Blocking. Returns whether BFE has root. */
+    fun allow(on: Boolean): Boolean {
+        prefs?.edit()?.putBoolean(PREF, on)?.apply()
+        // The shell in use keeps its rights, or keeps lacking them, until it is closed.
+        runCatching { Shell.getCachedShell()?.close() }
+        if (!on) { available = false; return false }
+        return ensure()
+    }
+
     /** Blocking — call off the main thread. Prompts Magisk the first time. */
     fun ensure(): Boolean {
+        if (!allowed) { available = false; return false }
         if (!configured) {
             runCatching {
                 Shell.setDefaultBuilder(

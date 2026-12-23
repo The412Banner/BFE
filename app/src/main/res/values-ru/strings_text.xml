@@ -283,6 +283,7 @@
     <string name="t_25b9f308">Ожидание входа…</string>
     <string name="t_25c84b25">Субтитры</string>
     <string name="t_2605043f">Завершение входа…</string>
+    <string name="t_2608d559">BFE не получил root. Разрешите его в root-приложении (Magisk, KernelSU) и повторите.</string>
     <string name="t_26296dd2">Обычный</string>
     <string name="t_26535370">Эл. почта</string>
     <string name="t_265ab126">Упаковано</string>
@@ -393,6 +394,7 @@
     <string name="t_3561bf71">В %1$s</string>
     <string name="t_358733d4">Остаток собран: %1$s снова содержит всё нераспакованное</string>
     <string name="t_35b9cf51">Не удалось запустить: %1$s</string>
+    <string name="t_361af898">У BFE есть root</string>
     <string name="t_363bcd6f">[не удалось запустить: %1$s]</string>
     <string name="t_365ee9ba">Приложения по умолчанию</string>
     <string name="t_3665c650">Извлечение файлов: %1$s…</string>
@@ -539,6 +541,7 @@
     <string name="t_4ed098b6">Сведения об архиве не загружены.</string>
     <string name="t_4ed21b3d">В конец</string>
     <string name="t_4f0c9846">Переместить</string>
+    <string name="t_4f11ac25">Запрашивается, когда нужен</string>
     <string name="t_4f326e33">Исходный код на GitHub</string>
     <string name="t_4f58de33">Максимальный номер порта — 65535</string>
     <string name="t_4f8243f7">OTA payload повреждён (размер манифеста %1$s)</string>
@@ -1284,7 +1287,7 @@
     <string name="t_b82cd70a">Библиотеки</string>
     <string name="t_b8387f64">Приложение, поделившееся файлом, не передало его.</string>
     <string name="t_b840a1b7">Не читается</string>
-    <string name="t_b86fe880">Доступ root</string>
+    <string name="t_b86fe880">Root-доступ</string>
     <string name="t_b89066cd">Отправка</string>
     <string name="t_b8c57448">Удалить «%1$s» навсегда?</string>
     <string name="t_b8d77bfe">Только чтение: BFE не может записать этот файл.</string>
