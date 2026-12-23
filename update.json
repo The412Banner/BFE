@@ -1,11 +1,11 @@
 {
-  "versionCode": 26,
-  "versionName": "1.6.3",
-  "notes": "BFE 1.6.3 fixes password-protected archives getting stuck in \"Unpack archive\", and adds an Extract button when archives are selected. The Videos tab has bigger previews with the file names under them.\n\nFixed:\n- Password-protected archives (7z, zip and others) no longer hang in \"Unpack archive\". BFE asks for the password and tells you when it is wrong. 7z files with hidden file names work too. Thanks to alvin5554 for the report.\n\nNew:\n- Extract in the selection bar: select one or more archives and unpack them right there, each into its own folder. With a single archive there is also \"Extract to…\". Suggested by AhmedHassan8080.\n- Videos: bigger previews, with the file name under each one. Suggested by alexnr3nd.\n- Screenshots on the project page. Suggested by ehsaanullah0.",
-  "apkName": "BFE-1.6.3.apk",
-  "apkUrl": "https://github.com/The412Banner/BFE/releases/download/v1.6.3/BFE-1.6.3.apk",
-  "sha256": "f4f6a1fc007103b628f7f47685b4a468b6352efdda98d42ffdf5570fede96d80",
-  "size": 61856711,
+  "versionCode": 27,
+  "versionName": "1.6.4",
+  "notes": "BFE 1.6.4 opens Android/data and Android/obb without root through Shizuku, plays videos as sound only with controls in your notifications, and adds Drime to the cloud services.\n\nNew:\n- Android/data and Android/obb: open them like any other folder. BFE goes in through the free app Shizuku, or with root. BFE's helper in Shizuku can only touch these two folders. Suggested by alexnr3nd.\n- Play as audio: in the video player's menu. Music and videos played as audio go on in the background, with controls in the notifications and on the lock screen. Suggested by alexnr3nd.\n- Drime in the Cloud section, with an access token from drime.cloud. Only adding Drime downloads a newer cloud engine (15 MB); everything else keeps the one you have. Requested by Zarif321.\n- Root access in Settings: see whether BFE has root, and switch it on or off.\n\nChanged:\n- Music gets quieter for a notification sound instead of pausing.",
+  "apkName": "BFE-1.6.4.apk",
+  "apkUrl": "https://github.com/The412Banner/BFE/releases/download/v1.6.4/BFE-1.6.4.apk",
+  "sha256": "e90a89bb65e1f98d80d993cf65457aacbde771793d9472fbe8467d8e29afcc03",
+  "size": 61918151,
   "publishedAt": "2026-12-23",
   "minSupported": 1
 }
