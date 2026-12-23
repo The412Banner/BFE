@@ -27,8 +27,8 @@ android {
         minSdkVersion 26
         targetSdkVersion 28
         // Standalone app, versioned independently of the Bannerlator lineage it was lifted from.
-        versionCode 24
-        versionName "1.6.1"
+        versionCode 25
+        versionName "1.6.2"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {
