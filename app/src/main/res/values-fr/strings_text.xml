@@ -871,6 +871,7 @@
     <string name="t_7fbf18b5">Choisissez une application qui fournit du stockage. Android vous demandera ensuite de confirmer le dossier (le sélecteur s\'ouvre à la racine de l\'application — touchez simplement « Utiliser ce dossier »). Cette confirmation est l\'étape de consentement d\'Android ; la section root ci-dessous s\'en passe entièrement.</string>
     <string name="t_7fcafd66">%1$s %2$s est disponible.</string>
     <string name="t_7fd4ebf9">Pas encore de pistes audio.</string>
+    <string name="t_7feb77bb">%1$s nécessite son mot de passe. Touchez pour ouvrir BFE et le saisir.</string>
     <string name="t_7fed683c">Ce PDF est protégé par mot de passe. La visionneuse de BFE ne peut pas ouvrir les PDF protégés ; ouvrez-le avec une autre application.</string>
     <string name="t_802f6776">BFE décompresse l\'archive téléchargée morceau par morceau et, quand l\'espace se fait rare, libère la partie déjà décompressée ; il faut donc bien moins d\'espace libre. L\'archive téléchargée a disparu à la fin.</string>
     <string name="t_808dbea3">Incompatible avec cet appareil</string>

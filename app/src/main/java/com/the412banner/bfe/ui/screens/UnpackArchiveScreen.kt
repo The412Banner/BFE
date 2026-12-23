@@ -1,5 +1,6 @@
 package com.the412banner.bfe.ui.screens
 
+import com.the412banner.bfe.storage.ArchivePasswords
 import com.the412banner.bfe.i18n.L
 import com.the412banner.bfe.ui.components.bfeBarBackground
 import com.the412banner.bfe.ui.components.bfeCardColors
@@ -140,6 +141,9 @@ fun UnpackArchiveScreen(
     // the screen is reused for a different one.
     var detectedType by remember(archivePath) { mutableStateOf<String?>(null) }
     var typeLoading by remember(archivePath) { mutableStateOf(true) }
+    // A password-protected archive: asked for here, kept for the session like the browser's.
+    var encrypted by remember(archivePath) { mutableStateOf(false) }
+    var password by remember(archivePath) { mutableStateOf(ArchivePasswords.get(archive) ?: "") }
     // InnoSetup classification: most modern repacks (FitGirl/DODI) are FreeArc-compressed, which
     // 7-Zip can't open — those must be installed by running Setup.exe in a container. Classify BEFORE
     // offering a doomed 7-Zip "unpack" action (Records.ini + a `7zz l` pre-flight, off the main thread).
@@ -170,6 +174,7 @@ fun UnpackArchiveScreen(
             } else {
                 val info = withContext(Dispatchers.IO) { SevenZip.list(context, archive) }
                 detectedType = info?.type
+                encrypted = info?.encrypted == true
             }
         }
         typeLoading = false
@@ -279,9 +284,10 @@ fun UnpackArchiveScreen(
             UnpackService.start(context, archive.absolutePath, destPath, 1, buffer.bytes, true, sourceSize)
         }
     }
-    val canSevenZip = sevenZipAllowed && !gatedByPermission && !engineMissing && archive.isFile
+    val canSevenZip = sevenZipAllowed && !gatedByPermission && !engineMissing && archive.isFile && (!encrypted || password.isNotEmpty())
     val startSevenZip = {
         UnpackManager.clearEnded(jobArchive.absolutePath)
+        if (encrypted) ArchivePasswords.set(archive, password)
         val mmt = UnpackManager.mmtFor(powerMode, manualCores)
         UnpackService.start(context, archive.absolutePath, destPath, mmt, buffer.bytes, false, sourceSize)
     }
@@ -798,6 +804,10 @@ fun UnpackArchiveScreen(
 
             // ── Extract button (plain, non-Inno archives) ──
             if (!running && (sevenZipAllowed || lz4 || (spaceJournal && spaceResume))) {
+                if (encrypted) {
+                    ArchivePasswordField(password, { password = it }, wrong = false, modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(12.dp))
+                }
                 SpaceSaverCard(spacePlan, spaceMode, { spaceMode = it }, spaceEager, { spaceEager = it }, abandoning,
                     onContinue = startSpace, canContinue = canSpace,
                     onPutBack = {

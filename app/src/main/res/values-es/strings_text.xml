@@ -871,6 +871,7 @@
     <string name="t_7fbf18b5">Elige una app que ofrezca almacenamiento. Android te pedirá que confirmes la carpeta (el selector se abre en la raíz de la app: solo toca «Usar esta carpeta»). Esa confirmación es el permiso que exige Android; la sección root de abajo la omite por completo.</string>
     <string name="t_7fcafd66">%1$s %2$s está disponible.</string>
     <string name="t_7fd4ebf9">Todavía no hay pistas de audio.</string>
+    <string name="t_7feb77bb">%1$s necesita su contraseña. Toca para abrir BFE e introducirla.</string>
     <string name="t_7fed683c">Este PDF está protegido con contraseña. El visor de BFE no puede abrir PDF protegidos; ábrelo con otra app.</string>
     <string name="t_802f6776">BFE extrae la descarga parte por parte y, cuando el espacio escasea, libera lo ya extraído, así que necesita mucho menos espacio libre. Al final, la descarga ya no estará.</string>
     <string name="t_808dbea3">No es compatible con este dispositivo</string>

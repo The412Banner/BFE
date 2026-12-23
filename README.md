@@ -16,6 +16,17 @@
   · Android 8.0+ · arm64 · GPL-3.0 · <code>com.the412banner.bfe</code>
 </p>
 
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1-home.png" width="24%" alt="Home screen">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2-file-list.png" width="24%" alt="File list">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3-dual-pane.png" width="24%" alt="Two folders side by side">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5-file-actions.png" width="24%" alt="File actions">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4-photo-grid.png" width="24%" alt="Photos">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6-open-with-tools.png" width="24%" alt="Open with sheet">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7-document-viewer.png" width="24%" alt="Document viewer">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8-settings.png" width="24%" alt="Settings">
+</p>
+
 Banners File Explorer grew out of the file manager and archive subsystem of the
 [Bannerlator](https://github.com/The412Banner/Bannerlator) emulator (Winlator lineage). The emulator
 machinery is gone; the browse / extract / manage core is now its own app.
@@ -346,6 +357,17 @@ starting.
   extraction or compression fails, BFE adds a dated entry (UTC) to `Download/BFE/BFE-errors-<date>.txt`
   to attach to a bug report. File and folder names, account and remote names, addresses, user names,
   passwords and tokens are left out; the app version, Android version and device model are kept.
+
+</details>
+
+<details>
+<summary><b>Nearby devices</b> — see and copy files between your devices running BFE on the same Wi-Fi</summary>
+
+- Turn it on under **Nearby devices** on both devices: they find each other by themselves, no addresses to type.
+  **Pair** once by comparing a code shown on both screens; the other device then opens like a normal folder.
+- A paired device can view and copy. **Full access** (add, change, delete) and which folders it sees are set per
+  device, and it can be forgotten at any time.
+- Off by default, Wi-Fi only, and a device can be found only while BFE is open or copying. The connection is encrypted.
 
 </details>
 

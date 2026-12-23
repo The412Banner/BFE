@@ -1,5 +1,6 @@
 package com.the412banner.bfe.unpack
 
+import com.the412banner.bfe.storage.ArchivePasswords
 import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.os.Build
@@ -102,7 +103,8 @@ object FastExtract {
         // Plain file: judge by content (7zz l), exactly like the screen's pre-flight.
         val info = withContext(Dispatchers.IO) { SevenZip.list(context, archive) }
         if (info?.type.isNullOrBlank()) return Outcome.NotArchive(file.name)
-        if (!hasAllFiles) return Outcome.OpenScreen(file.absolutePath, null)
+        // The Unpack screen asks for the password.
+        if (!hasAllFiles || info?.encrypted == true && ArchivePasswords.get(archive) == null) return Outcome.OpenScreen(file.absolutePath, null)
 
         val dest = defaultDest(archive, isInno = false, overrideBase = destOverride)
         val cores = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)

@@ -350,9 +350,28 @@ internal fun ArchiveDialogs(
 }
 
 @Composable
+internal fun ArchivePasswordField(value: String, onValueChange: (String) -> Unit, wrong: Boolean, modifier: Modifier = Modifier) {
+    var show by remember { mutableStateOf(false) }
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        label = { Text(L("Archive password")) },
+        isError = wrong,
+        visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        trailingIcon = {
+            IconButton(onClick = { show = !show }) {
+                Icon(if (show) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, if (show) L("Hide password") else L("Show password"))
+            }
+        },
+        modifier = modifier,
+    )
+}
+
+@Composable
 private fun ArchivePasswordDialog(prompt: ArchivePaneState.PasswordPrompt, onAnswer: (String?) -> Unit) {
     var value by remember(prompt) { mutableStateOf("") }
-    var show by remember(prompt) { mutableStateOf(false) }
     OutlinedAlertDialog(
         onDismissRequest = { onAnswer(null) },
         title = { Text(L("Password")) },
@@ -370,20 +389,7 @@ private fun ArchivePasswordDialog(prompt: ArchivePaneState.PasswordPrompt, onAns
                     Text(L("Wrong password — try again."), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                 }
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = value,
-                    onValueChange = { value = it },
-                    singleLine = true,
-                    label = { Text(L("Archive password")) },
-                    isError = prompt.wrong,
-                    visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    trailingIcon = {
-                        IconButton(onClick = { show = !show }) {
-                            Icon(if (show) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, if (show) L("Hide password") else L("Show password"))
-                        }
-                    },
-                )
+                ArchivePasswordField(value, { value = it }, prompt.wrong)
                 Spacer(Modifier.height(4.dp))
                 Text(L("Remembered until BFE is closed."), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
             }

@@ -6,7 +6,7 @@ where it stands*.
 
 ---
 
-## 2026-12-22 — Fastest unpacking by itself (`feat/fastest-unpack`, building, NOT device-tested as an app)
+## 2026-12-23 — Fastest unpacking by itself (`feat/fastest-unpack` from 12-22, on 1.6.3 since 12-23, NOT device-tested as an app)
 **Why:** user: "we need the app to automatically set these things to give the fastest unpacks as possible".
 **Measured (Odin, 704 MB / 2,713 game files, internal storage, BFE's own 7-Zip):** zip to storage 4.0–4.3 s whatever the
 thread setting (7-Zip unpacks zip on one core); the same zip dealt out over 8 processes 1.03 s. 7z 8 threads 3.2 s, 4 threads
@@ -19,7 +19,28 @@ copy came from Termux): 7z 1.23 → 0.96 s, 1 thread 3.5 → 2.7 s, zip the same
 one and unpacked by the other: identical both ways.
 **Bug found by the stress test:** several 7zz creating the same output folder = one gives up ("File exists"): 61 of 129 runs
 incomplete; every folder is now made first: 0 of 102.
+**12-23 08:57 EST:** first in-app test on the Odin stopped: the user's in-app update to 1.6.3 replaced the test build in the middle.
+Merged 1.6.3 in (password argument kept for every part and for the plan).
 **Not covered:** rar (no test file), space-saving mode (own engine, unchanged), several unpacks at once with splitting.
+
+## 2026-12-23 08:30 EST — GitHub issues #1 to #5 (`feat/issues-1-to-5`, MERGED main 12-23 08:40 EST, released in 1.6.3)
+**Why:** user: "handle and reply to them all as if from me".
+**#2 encrypted archives hang in Unpack:** cause: 7zz asked for the password on a terminal nobody reads and waited for ever (also while only
+reading the archive when its file list is encrypted). Now every list / extract call passes a password (the session's, or an empty one).
+The Unpack screen shows a password field, one-tap extract opens that screen, a background request says a password is needed, a wrong
+password says so. Checked with the bundled 7zz: 7z with and without encrypted names, zip, right / wrong / no password, plain archive.
+**#5:** Extract in the selection bar when archives are picked (each into its own folder), Extract to… for a single one.
+**#4 (part):** videos: larger tiles with the file name. **#1:** screenshots in the README.
+**CI:** run 51342451347 green (4ffde39). **Device (Red Magic, 08:38 EST):** installed, both encrypted 7z test files open in the Unpack screen at once
+(before: stuck), no crash; typing the password, the Extract button and the video tiles not tried by hand. Replies posted on all five issues.
+**User 08:37 EST:** install yes, merge + release 1.6.3 yes, then play as audio, Drime, Shizuku last.
+**Open:** #3 Drime (needs a rebuilt rclone, published as a new download), #4 play video as audio, Shizuku.
+
+## 2026-12-23 08:10 EST — Release 1.6.2 (RELEASED, Latest)
+**Why:** user: "push 1.6.2 release". Contents since 1.6.1: Nearby devices, six languages, space-saving unpack for more types, several
+unpacks at once, two fixes. README: + Nearby devices. Not in it: `feat/fastest-unpack` (another session, not merged).
+**Released:** release.yml run 51339698063 green; tag v1.6.2 = ac43815 (versionCode 25, app code == a38ab04 + version); BFE-1.6.2.apk sha256
+44f9abcb… = manifest; Latest. **Open:** the new features are not tried by hand on a device yet.
 
 ## 2026-12-22 — Languages, space-saving unpack for more types, several unpacks at once (`feat/languages-spacesaver-parallel`, MERGED main 12-22 on the user's word, NOT released)
 **Why:** the user compared BFE with Hatch (Xnick417x, in-place extractor on HatchZip) and picked three gaps to close on a new branch:

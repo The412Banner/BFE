@@ -516,7 +516,7 @@ fun CategoryScreen(
                     )
                     shown.isEmpty() -> CategoryMessage(Icons.Filled.SearchOff, L("No matches"), L("Nothing here matches “%1\$s”.", query))
                     grid -> LazyVerticalGrid(
-                        columns = GridCells.Adaptive(minSize = if (visualDefault) 96.dp else 104.dp),
+                        columns = GridCells.Adaptive(minSize = if (category == MediaCategory.VIDEOS) 150.dp else if (visualDefault) 96.dp else 104.dp),
                         contentPadding = PaddingValues(if (visualDefault) 2.dp else 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(if (visualDefault) 2.dp else 6.dp),
                         verticalArrangement = Arrangement.spacedBy(if (visualDefault) 2.dp else 6.dp),
@@ -664,7 +664,9 @@ private fun MediaGridCell(
 ) {
     val visual = item.kind == MediaKind.IMAGE || item.kind == MediaKind.VIDEO
     if (visual) {
-        // Gallery cell: a square thumbnail, a play badge on videos, a check when selected.
+        // Gallery cell: a square thumbnail, a play badge on videos, a check when selected; videos with their name.
+        val video = item.kind == MediaKind.VIDEO
+        Column(modifier = Modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -673,8 +675,8 @@ private fun MediaGridCell(
                 .background(MaterialTheme.colorScheme.surfaceContainer)
                 .combinedClickable(onClick = onTap, onLongClick = onLongPress),
         ) {
-            MediaThumb(item, 120.dp, Modifier.fillMaxSize())
-            if (item.kind == MediaKind.VIDEO) {
+            MediaThumb(item, if (video) 180.dp else 120.dp, Modifier.fillMaxSize())
+            if (video) {
                 Icon(
                     Icons.Filled.PlayArrow, null, tint = Color.White,
                     modifier = Modifier.align(Alignment.BottomStart).padding(4.dp).size(20.dp)
@@ -690,6 +692,11 @@ private fun MediaGridCell(
                     modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(22.dp),
                 )
             }
+        }
+        if (video) Text(
+            item.name, fontSize = 12.sp, lineHeight = 15.sp, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
+        )
         }
         return
     }

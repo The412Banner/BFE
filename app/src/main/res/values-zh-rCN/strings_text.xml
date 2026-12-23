@@ -871,6 +871,7 @@
     <string name="t_7fbf18b5">选择一个提供存储的应用。随后 Android 会请您确认文件夹（选择器会在该应用的根目录打开，只需点按“使用此文件夹”）。这是 Android 的授权步骤；下方的 root 部分可完全跳过。</string>
     <string name="t_7fcafd66">%1$s %2$s 可用。</string>
     <string name="t_7fd4ebf9">暂无音轨。</string>
+    <string name="t_7feb77bb">%1$s 需要密码。点按以打开 BFE 并输入密码。</string>
     <string name="t_7fed683c">此 PDF 受密码保护。BFE 的查看器无法打开受保护的 PDF；请用其他应用打开。</string>
     <string name="t_802f6776">BFE 分段解包下载文件，空间紧张时会释放已解包的部分，因此所需可用空间少得多。完成后下载文件将不复存在。</string>
     <string name="t_808dbea3">与此设备不兼容</string>
