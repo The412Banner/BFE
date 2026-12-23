@@ -121,7 +121,7 @@ object Storage {
     fun backend(loc: Loc): StorageBackend = when (loc) {
         is Loc.FileLoc -> FileBackend
         is Loc.SafLoc -> SafBackend
-        is Loc.RootLoc -> RootBackend
+        is Loc.RootLoc -> if (ShizukuAccess.handles(loc.path)) ShizukuBackend else RootBackend
         is Loc.ArchiveLoc -> ArchiveBackend
         is Loc.RemoteLoc -> RemoteBackend
     }

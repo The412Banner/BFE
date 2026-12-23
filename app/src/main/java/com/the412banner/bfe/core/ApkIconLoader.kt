@@ -6,7 +6,7 @@ import android.util.Log
 import android.util.LruCache
 import androidx.core.graphics.drawable.toBitmap
 import com.the412banner.bfe.storage.Loc
-import com.the412banner.bfe.storage.RootBackend
+import com.the412banner.bfe.storage.Storage
 import java.io.File
 
 /**
@@ -65,7 +65,7 @@ object ApkIconLoader {
                 val dir = File(context.cacheDir, "apkicons").apply { mkdirs() }
                 val staged = File(dir, "${loc.id.hashCode()}.apk")
                 try {
-                    RootBackend.openInputStream(context, loc)?.use { i -> staged.outputStream().use { o -> i.copyTo(o) } } ?: return null
+                    Storage.backend(loc).openInputStream(context, loc)?.use { i -> staged.outputStream().use { o -> i.copyTo(o) } } ?: return null
                     fromPath(staged.absolutePath)
                 } finally {
                     staged.delete()

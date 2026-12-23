@@ -58,7 +58,7 @@ object LocSize {
             val base = total
             val one = when (loc) {
                 is Loc.FileLoc -> walkFile(loc) { trySend(base + it) }
-                is Loc.RootLoc -> root(loc)
+                is Loc.RootLoc -> if (loc.isDir && ShizukuAccess.handles(loc.path)) ShizukuBackend.size(context, loc.path) else root(loc)
                 is Loc.SafLoc -> saf(context, loc) { trySend(base + it) }
                 else -> if (loc.isDir) SizeTotal(partial = true) else SizeTotal(bytes = loc.size.coerceAtLeast(0L))
             }

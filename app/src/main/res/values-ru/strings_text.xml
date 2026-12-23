@@ -123,6 +123,7 @@
     <string name="t_0f196558">Извлечение %1$s…</string>
     <string name="t_0f4c9475">Идёт %1$s передача</string>
     <string name="t_0f66c477">быстрее всего, файлы больше</string>
+    <string name="t_0f7ffdf4">Открыть Shizuku</string>
     <string name="t_0f939439">Главная · %1$s хранилище</string>
     <string name="t_0f9f1b2c">Не удалось сделать копию %1$s</string>
     <string name="t_0fc304b3">Не удаётся создать %1$s</string>
@@ -306,6 +307,7 @@
     <string name="t_2915e391">Пауза — %1$s%%</string>
     <string name="t_292878bf">Освободит %1$s</string>
     <string name="t_2956de5f">Не удалось декодировать %1$s</string>
+    <string name="t_29d77664">Android держит эту папку закрытой</string>
     <string name="t_2a057fc5">Импорт хранилища ключей</string>
     <string name="t_2a3592d6">BFE подключается через rclone — бесплатный открытый (MIT) движок синхронизации. Чтобы приложение оставалось небольшим, он не встроен в BFE: он один раз загружается (%1$s МБ, после установки %2$s МБ) из релизов BFE на GitHub и перед запуском сверяется с заданным SHA-256.</string>
     <string name="t_2a4e688e">Разрешите доступ к истории использования, чтобы видеть полный размер приложений (приложение + данные + кэш). Android сообщает эти сведения только приложениям с таким разрешением</string>
@@ -410,6 +412,7 @@
     <string name="t_389ce5b0">Перемещение</string>
     <string name="t_392c9514">Размер загрузки: %1$s.</string>
     <string name="t_393e90ae">GNU GPL v2 или новее</string>
+    <string name="t_39410ebe">Shizuku установлен, но не запущен. Запустите его и откройте папку снова. Без root его нужно запускать после каждой перезагрузки телефона.</string>
     <string name="t_398ef4dd">Неверный пароль — попробуйте снова.</string>
     <string name="t_39d0c0e0">Включить</string>
     <string name="t_3a391728">Облачных аккаунтов пока нет</string>
@@ -673,6 +676,7 @@
     <string name="t_64d80266">WTFPL, с крейтами MIT / Apache-2.0</string>
     <string name="t_6538e821">Принимать самоподписанные сертификаты</string>
     <string name="t_654a2ce0">Доступ по сети: BFE создал новый пароль, он показан на том экране.</string>
+    <string name="t_65653486">Скачать Shizuku</string>
     <string name="t_656658d4">Не удалось сохранить %1$s</string>
     <string name="t_6577ae58">Насыщенность</string>
     <string name="t_657cd432">Освободит %1$s МБ. Аккаунты сохранятся; в следующий раз облако и удалённые серверы снова предложат загрузку.</string>
@@ -972,6 +976,7 @@
     <string name="t_8b06403d">Тематический (Android 13+)</string>
     <string name="t_8b087b3c">Внешний вид</string>
     <string name="t_8b0c2739">Уже выполняется другое преобразование</string>
+    <string name="t_8b330bf1">AndroidX, Coil, telephoto, Haze, libsu, Shizuku API, Commons Compress, XZ for Java, zstd-jni, ARSCLib, apksig, Bouncy Castle, SLF4J, QR Code generator, commonmark-java, smali, ANTLR 3 runtime, Guava, JCommander, ASM</string>
     <string name="t_8b814d52">Исходный код</string>
     <string name="t_8b99c45a">%1$s занимает %2$s, а свободно только %3$s.</string>
     <string name="t_8ba5116d">Подписать APK…</string>
@@ -1256,6 +1261,7 @@
     <string name="t_b5057f3c">Показываются файлы SVG до 32 МБ.</string>
     <string name="t_b5280869">Hex-редактор</string>
     <string name="t_b593de53">Все приложения (root)</string>
+    <string name="t_b5a43946">Shizuku не пускает BFE. Разрешите BFE в списке авторизованных приложений Shizuku и откройте папку снова.</string>
     <string name="t_b5c714f6">При ошибке BFE добавляет запись с датой в Download/BFE, чтобы приложить её к отчёту. Имена файлов, аккаунты, адреса и пароли не записываются.</string>
     <string name="t_b5c8906b">Видеодвижок не запустился на этом устройстве.</string>
     <string name="t_b5f6d909">Фон: шахматный</string>
@@ -1646,6 +1652,7 @@
     <string name="t_f27d1b7c">Устройство не отвечает. Откройте на нём BFE с включёнными «Устройствами рядом» в той же сети Wi-Fi.</string>
     <string name="t_f2857f55">Внутреннее хранилище</string>
     <string name="t_f29a3bf9">unarc декодирует данные FreeArc напрямую (%1$s + его тома Setup-*.bin).</string>
+    <string name="t_f2a01761">BFE может открыть её с root или через бесплатное приложение Shizuku, которое работает без root.</string>
     <string name="t_f2b5a1b2">Войти через Yandex</string>
     <string name="t_f2b6d781">Непонятный ответ</string>
     <string name="t_f2c045c3">Преобразовано видео: %1$s</string>
@@ -1689,7 +1696,6 @@
     <string name="t_f85fe226">unecm восстановит %1$s (вместе с данными коррекции ошибок).</string>
     <string name="t_f86187ba">Чтобы закрепить папку здесь, откройте её меню ⋮ в файловом менеджере → «Добавить в избранное».</string>
     <string name="t_f88f1e91">Не поток AZO (версия %1$s, фильтр %2$s)</string>
-    <string name="t_f8e8b784">AndroidX, Coil, telephoto, Haze, libsu, Commons Compress, XZ for Java, zstd-jni, ARSCLib, apksig, Bouncy Castle, SLF4J, QR Code generator, commonmark-java, smali, ANTLR 3 runtime, Guava, JCommander, ASM</string>
     <string name="t_f915c7b1">Не удалось открыть %1$s.</string>
     <string name="t_f9fe1f1c">Здесь нет приложений</string>
     <string name="t_fa0fc23d">Android не разрешил BFE просмотреть эти файлы.</string>

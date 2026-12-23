@@ -123,6 +123,7 @@
     <string name="t_0f196558">Extracting %1$s…</string>
     <string name="t_0f4c9475">%1$s transfer running</string>
     <string name="t_0f66c477">quickest, larger files</string>
+    <string name="t_0f7ffdf4">Open Shizuku</string>
     <string name="t_0f939439">Home · %1$s storage</string>
     <string name="t_0f9f1b2c">Backup of %1$s failed</string>
     <string name="t_0fc304b3">Can\'t create %1$s</string>
@@ -306,6 +307,7 @@
     <string name="t_2915e391">Paused — %1$s%%</string>
     <string name="t_292878bf">Frees %1$s</string>
     <string name="t_2956de5f">Couldn\'t decode %1$s</string>
+    <string name="t_29d77664">Android keeps this folder closed</string>
     <string name="t_2a057fc5">Import keystore</string>
     <string name="t_2a3592d6">BFE connects through rclone, a free open-source (MIT) sync engine. It isn\'t built into BFE, to keep the app small: it\'s downloaded once (%1$s MB, %2$s MB installed) from BFE\'s GitHub releases and checked against a pinned SHA-256 before it ever runs.</string>
     <string name="t_2a4e688e">Allow Usage access to see each app\'s full size (app + data + cache). Android only shares other apps\' storage use with apps you allow there</string>
@@ -410,6 +412,7 @@
     <string name="t_389ce5b0">Moving</string>
     <string name="t_392c9514">Download size %1$s.</string>
     <string name="t_393e90ae">GNU GPL v2 or later</string>
+    <string name="t_39410ebe">Shizuku is installed but not started. Start it, then open this folder again. Without root it has to be started again after every restart of the phone.</string>
     <string name="t_398ef4dd">Wrong password — try again.</string>
     <string name="t_39d0c0e0">Turn on</string>
     <string name="t_3a391728">No cloud accounts yet</string>
@@ -673,6 +676,7 @@
     <string name="t_64d80266">WTFPL, with MIT / Apache-2.0 crates</string>
     <string name="t_6538e821">Accept self-signed certificates</string>
     <string name="t_654a2ce0">Access from network: BFE made a new password; it\'s shown on that screen.</string>
+    <string name="t_65653486">Get Shizuku</string>
     <string name="t_656658d4">Couldn\'t save %1$s</string>
     <string name="t_6577ae58">Saturation</string>
     <string name="t_657cd432">Frees %1$s MB. Your accounts stay saved; Cloud and Remote offer the download again next time.</string>
@@ -972,6 +976,7 @@
     <string name="t_8b06403d">Themed (Android 13+)</string>
     <string name="t_8b087b3c">Look</string>
     <string name="t_8b0c2739">Another conversion is already running</string>
+    <string name="t_8b330bf1">AndroidX, Coil, telephoto, Haze, libsu, Shizuku API, Commons Compress, XZ for Java, zstd-jni, ARSCLib, apksig, Bouncy Castle, SLF4J, QR Code generator, commonmark-java, smali, ANTLR 3 runtime, Guava, JCommander, ASM</string>
     <string name="t_8b814d52">Source code</string>
     <string name="t_8b99c45a">%1$s is %2$s but only %3$s is free.</string>
     <string name="t_8ba5116d">Sign APK…</string>
@@ -1256,6 +1261,7 @@
     <string name="t_b5057f3c">SVG files up to 32 MB can be shown.</string>
     <string name="t_b5280869">Hex editor</string>
     <string name="t_b593de53">All apps (root)</string>
+    <string name="t_b5a43946">Shizuku doesn\'t let BFE in. Allow BFE in Shizuku under authorized apps, then open this folder again.</string>
     <string name="t_b5c714f6">When something fails, BFE adds a dated entry to Download/BFE to attach to a bug report. File names, accounts, addresses and passwords are left out.</string>
     <string name="t_b5c8906b">The video engine couldn\'t start on this device.</string>
     <string name="t_b5f6d909">Background: checkerboard</string>
@@ -1646,6 +1652,7 @@
     <string name="t_f27d1b7c">That device isn\'t answering. Open BFE on it with Nearby devices on, on the same Wi-Fi.</string>
     <string name="t_f2857f55">Internal</string>
     <string name="t_f29a3bf9">unarc will decode the FreeArc data (%1$s + its Setup-*.bin volumes) directly.</string>
+    <string name="t_f2a01761">BFE can open it with root, or with the free app Shizuku, which works without root.</string>
     <string name="t_f2b5a1b2">Sign in with Yandex</string>
     <string name="t_f2b6d781">Unreadable answer</string>
     <string name="t_f2c045c3">Converted %1$s videos</string>
@@ -1689,7 +1696,6 @@
     <string name="t_f85fe226">unecm will rebuild %1$s (error-correction data restored).</string>
     <string name="t_f86187ba">Add a folder with its ⋮ menu → Add to Favorites in the file manager to pin it here.</string>
     <string name="t_f88f1e91">Not an AZO stream (version %1$s, filter %2$s)</string>
-    <string name="t_f8e8b784">AndroidX, Coil, telephoto, Haze, libsu, Commons Compress, XZ for Java, zstd-jni, ARSCLib, apksig, Bouncy Castle, SLF4J, QR Code generator, commonmark-java, smali, ANTLR 3 runtime, Guava, JCommander, ASM</string>
     <string name="t_f915c7b1">Couldn\'t open %1$s.</string>
     <string name="t_f9fe1f1c">No apps here</string>
     <string name="t_fa0fc23d">Android didn\'t let BFE list these files.</string>

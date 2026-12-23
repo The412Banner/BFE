@@ -123,6 +123,7 @@
     <string name="t_0f196558">正在解压 %1$s…</string>
     <string name="t_0f4c9475">%1$s 项传输进行中</string>
     <string name="t_0f66c477">最快，文件较大</string>
+    <string name="t_0f7ffdf4">打开 Shizuku</string>
     <string name="t_0f939439">首页 · %1$s 个存储</string>
     <string name="t_0f9f1b2c">备份 %1$s 失败</string>
     <string name="t_0fc304b3">无法创建 %1$s</string>
@@ -306,6 +307,7 @@
     <string name="t_2915e391">已暂停 — %1$s%%</string>
     <string name="t_292878bf">释放 %1$s</string>
     <string name="t_2956de5f">无法解码 %1$s</string>
+    <string name="t_29d77664">Android 不允许打开此文件夹</string>
     <string name="t_2a057fc5">导入密钥库</string>
     <string name="t_2a3592d6">BFE 通过 rclone 连接，它是免费开源 (MIT) 的同步引擎。为保持应用小巧，BFE 并未内置它：只需从 BFE 的 GitHub 发布页下载一次（%1$s MB，安装后 %2$s MB），运行前会与固定的 SHA-256 核对。</string>
     <string name="t_2a4e688e">允许“使用情况访问权限”后可查看每个应用的完整大小（应用 + 数据 + 缓存）。Android 仅向已获此权限的应用提供其他应用的存储用量</string>
@@ -410,6 +412,7 @@
     <string name="t_389ce5b0">正在移动</string>
     <string name="t_392c9514">下载大小 %1$s。</string>
     <string name="t_393e90ae">GNU GPL v2 或更高版本</string>
+    <string name="t_39410ebe">Shizuku 已安装但未启动。请启动它，然后重新打开此文件夹。没有 root 时，每次手机重启后都需要重新启动它。</string>
     <string name="t_398ef4dd">密码错误 — 请重试。</string>
     <string name="t_39d0c0e0">开启</string>
     <string name="t_3a391728">暂无云端账号</string>
@@ -673,6 +676,7 @@
     <string name="t_64d80266">WTFPL，含 MIT / Apache-2.0 crate</string>
     <string name="t_6538e821">接受自签名证书</string>
     <string name="t_654a2ce0">网络访问：BFE 已生成新密码，可在该页面查看。</string>
+    <string name="t_65653486">获取 Shizuku</string>
     <string name="t_656658d4">无法保存 %1$s</string>
     <string name="t_6577ae58">饱和度</string>
     <string name="t_657cd432">释放 %1$s MB。您的账号会保留；下次使用云端和远程时会再次提供下载。</string>
@@ -972,6 +976,7 @@
     <string name="t_8b06403d">主题图标 (Android 13+)</string>
     <string name="t_8b087b3c">外观</string>
     <string name="t_8b0c2739">正在进行另一项转换</string>
+    <string name="t_8b330bf1">AndroidX, Coil, telephoto, Haze, libsu, Shizuku API, Commons Compress, XZ for Java, zstd-jni, ARSCLib, apksig, Bouncy Castle, SLF4J, QR Code generator, commonmark-java, smali, ANTLR 3 runtime, Guava, JCommander, ASM</string>
     <string name="t_8b814d52">源代码</string>
     <string name="t_8b99c45a">%1$s 大小为 %2$s，但仅剩 %3$s 可用。</string>
     <string name="t_8ba5116d">签名 APK…</string>
@@ -1256,6 +1261,7 @@
     <string name="t_b5057f3c">可显示最大 32 MB 的 SVG 文件。</string>
     <string name="t_b5280869">十六进制编辑器</string>
     <string name="t_b593de53">所有应用 (root)</string>
+    <string name="t_b5a43946">Shizuku 未允许 BFE 访问。请在 Shizuku 的已授权应用中允许 BFE，然后重新打开此文件夹。</string>
     <string name="t_b5c714f6">出现故障时，BFE 会在 Download/BFE 中添加带日期的记录，便于附在错误报告中。不含文件名、账号、地址和密码。</string>
     <string name="t_b5c8906b">视频引擎无法在此设备上启动。</string>
     <string name="t_b5f6d909">背景：棋盘格</string>
@@ -1646,6 +1652,7 @@
     <string name="t_f27d1b7c">该设备没有响应。请在同一 Wi-Fi 下的该设备上打开 BFE 并开启“附近设备”。</string>
     <string name="t_f2857f55">内部存储</string>
     <string name="t_f29a3bf9">unarc 将直接解码 FreeArc 数据（%1$s 及其 Setup-*.bin 分卷）。</string>
+    <string name="t_f2a01761">BFE 可以通过 root 打开它，或使用无需 root 的免费应用 Shizuku。</string>
     <string name="t_f2b5a1b2">使用 Yandex 登录</string>
     <string name="t_f2b6d781">无法解读响应</string>
     <string name="t_f2c045c3">已转换 %1$s 个视频</string>
@@ -1689,7 +1696,6 @@
     <string name="t_f85fe226">unecm 将重建 %1$s（恢复纠错数据）。</string>
     <string name="t_f86187ba">在文件管理器中通过文件夹的 ⋮ 菜单 → “添加到收藏”，即可固定到此处。</string>
     <string name="t_f88f1e91">不是 AZO 流（版本 %1$s，过滤器 %2$s）</string>
-    <string name="t_f8e8b784">AndroidX, Coil, telephoto, Haze, libsu, Commons Compress, XZ for Java, zstd-jni, ARSCLib, apksig, Bouncy Castle, SLF4J, QR Code generator, commonmark-java, smali, ANTLR 3 runtime, Guava, JCommander, ASM</string>
     <string name="t_f915c7b1">无法打开 %1$s。</string>
     <string name="t_f9fe1f1c">这里没有应用</string>
     <string name="t_fa0fc23d">Android 不允许 BFE 列出这些文件。</string>

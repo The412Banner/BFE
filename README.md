@@ -399,6 +399,8 @@ starting.
 
 - With Magisk root, open any app's `/data/data/<pkg>` (and `Android/data/<pkg>`) with full management.
 - Files written as root are handed back to the owning app automatically, so apps keep working.
+- **Android/data and Android/obb without root:** open them like any folder; BFE goes in through
+  [Shizuku](https://shizuku.rikka.app/) when it is running and allows BFE. BFE's helper there works on those two folders only.
 
 </details>
 

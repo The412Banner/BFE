@@ -28,6 +28,8 @@ Haze 0.7.0 by Chris Banes (Aurora Glass: real backdrop blur under floating glass
   https://github.com/chrisbanes/haze — Apache License 2.0
 libsu 6.0.0 by topjohnwu (root storage backend)
   https://github.com/topjohnwu/libsu — Apache License 2.0
+Shizuku API 13.1.5 by RikkaW and contributors (Android/data and Android/obb without root)
+  https://github.com/RikkaApps/Shizuku-API — MIT License
 Apache Commons Compress 1.20 (tar for .tzst / .wcp)
   https://commons.apache.org/proper/commons-compress/ — Apache License 2.0
 XZ for Java 1.9 (LZMA for ALZip .egg, xz for OTA payload.bin)

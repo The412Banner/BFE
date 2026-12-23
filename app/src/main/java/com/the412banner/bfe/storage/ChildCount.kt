@@ -55,7 +55,8 @@ object ChildCount {
             )?.use { it.count } ?: UNREADABLE
         }
         is Loc.RootLoc -> {
-            if (Shell.isAppGrantedRoot() != true) UNREADABLE
+            if (ShizukuAccess.handles(loc.path)) ShizukuBackend.listChildren(context, loc).size
+            else if (Shell.isAppGrantedRoot() != true) UNREADABLE
             else {
                 val q = "'" + loc.path.replace("'", "'\\''") + "'"
                 val r = Shell.cmd("[ -d $q ] && ls -A $q | wc -l").exec()

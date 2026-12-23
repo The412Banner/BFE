@@ -1,5 +1,7 @@
 package com.the412banner.bfe.ui.screens
 
+import com.the412banner.bfe.storage.ShizukuFiles
+import com.the412banner.bfe.storage.ShizukuAccess
 import com.the412banner.bfe.i18n.L
 import android.os.Build
 import android.app.Activity
@@ -1652,8 +1654,30 @@ fun BrowserPane(
         }
     }
 
+    // Android/data and Android/obb are closed to apps since Android 11: go in with root or Shizuku.
+    var shizukuHelp by remember { mutableStateOf<ShizukuAccess.Status?>(null) }
+    fun openClosedFolder(dir: File) {
+        val path = dir.absolutePath
+        fun enter() {
+            paneState.path = dir.parent ?: paneState.rootPath
+            paneState.openAltRoot(Loc.RootLoc(path, dir.name, true, 0L, dir.lastModified()), "Android/${dir.name}")
+        }
+        scope.launch {
+            if (RootAccess.available == true) { enter(); return@launch }
+            when (val s = withContext(Dispatchers.IO) { ShizukuAccess.status(context) }) {
+                ShizukuAccess.Status.READY -> enter()
+                ShizukuAccess.Status.NOT_ALLOWED -> if (ShizukuAccess.ask()) enter() else shizukuHelp = s
+                else -> shizukuHelp = s
+            }
+        }
+    }
+    shizukuHelp?.let { s -> ShizukuHelpDialog(s) { shizukuHelp = null } }
+
     // File-mode navigation into a directory (the effect re-lists on the paneState.path change).
-    fun navFileDir(dir: File) { paneState.path = dir.absolutePath }
+    fun navFileDir(dir: File) {
+        paneState.path = dir.absolutePath
+        if (!pickMode && Build.VERSION.SDK_INT >= 30 && ShizukuFiles.isTop(dir.absolutePath)) openClosedFolder(dir)
+    }
 
     // Jump to a File drive's root (exits any SAF browse); pins the back floor to that root.
     fun openDrive(dir: File) {
@@ -1719,7 +1743,7 @@ fun BrowserPane(
         is Loc.RootLoc -> runCatching {
             val dir = File(context.cacheDir, "rootshare").apply { mkdirs() }
             val staged = File(dir, loc.name)
-            RootBackend.openInputStream(context, loc)?.use { i -> staged.outputStream().use { o -> i.copyTo(o) } }
+            Storage.backend(loc).openInputStream(context, loc)?.use { i -> staged.outputStream().use { o -> i.copyTo(o) } }
                 ?: return@runCatching null
             androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", staged)
         }.getOrNull()
