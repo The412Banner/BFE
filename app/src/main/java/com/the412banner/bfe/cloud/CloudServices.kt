@@ -66,6 +66,8 @@ data class CloudService(
     val ownClientIdRecommended: Boolean = false,
     /** Object storage: folders only exist while they hold files; offers a starting bucket. */
     val bucketBased: Boolean = false,
+    /** Not in the first engine build: adding it may need the newer one. */
+    val needsCurrentEngine: Boolean = false,
 )
 
 object CloudServices {
@@ -137,6 +139,14 @@ object CloudServices {
                 ServiceField("mailbox_password", L("Mailbox password"), FieldKind.PASSWORD, hint = L("Only for two-password accounts")),
             ),
             note = L("Proton Drive support in rclone is a community integration, not an official Proton app."),
+        ),
+        CloudService(
+            "drime", "Drime", "drime", CloudSection.CLOUD, oauth = false,
+            icon = Icons.Filled.Cloud, color = Color(0xFF18181B), blurb = L("Access token"),
+            fields = listOf(
+                ServiceField("access_token", L("Access token"), FieldKind.PASSWORD, required = true, help = L("On drime.cloud: Settings, Developer, create a token.")),
+            ),
+            needsCurrentEngine = true,
         ),
         CloudService(
             "nextcloud", "Nextcloud", "webdav", CloudSection.CLOUD, oauth = false,

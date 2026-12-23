@@ -474,6 +474,7 @@
     <string name="t_440498c8">Стр %1$s, стлб %2$s</string>
     <string name="t_4404d497">Главная · хранилищ: %1$s</string>
     <string name="t_4460f1d4">Не удалось скопировать вывод</string>
+    <string name="t_447ca879">Обновить rclone?</string>
     <string name="t_449626af">Сбросить умолчание для .%1$s</string>
     <string name="t_44ad329b">Проверка</string>
     <string name="t_44c6d694">Запоминать место воспроизведения</string>
@@ -561,11 +562,13 @@
     <string name="t_549643ca">Большие буферы могут ускорить чтение из хранилища через FUSE.</string>
     <string name="t_54b96548">Копирование преобразованных видео в %1$s…</string>
     <string name="t_54d625fb">Что ему здесь видно</string>
+    <string name="t_54e7b984">Токен доступа</string>
     <string name="t_55178cd1">Введите пароль</string>
     <string name="t_552fff8e">Выберите папку для отправки</string>
     <string name="t_554c13f1">Эл. почта и пароль</string>
     <string name="t_554ed1d4">Убрать %1$s?</string>
     <string name="t_5571218a">Заполнить</string>
+    <string name="t_5594d616">На drime.cloud: Настройки, Разработчик, создайте токен.</string>
     <string name="t_564ec748">Следующая глава</string>
     <string name="t_56876d8f">Нет приложений по запросу «%1$s»</string>
     <string name="t_56b4c80c">Тема</string>
@@ -1504,6 +1507,7 @@
     <string name="t_de315178">Переименовать</string>
     <string name="t_de7c8055">Это не файл шрифта</string>
     <string name="t_df02d9ab">Не удалось открыть файл.</string>
+    <string name="t_df27b1cc">Для %1$s нужен более новый rclone (загрузка %2$s МБ). Ваши аккаунты не изменятся.</string>
     <string name="t_df5a5a43">Этот файл уже распаковывается</string>
     <string name="t_df855426">Чтение архива…</string>
     <string name="t_dfa2aff1">Нет</string>

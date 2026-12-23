@@ -474,6 +474,7 @@
     <string name="t_440498c8">Li %1$s, Col %2$s</string>
     <string name="t_4404d497">Accueil · %1$s stockages</string>
     <string name="t_4460f1d4">Impossible de copier la sortie</string>
+    <string name="t_447ca879">Mettre à jour rclone ?</string>
     <string name="t_449626af">Effacer le choix par défaut pour .%1$s</string>
     <string name="t_44ad329b">Vérification</string>
     <string name="t_44c6d694">Mémoriser la position de lecture</string>
@@ -561,11 +562,13 @@
     <string name="t_549643ca">Des tampons plus grands peuvent améliorer le débit de lecture depuis un stockage FUSE.</string>
     <string name="t_54b96548">Copie des vidéos converties dans %1$s…</string>
     <string name="t_54d625fb">Ce qu\'il peut voir ici</string>
+    <string name="t_54e7b984">Jeton d\'accès</string>
     <string name="t_55178cd1">Saisissez un mot de passe</string>
     <string name="t_552fff8e">Choisir un dossier à envoyer</string>
     <string name="t_554c13f1">E-mail et mot de passe</string>
     <string name="t_554ed1d4">Retirer %1$s ?</string>
     <string name="t_5571218a">Remplir</string>
+    <string name="t_5594d616">Sur drime.cloud : Paramètres, Développeur, créez un jeton.</string>
     <string name="t_564ec748">Chapitre suivant</string>
     <string name="t_56876d8f">Aucune application ne correspond à « %1$s »</string>
     <string name="t_56b4c80c">Thème</string>
@@ -1504,6 +1507,7 @@
     <string name="t_de315178">Renommer</string>
     <string name="t_de7c8055">Ce n\'est pas un fichier de police</string>
     <string name="t_df02d9ab">Le fichier n\'a pas pu être ouvert.</string>
+    <string name="t_df27b1cc">%1$s nécessite un rclone plus récent (téléchargement de %2$s Mo). Vos comptes ne changent pas.</string>
     <string name="t_df5a5a43">Ce fichier est déjà en cours de décompression</string>
     <string name="t_df855426">Lecture de l\'archive…</string>
     <string name="t_dfa2aff1">Aucun</string>

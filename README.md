@@ -331,7 +331,7 @@ starting.
 <details>
 <summary><b>Cloud & remote storage</b> — Drive, OneDrive, Dropbox, MEGA, S3, SFTP, SMB, WebDAV and more</summary>
 
-- **Cloud:** Google Drive, OneDrive, Dropbox, Box, pCloud, Yandex Disk, MEGA, Proton Drive, Nextcloud,
+- **Cloud:** Google Drive, OneDrive, Dropbox, Box, pCloud, Yandex Disk, MEGA, Proton Drive, Drime, Nextcloud,
   ownCloud, Amazon S3, Backblaze B2, Wasabi, Cloudflare R2, MinIO and more.
 - **Remote:** SFTP, FTP/FTPS, SMB and WebDAV.
 - **Home and away:** SFTP, FTP and SMB connections can have a second, **Home address** (for example
