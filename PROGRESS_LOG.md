@@ -6,6 +6,10 @@ where it stands*.
 
 ---
 
+## 2026-12-23 08:10 EST — Release 1.6.2 (main, in progress)
+**Why:** user: "push 1.6.2 release". Contents since 1.6.1: Nearby devices, six languages, space-saving unpack for more types, several
+unpacks at once, two fixes. README: + Nearby devices. Not in it: `feat/fastest-unpack` (another session, not merged).
+
 ## 2026-12-22 — Languages, space-saving unpack for more types, several unpacks at once (`feat/languages-spacesaver-parallel`, MERGED main 12-22 on the user's word, NOT released)
 **Why:** the user compared BFE with Hatch (Xnick417x, in-place extractor on HatchZip) and picked three gaps to close on a new branch:
 more languages, space-saving unpack for more archive types, several jobs at once. (Trash bin was offered, not picked.)

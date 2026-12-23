@@ -350,6 +350,17 @@ starting.
 </details>
 
 <details>
+<summary><b>Nearby devices</b> — see and copy files between your devices running BFE on the same Wi-Fi</summary>
+
+- Turn it on under **Nearby devices** on both devices: they find each other by themselves, no addresses to type.
+  **Pair** once by comparing a code shown on both screens; the other device then opens like a normal folder.
+- A paired device can view and copy. **Full access** (add, change, delete) and which folders it sees are set per
+  device, and it can be forgotten at any time.
+- Off by default, Wi-Fi only, and a device can be found only while BFE is open or copying. The connection is encrypted.
+
+</details>
+
+<details>
 <summary><b>Access from network</b> — share files over Wi-Fi with a web and an FTP server</summary>
 
 - Share the whole storage or chosen folders (read-only or read & write) over Wi-Fi or your hotspot,
