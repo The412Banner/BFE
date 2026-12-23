@@ -6,7 +6,7 @@ where it stands*.
 
 ---
 
-## 2026-12-23 08:30 EST — GitHub issues #1 to #5 (`feat/issues-1-to-5`, NOT merged, NOT device-tested)
+## 2026-12-23 08:30 EST — GitHub issues #1 to #5 (`feat/issues-1-to-5`, MERGED main 12-23 08:40 EST, released in 1.6.3)
 **Why:** user: "handle and reply to them all as if from me".
 **#2 encrypted archives hang in Unpack:** cause: 7zz asked for the password on a terminal nobody reads and waited for ever (also while only
 reading the archive when its file list is encrypted). Now every list / extract call passes a password (the session's, or an empty one).
@@ -14,6 +14,9 @@ The Unpack screen shows a password field, one-tap extract opens that screen, a b
 password says so. Checked with the bundled 7zz: 7z with and without encrypted names, zip, right / wrong / no password, plain archive.
 **#5:** Extract in the selection bar when archives are picked (each into its own folder), Extract to… for a single one.
 **#4 (part):** videos: larger tiles with the file name. **#1:** screenshots in the README.
+**CI:** run 51342451347 green (4ffde39). **Device (Red Magic, 08:38 EST):** installed, both encrypted 7z test files open in the Unpack screen at once
+(before: stuck), no crash; typing the password, the Extract button and the video tiles not tried by hand. Replies posted on all five issues.
+**User 08:37 EST:** install yes, merge + release 1.6.3 yes, then play as audio, Drime, Shizuku last.
 **Open:** #3 Drime (needs a rebuilt rclone, published as a new download), #4 play video as audio, Shizuku.
 
 ## 2026-12-23 08:10 EST — Release 1.6.2 (RELEASED, Latest)
