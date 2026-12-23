@@ -21,7 +21,14 @@ bubble covered a button, a rooted device is asked for root when Android/data is 
 unrooted phone), sound to picture and back, Drime asks for the newer engine, installs it, shows its form; no crash.
 **Engine published:** release `rclone-v1.75.2-2-android-arm64` (run 51347051818). **User 09:17 EST:** "1 yes then release".
 **Open:** Drime with a real account, screen off, a rooted device.
-## 2026-12-23 — Fastest unpacking by itself (`feat/fastest-unpack` from 12-22, on 1.6.3 since 12-23, NOT device-tested as an app)
+## 2026-12-23 10:05 EST — Fastest unpacking merged (`feat/fast-unpack-164` = 1.6.4 + `feat/fastest-unpack`, MERGED main, NOT released)
+**Why:** handed over by the Odin session; user 09:47 EST: install, test, merge if it passes.
+**Device (Red Magic, 6467d38, CI run 51357282378), one run each, same files:** zip 1.2 GB / 2,612 files 12.1 s -> 2.2 s (8 processes), 7z 1.0 GB
+23.5 s -> 18.0 s; zip 3.5 GB / 7,836 files 6 to 9 s. Contents and empty folders identical. Priority -8 in BFE, 0 after leaving, finishes in the
+background; Pause stops all 8, Resume goes on, Cancel leaves none; two zips at once (8 + 4 processes) fine; password zip goes the
+one-process way, typed in the Unpack screen, identical. No crash. **Not covered:** RAR, SD card (none in this phone).
+
+## 2026-12-23 — Fastest unpacking by itself (`feat/fastest-unpack` from 12-22, on 1.6.3 since 12-23, tested on the Red Magic, see above)
 **Why:** user: "we need the app to automatically set these things to give the fastest unpacks as possible".
 **Measured (Odin, 704 MB / 2,713 game files, internal storage, BFE's own 7-Zip):** zip to storage 4.0–4.3 s whatever the
 thread setting (7-Zip unpacks zip on one core); the same zip dealt out over 8 processes 1.03 s. 7z 8 threads 3.2 s, 4 threads

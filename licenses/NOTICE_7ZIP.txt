@@ -25,11 +25,9 @@ runs under an app. Verified on-device: lists and extracts (incl. -mmt multithrea
 
 BUILD RECIPE (reproducible)
 ---------------------------
-  toolchain: Android NDK r29 clang (aarch64-linux-android)
-  cd CPP/7zip/Bundles/Alone2
-  make -f makefile.gcc CC=<ndk-clang> CXX=<ndk-clang++> \
-       CFLAGS_WARN_WALL="-Wall" CFLAGS_BASE_LIST="-c -O2" LDFLAGS="-llog -s"
-  output: _o/7zz  ->  vendored as lib7zz.so
+  .github/workflows/build-7zip.yml in https://github.com/The412Banner/BFE builds lib7zz.so from the source
+  tarball above (checked by SHA-256) with NDK r29 clang, for API 26, including 7-Zip's own arm64 assembler
+  decoder for LZMA (Asm/arm64), and with the C++ runtime linked in.
 
 One-line portability patch to CPP/Windows/TimeUtils.cpp (Android defines TIME_UTC but
 timespec_get() only exists from API 29; steer 7-Zip to clock_gettime, always present on

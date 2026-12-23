@@ -212,6 +212,9 @@ starting.
 - **Several at once:** two by default, one to four under *Settings → Unpacks at the same time*. The rest wait
   in a queue, and so do unpacks that touch the same archive or folder. Compressing can run alongside.
 - A progress pill per unpack inside BFE; survives the app going to the background.
+- **Fast by itself:** a zip (or a RAR that isn't solid) is shared out over all processor cores, a 7z uses 7-Zip's own threads,
+  and an SD card gets one file at a time because that is quickest there. An unpack goes ahead of other work while BFE
+  is on the screen and steps back when another app is.
 
 </details>
 
