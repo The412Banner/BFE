@@ -1,11 +1,11 @@
 {
-  "versionCode": 27,
-  "versionName": "1.6.4",
-  "notes": "BFE 1.6.4 opens Android/data and Android/obb without root through Shizuku, plays videos as sound only with controls in your notifications, and adds Drime to the cloud services.\n\nNew:\n- Android/data and Android/obb: open them like any other folder. BFE goes in through the free app Shizuku, or with root. BFE's helper in Shizuku can only touch these two folders. Suggested by alexnr3nd.\n- Play as audio: in the video player's menu. Music and videos played as audio go on in the background, with controls in the notifications and on the lock screen. Suggested by alexnr3nd.\n- Drime in the Cloud section, with an access token from drime.cloud. Only adding Drime downloads a newer cloud engine (15 MB); everything else keeps the one you have. Requested by Zarif321.\n- Root access in Settings: see whether BFE has root, and switch it on or off.\n\nChanged:\n- Music gets quieter for a notification sound instead of pausing.",
-  "apkName": "BFE-1.6.4.apk",
-  "apkUrl": "https://github.com/The412Banner/BFE/releases/download/v1.6.4/BFE-1.6.4.apk",
-  "sha256": "e90a89bb65e1f98d80d993cf65457aacbde771793d9472fbe8467d8e29afcc03",
-  "size": 61918151,
+  "versionCode": 28,
+  "versionName": "1.6.5",
+  "notes": "BFE 1.6.5 unpacks much faster. A zip is now shared out over all processor cores: a 1.2 GB zip with 2,600 files went from 12.1 to 2.2 seconds on a Red Magic 12 Pro. 7z files are faster too, 23.5 to 18 seconds for 1 GB.\n\nNew:\n- Zip, and RAR files that aren't solid, are unpacked by several processes at once on internal storage. An SD card or USB drive still gets one file at a time, because that is quickest there.\n- 7z and xz: a 7-Zip built with its fast decoder for 64-bit ARM.\n- An unpack goes ahead of other work while BFE is on the screen, and steps back when you switch to another app, so a game in front doesn't have to wait for it.\n\nChanged:\n- The Unpack screen has fewer settings: Power is Auto or Manual, and Auto uses all cores in the way that is fastest for the archive. The read buffer setting is gone, it made no difference to the speed.",
+  "apkName": "BFE-1.6.5.apk",
+  "apkUrl": "https://github.com/The412Banner/BFE/releases/download/v1.6.5/BFE-1.6.5.apk",
+  "sha256": "2fe5a9ae270b9fe84b7a2d39e958ede830b80c5d935e0ec44e37841ca3690d94",
+  "size": 61991879,
   "publishedAt": "2026-12-23",
   "minSupported": 1
 }
