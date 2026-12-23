@@ -137,7 +137,7 @@ internal fun AddAccountPage(section: CloudSection, prefill: CloudSetup.Session?,
                 TextButton(onClick = {
                     needsEngine = null
                     RcloneDaemon.stopNow()
-                    RcloneManager.install(context)
+                    RcloneManager.install(context, RcloneManager.localCopy())
                 }) { Text(L("Download")) }
             },
             dismissButton = { TextButton(onClick = { needsEngine = null }) { Text(L("Cancel")) } },

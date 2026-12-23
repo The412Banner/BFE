@@ -46,11 +46,11 @@ object RcloneManager {
     const val ASSET_NAME = "rclone-v1.75.2-2-android-arm64.gz"
     const val DOWNLOAD_URL = "https://github.com/The412Banner/BFE/releases/download/$RELEASE_TAG/$ASSET_NAME"
     /** The download (.gz), as produced by build-rclone.yml run 51347051818. */
-    const val GZ_SHA256 = "@GZSHA@"
-    const val GZ_SIZE = @GZSIZE@L
+    const val GZ_SHA256 = "90d4f28b3af6f13aa62da393102c4feff856b7e0387900ec270b3abc1524f077"
+    const val GZ_SIZE = 15_050_702L
     /** The unpacked executable. */
-    const val BIN_SHA256 = "@BINSHA@"
-    const val BIN_SIZE = @BINSIZE@L
+    const val BIN_SHA256 = "dbf4d287dcb373a4afc996c32fd9b01132a85eeeb3c0ace5e6cb2d338e684bdd"
+    const val BIN_SIZE = 47_756_416L
 
     /** The first build (no Drime): SHA-256 to size. */
     private val PREVIOUS = "190151335ba679eda9b67bd17099e9af9fb6162a9f5bdd9a52c099b52ca2c6c2" to 47_616_352L
