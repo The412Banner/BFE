@@ -476,6 +476,7 @@
     <string name="t_440498c8">Lin %1$s, Col %2$s</string>
     <string name="t_4404d497">Início · %1$s armazenamentos</string>
     <string name="t_4460f1d4">Não foi possível copiar a saída</string>
+    <string name="t_447ca879">Atualizar o rclone?</string>
     <string name="t_449626af">Limpar padrão para .%1$s</string>
     <string name="t_44ad329b">Verificando</string>
     <string name="t_44c6d694">Lembrar a posição de reprodução</string>
@@ -563,11 +564,13 @@
     <string name="t_549643ca">Buffers maiores podem acelerar a leitura de armazenamento com FUSE.</string>
     <string name="t_54b96548">Copiando os vídeos convertidos para %1$s…</string>
     <string name="t_54d625fb">O que ele pode ver aqui</string>
+    <string name="t_54e7b984">Token de acesso</string>
     <string name="t_55178cd1">Digite uma senha</string>
     <string name="t_552fff8e">Escolha uma pasta para enviar</string>
     <string name="t_554c13f1">E-mail e senha</string>
     <string name="t_554ed1d4">Remover %1$s?</string>
     <string name="t_5571218a">Preencher</string>
+    <string name="t_5594d616">Em drime.cloud: Configurações, Desenvolvedor, crie um token.</string>
     <string name="t_564ec748">Próximo capítulo</string>
     <string name="t_56876d8f">Nenhum app corresponde a “%1$s”</string>
     <string name="t_56b4c80c">Tema</string>
@@ -1507,6 +1510,7 @@
     <string name="t_de315178">Renomear</string>
     <string name="t_de7c8055">Isto não é um arquivo de fonte</string>
     <string name="t_df02d9ab">Não foi possível abrir o arquivo.</string>
+    <string name="t_df27b1cc">%1$s precisa de um rclone mais novo (download de %2$s MB). Suas contas continuam como estão.</string>
     <string name="t_df5a5a43">Este arquivo já está sendo extraído</string>
     <string name="t_df855426">Lendo o arquivo compactado…</string>
     <string name="t_dfa2aff1">Nenhum</string>

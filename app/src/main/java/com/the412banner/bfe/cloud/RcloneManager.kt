@@ -33,8 +33,8 @@ import kotlin.coroutines.coroutineContext
  *
  * The binary is a trimmed rclone built for Android (bionic, cgo) by `.github/workflows/build-rclone.yml`
  * from `rclone/main.go`. A new build means: run the workflow, publish its `.gz` under a new release tag,
- * and update the constants here (the old binary is then replaced on next open because its marker no
- * longer matches [BIN_SHA256]).
+ * and update the constants here. The build before stays usable ([PREVIOUS]), so nobody has to download
+ * again for a service they don't use; adding a service that needs the new one offers it ([isCurrent]).
  *
  * Offline / testing: a copy of [ASSET_NAME] in the Download folder is offered instead of the network.
  */
@@ -42,15 +42,18 @@ object RcloneManager {
     private const val TAG = "BFE_RCLONE"
 
     const val VERSION = "v1.75.2"
-    const val RELEASE_TAG = "rclone-v1.75.2-android-arm64"
-    const val ASSET_NAME = "rclone-v1.75.2-android-arm64.gz"
+    const val RELEASE_TAG = "rclone-v1.75.2-2-android-arm64"
+    const val ASSET_NAME = "rclone-v1.75.2-2-android-arm64.gz"
     const val DOWNLOAD_URL = "https://github.com/The412Banner/BFE/releases/download/$RELEASE_TAG/$ASSET_NAME"
-    /** The download (.gz), as produced by build-rclone.yml run 38976867583 (bit-identical to 38976010135). */
-    const val GZ_SHA256 = "259868b5842e39200828cd853d7948339ab989aeb47381ee37dc360f7ceed34b"
-    const val GZ_SIZE = 14_998_988L
+    /** The download (.gz), as produced by build-rclone.yml run 51347051818. */
+    const val GZ_SHA256 = "90d4f28b3af6f13aa62da393102c4feff856b7e0387900ec270b3abc1524f077"
+    const val GZ_SIZE = 15_050_702L
     /** The unpacked executable. */
-    const val BIN_SHA256 = "190151335ba679eda9b67bd17099e9af9fb6162a9f5bdd9a52c099b52ca2c6c2"
-    const val BIN_SIZE = 47_616_352L
+    const val BIN_SHA256 = "dbf4d287dcb373a4afc996c32fd9b01132a85eeeb3c0ace5e6cb2d338e684bdd"
+    const val BIN_SIZE = 47_756_416L
+
+    /** The first build (no Drime): SHA-256 to size. */
+    private val PREVIOUS = "190151335ba679eda9b67bd17099e9af9fb6162a9f5bdd9a52c099b52ca2c6c2" to 47_616_352L
 
     sealed class State {
         object Unknown : State()
@@ -69,10 +72,15 @@ object RcloneManager {
     fun binary(ctx: Context): File = File(ctx.filesDir, "bin/rclone")
     private fun marker(ctx: Context): File = File(ctx.filesDir, "bin/rclone.sha256")
 
-    fun isInstalled(ctx: Context): Boolean {
+    fun isInstalled(ctx: Context): Boolean = isCurrent(ctx) || has(ctx, PREVIOUS)
+
+    /** The newest engine is installed, not just a usable one. */
+    fun isCurrent(ctx: Context): Boolean = has(ctx, BIN_SHA256 to BIN_SIZE)
+
+    private fun has(ctx: Context, build: Pair<String, Long>): Boolean {
         val bin = binary(ctx)
-        return bin.isFile && bin.canExecute() && bin.length() == BIN_SIZE &&
-            runCatching { marker(ctx).readText().trim() }.getOrNull() == BIN_SHA256
+        return bin.isFile && bin.canExecute() && bin.length() == build.second &&
+            runCatching { marker(ctx).readText().trim() }.getOrNull() == build.first
     }
 
     /** Re-reads the install state (cheap: a size check and a 64-byte marker). */
@@ -126,13 +134,14 @@ object RcloneManager {
                 _state.value = State.Installed
             } catch (e: kotlinx.coroutines.CancellationException) {
                 gzPart.delete(); binPart.delete()
-                _state.value = State.NotInstalled
+                _state.value = if (isInstalled(app)) State.Installed else State.NotInstalled
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "install failed", e)
                 gzPart.delete(); binPart.delete()
                 // Never leave a half-checked engine behind (it's only renamed into place once verified).
-                runCatching { binary(app).delete(); marker(app).delete() }
+                // A usable engine that was to be replaced stays.
+                if (!isInstalled(app)) runCatching { binary(app).delete(); marker(app).delete() }
                 _state.value = State.Failed(
                     when (e) {
                         is UserFacing -> e.message ?: L("Install failed")

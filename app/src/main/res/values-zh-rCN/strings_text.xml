@@ -476,6 +476,7 @@
     <string name="t_440498c8">第 %1$s 行，第 %2$s 列</string>
     <string name="t_4404d497">首页 · %1$s 个存储</string>
     <string name="t_4460f1d4">无法复制输出</string>
+    <string name="t_447ca879">更新 rclone？</string>
     <string name="t_449626af">清除 .%1$s 的默认设置</string>
     <string name="t_44ad329b">正在验证</string>
     <string name="t_44c6d694">记住播放位置</string>
@@ -563,11 +564,13 @@
     <string name="t_549643ca">从基于 FUSE 的存储读取时，更大的缓冲区可提高吞吐量。</string>
     <string name="t_54b96548">正在将转换后的视频复制到 %1$s…</string>
     <string name="t_54d625fb">它在此可查看的内容</string>
+    <string name="t_54e7b984">访问令牌</string>
     <string name="t_55178cd1">输入密码</string>
     <string name="t_552fff8e">选择要上传的文件夹</string>
     <string name="t_554c13f1">邮箱和密码</string>
     <string name="t_554ed1d4">移除 %1$s？</string>
     <string name="t_5571218a">填充</string>
+    <string name="t_5594d616">在 drime.cloud：设置 → 开发者，创建令牌。</string>
     <string name="t_564ec748">下一章</string>
     <string name="t_56876d8f">没有与“%1$s”匹配的应用</string>
     <string name="t_56b4c80c">主题</string>
@@ -1507,6 +1510,7 @@
     <string name="t_de315178">重命名</string>
     <string name="t_de7c8055">这不是字体文件</string>
     <string name="t_df02d9ab">无法打开该文件。</string>
+    <string name="t_df27b1cc">%1$s 需要较新的 rclone（下载 %2$s MB）。你的账户保持不变。</string>
     <string name="t_df5a5a43">此文件已在解包中</string>
     <string name="t_df855426">正在读取压缩包…</string>
     <string name="t_dfa2aff1">无</string>

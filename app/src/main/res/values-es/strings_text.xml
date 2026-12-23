@@ -476,6 +476,7 @@
     <string name="t_440498c8">Lín. %1$s, col. %2$s</string>
     <string name="t_4404d497">Inicio · %1$s almacenamientos</string>
     <string name="t_4460f1d4">No se pudo copiar la salida</string>
+    <string name="t_447ca879">¿Actualizar rclone?</string>
     <string name="t_449626af">Borrar predeterminada para .%1$s</string>
     <string name="t_44ad329b">Verificando</string>
     <string name="t_44c6d694">Recordar la posición de reproducción</string>
@@ -563,11 +564,13 @@
     <string name="t_549643ca">Un búfer mayor puede acelerar la lectura desde almacenamiento con FUSE.</string>
     <string name="t_54b96548">Copiando los vídeos convertidos en %1$s…</string>
     <string name="t_54d625fb">Qué puede ver aquí</string>
+    <string name="t_54e7b984">Token de acceso</string>
     <string name="t_55178cd1">Introduce una contraseña</string>
     <string name="t_552fff8e">Elige una carpeta para subir</string>
     <string name="t_554c13f1">Correo y contraseña</string>
     <string name="t_554ed1d4">¿Quitar %1$s?</string>
     <string name="t_5571218a">Rellenar</string>
+    <string name="t_5594d616">En drime.cloud: Ajustes, Desarrollador, crea un token.</string>
     <string name="t_564ec748">Capítulo siguiente</string>
     <string name="t_56876d8f">Ninguna app coincide con «%1$s»</string>
     <string name="t_56b4c80c">Tema</string>
@@ -1507,6 +1510,7 @@
     <string name="t_de315178">Renombrar</string>
     <string name="t_de7c8055">No es un archivo de fuente</string>
     <string name="t_df02d9ab">No se pudo abrir el archivo.</string>
+    <string name="t_df27b1cc">%1$s necesita un rclone más reciente (descarga de %2$s MB). Tus cuentas no cambian.</string>
     <string name="t_df5a5a43">Este archivo ya se está extrayendo</string>
     <string name="t_df855426">Leyendo el archivo comprimido…</string>
     <string name="t_dfa2aff1">Ninguno</string>

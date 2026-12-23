@@ -476,6 +476,7 @@
     <string name="t_440498c8">Ln %1$s, Col %2$s</string>
     <string name="t_4404d497">Home · %1$s storages</string>
     <string name="t_4460f1d4">Couldn\'t copy the output</string>
+    <string name="t_447ca879">Update rclone?</string>
     <string name="t_449626af">Clear default for .%1$s</string>
     <string name="t_44ad329b">Verifying</string>
     <string name="t_44c6d694">Remember playback position</string>
@@ -563,11 +564,13 @@
     <string name="t_549643ca">Larger buffers can improve throughput reading from FUSE-backed storage.</string>
     <string name="t_54b96548">Copying converted videos into %1$s…</string>
     <string name="t_54d625fb">What it can see here</string>
+    <string name="t_54e7b984">Access token</string>
     <string name="t_55178cd1">Enter a password</string>
     <string name="t_552fff8e">Choose a folder to upload</string>
     <string name="t_554c13f1">Email and password</string>
     <string name="t_554ed1d4">Remove %1$s?</string>
     <string name="t_5571218a">Fill</string>
+    <string name="t_5594d616">On drime.cloud: Settings, Developer, create a token.</string>
     <string name="t_564ec748">Next chapter</string>
     <string name="t_56876d8f">No apps match “%1$s”</string>
     <string name="t_56b4c80c">Theme</string>
@@ -1507,6 +1510,7 @@
     <string name="t_de315178">Rename</string>
     <string name="t_de7c8055">This isn\'t a font file</string>
     <string name="t_df02d9ab">The file couldn\'t be opened.</string>
+    <string name="t_df27b1cc">%1$s needs a newer rclone (%2$s MB download). Your accounts stay as they are.</string>
     <string name="t_df5a5a43">This file is already being unpacked</string>
     <string name="t_df855426">Reading archive…</string>
     <string name="t_dfa2aff1">None</string>

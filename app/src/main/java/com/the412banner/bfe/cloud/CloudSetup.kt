@@ -298,7 +298,7 @@ object CloudSetup {
             RcloneApi.isDroppedConnection(m) -> L("Lost the connection to the server. It may be busy or limiting connections; try again in a moment.")
             m.contains("connection refused") -> L("The server refused the connection. Check the address and port.")
             m.contains("i/o timeout") || m.contains("deadline exceeded") -> L("The server didn't answer in time.")
-            m.contains("401") || m.contains("403") || m.contains("Unauthorized") || m.contains("authentication") || m.contains("Access Denied") || m.contains("AccessDenied") ->
+            m.contains("401") || m.contains("403") || m.contains("Unauthorized") || m.contains("Unauthenticated") || m.contains("authentication") || m.contains("Access Denied") || m.contains("AccessDenied") ->
                 L("The server didn't accept these credentials.") + " " + m.lineSequence().first().take(160)
             else -> m.lineSequence().first().take(240)
         }

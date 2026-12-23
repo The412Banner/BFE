@@ -93,6 +93,7 @@ import com.the412banner.bfe.cloud.RcRemote
 import com.the412banner.bfe.cloud.remoteEditValues
 import com.the412banner.bfe.cloud.remoteEdit
 import com.the412banner.bfe.cloud.RcloneDaemon
+import com.the412banner.bfe.cloud.RcloneManager
 import com.the412banner.bfe.cloud.ServiceField
 import com.the412banner.bfe.ui.components.BfeDropdownMenu
 import com.the412banner.bfe.ui.screens.OutlinedAlertDialog
@@ -126,13 +127,30 @@ internal fun AddAccountPage(section: CloudSection, prefill: CloudSetup.Session?,
     }
     BackHandler { goBack() }
 
+    var needsEngine by remember { mutableStateOf<CloudService?>(null) }
+    needsEngine?.let { s ->
+        OutlinedAlertDialog(
+            onDismissRequest = { needsEngine = null },
+            title = { Text(L("Update rclone?")) },
+            text = { Text(L("%1\$s needs a newer rclone (%2\$s MB download). Your accounts stay as they are.", s.label, (RcloneManager.GZ_SIZE / 1_000_000).toString())) },
+            confirmButton = {
+                TextButton(onClick = {
+                    needsEngine = null
+                    RcloneDaemon.stopNow()
+                    RcloneManager.install(context, RcloneManager.localCopy())
+                }) { Text(L("Download")) }
+            },
+            dismissButton = { TextButton(onClick = { needsEngine = null }) { Text(L("Cancel")) } },
+        )
+    }
+
     val p = picked
     val service = p?.let { id -> CloudServices.all.firstOrNull { it.id == id } }
     when {
         p != null && p.startsWith("more:") -> ProviderForm(p.removePrefix("more:"), taken, prefill, onBack = { goBack() })
         service != null -> ServiceForm(service, taken, prefill, onBack = { goBack() })
         showMore -> MoreServicesList(onPick = { picked = "more:$it" }, onBack = { goBack() })
-        else -> ServicePicker(section, onPick = { picked = it.id }, onMore = { showMore = true }, onBack = { goBack() })
+        else -> ServicePicker(section, onPick = { if (it.needsCurrentEngine && !RcloneManager.isCurrent(context)) needsEngine = it else picked = it.id }, onMore = { showMore = true }, onBack = { goBack() })
     }
 }
 

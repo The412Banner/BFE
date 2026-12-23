@@ -476,6 +476,7 @@
     <string name="t_440498c8">Z %1$s, Sp %2$s</string>
     <string name="t_4404d497">Startseite · %1$s Speicher</string>
     <string name="t_4460f1d4">Ausgabe konnte nicht kopiert werden</string>
+    <string name="t_447ca879">rclone aktualisieren?</string>
     <string name="t_449626af">Standard für .%1$s löschen</string>
     <string name="t_44ad329b">Wird überprüft</string>
     <string name="t_44c6d694">Wiedergabeposition merken</string>
@@ -563,11 +564,13 @@
     <string name="t_549643ca">Größere Puffer können den Lesedurchsatz bei FUSE-Speicher verbessern.</string>
     <string name="t_54b96548">Konvertierte Videos werden nach %1$s kopiert…</string>
     <string name="t_54d625fb">Was es hier sehen kann</string>
+    <string name="t_54e7b984">Zugriffstoken</string>
     <string name="t_55178cd1">Gib ein Passwort ein</string>
     <string name="t_552fff8e">Ordner zum Hochladen wählen</string>
     <string name="t_554c13f1">E-Mail und Passwort</string>
     <string name="t_554ed1d4">%1$s entfernen?</string>
     <string name="t_5571218a">Füllen</string>
+    <string name="t_5594d616">Auf drime.cloud: Einstellungen, Entwickler, Token erstellen.</string>
     <string name="t_564ec748">Nächstes Kapitel</string>
     <string name="t_56876d8f">Keine Apps passen zu „%1$s“</string>
     <string name="t_56b4c80c">Design</string>
@@ -1507,6 +1510,7 @@
     <string name="t_de315178">Umbenennen</string>
     <string name="t_de7c8055">Das ist keine Schriftdatei</string>
     <string name="t_df02d9ab">Die Datei konnte nicht geöffnet werden.</string>
+    <string name="t_df27b1cc">%1$s braucht ein neueres rclone (%2$s MB Download). Deine Konten bleiben, wie sie sind.</string>
     <string name="t_df5a5a43">Diese Datei wird bereits entpackt</string>
     <string name="t_df855426">Archiv wird gelesen…</string>
     <string name="t_dfa2aff1">Keine</string>
