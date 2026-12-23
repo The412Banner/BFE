@@ -1664,7 +1664,10 @@ fun BrowserPane(
         }
         scope.launch {
             if (RootAccess.available == true) { enter(); return@launch }
-            when (val s = withContext(Dispatchers.IO) { ShizukuAccess.status(context) }) {
+            val s = withContext(Dispatchers.IO) { ShizukuAccess.status(context) }
+            // On a rooted device this asks for root; without root it answers no at once.
+            if (s != ShizukuAccess.Status.READY && withContext(Dispatchers.IO) { RootAccess.ensure() }) { enter(); return@launch }
+            when (s) {
                 ShizukuAccess.Status.READY -> enter()
                 ShizukuAccess.Status.NOT_ALLOWED -> if (ShizukuAccess.ask()) enter() else shizukuHelp = s
                 else -> shizukuHelp = s

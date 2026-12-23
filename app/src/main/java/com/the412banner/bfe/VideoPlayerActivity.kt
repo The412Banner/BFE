@@ -52,6 +52,7 @@ class VideoPlayerActivity : ComponentActivity() {
     private val loaded = mutableStateOf(false)
     private val audioManager by lazy { getSystemService(Context.AUDIO_SERVICE) as AudioManager }
     private var focusRequest: AudioFocusRequest? = null
+    private var focusForAudio = false
     private var pausedForFocus = false
 
     private val pipSupported: Boolean by lazy {
@@ -110,6 +111,7 @@ class VideoPlayerActivity : ComponentActivity() {
         // Sound without a picture goes on in the background, with controls in the notifications.
         lifecycleScope.launch {
             snapshotFlow { state.audioOnly to state.engine.isPlaying }.distinctUntilChanged().collect { (audio, playing) ->
+                if (playing) requestFocus()
                 if (!audio) PlaybackService.stop(this@VideoPlayerActivity, state)
                 else if (playing) PlaybackService.start(this@VideoPlayerActivity, state)
             }
@@ -237,17 +239,23 @@ class VideoPlayerActivity : ComponentActivity() {
     }
 
     private fun requestFocus() {
-        val req = focusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+        // Music only gets quieter for a notification sound; a video pauses, so nothing said is missed.
+        val audio = state.audioOnly
+        val req = focusRequest?.takeIf { focusForAudio == audio } ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(if (state.audioOnly) AudioAttributes.CONTENT_TYPE_MUSIC else AudioAttributes.CONTENT_TYPE_MOVIE)
+                    .setContentType(if (audio) AudioAttributes.CONTENT_TYPE_MUSIC else AudioAttributes.CONTENT_TYPE_MOVIE)
                     .build(),
             )
             .setOnAudioFocusChangeListener(focusListener)
-            .setWillPauseWhenDucked(true)
+            .setWillPauseWhenDucked(!audio)
             .build()
-            .also { focusRequest = it }
+            .also { r ->
+                focusRequest?.let { runCatching { audioManager.abandonAudioFocusRequest(it) } }
+                focusRequest = r
+                focusForAudio = audio
+            }
         runCatching { audioManager.requestAudioFocus(req) }
     }
 

@@ -537,7 +537,7 @@ internal fun VideoPlayerScreen(
                 visible = offer != null && !state.inPip && engine.timeMs < (offer ?: 0L) - 3_000,
                 enter = fadeIn(tween(220)) + slideInHorizontally(tween(280)) { -it / 3 },
                 exit = fadeOut(tween(200)) + slideOutHorizontally(tween(240)) { -it / 3 },
-                modifier = Modifier.align(Alignment.BottomStart).padding(bottom = if (showControls) 132.dp else 16.dp),
+                modifier = Modifier.align(Alignment.BottomStart).padding(bottom = if (audioOnly) 236.dp else if (showControls) 132.dp else 16.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.glass(Glass.Pill).absorbTaps()) {
                     Row(
