@@ -30,7 +30,7 @@ concurrency:
 
 env:
   RCLONE_TAG: v1.75.2
-  ASSET_BASE: rclone-v1.75.2-android-arm64
+  ASSET_BASE: rclone-v1.75.2-2-android-arm64
   NDK_PKG: "ndk;29.0.14206865"
   NDK_FALLBACK_URL: https://dl.google.com/android/repository/android-ndk-r29-linux.zip
   API: 26
