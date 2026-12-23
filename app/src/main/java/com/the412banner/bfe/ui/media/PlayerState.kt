@@ -57,7 +57,15 @@ class PlayerState(private val context: Context, private val scope: CoroutineScop
     val hasNext: Boolean get() = index < items.size - 1
 
     /** Audio file without a picture: the player shows its music layout. */
-    val audioOnly: Boolean get() = currentType == MediaType.AUDIO && !engine.hasVideo
+    val audioOnly: Boolean get() = asAudio || currentType == MediaType.AUDIO && !engine.hasVideo
+
+    /** A video played as sound only, until switched back or another file is opened from outside. */
+    var asAudio by mutableStateOf(false); private set
+
+    fun playAsAudio(on: Boolean) {
+        asAudio = on
+        engine.playWithoutPicture(on)
+    }
 
     init {
         engine.onEnded = { onEnded() }
@@ -65,6 +73,7 @@ class PlayerState(private val context: Context, private val scope: CoroutineScop
 
     fun load(request: MediaRequest) {
         savePosition()
+        playAsAudio(false)
         items = request.items
         index = request.index.coerceIn(0, (items.size - 1).coerceAtLeast(0))
         settings = MediaPrefs.startSettings(context)

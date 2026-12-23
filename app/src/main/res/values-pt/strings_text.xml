@@ -65,6 +65,7 @@
     <string name="t_07a72e70">Baixando %1$s %2$s</string>
     <string name="t_07d5ea3a">O unace 1.2b vai extraí-lo.</string>
     <string name="t_07eba866">Editando</string>
+    <string name="t_07f24a54">Reprodução</string>
     <string name="t_07fe1601">falha ao executar</string>
     <string name="t_0807d780">Imprimir…</string>
     <string name="t_082393bf">"Fazendo backup de %1$s…  %2$s%%"</string>
@@ -308,6 +309,7 @@
     <string name="t_2a057fc5">Importar keystore</string>
     <string name="t_2a3592d6">O BFE se conecta pelo rclone, um mecanismo de sincronização gratuito e de código aberto (MIT). Ele não vem no BFE para manter o app pequeno: é baixado uma única vez (%1$s MB, %2$s MB instalado) dos lançamentos do BFE no GitHub e conferido com um SHA-256 fixo antes de rodar.</string>
     <string name="t_2a4e688e">Permita o acesso ao uso para ver o tamanho completo de cada app (app + dados + cache). O Android só mostra quanto outros apps ocupam para os apps que você permitir lá</string>
+    <string name="t_2a639b5e">Reproduzir só o áudio</string>
     <string name="t_2a66a187">%1$s arquivos · %2$s</string>
     <string name="t_2a7053ea">[parado · código de saída %1$s]</string>
     <string name="t_2a7ff067">Lendo…</string>
@@ -724,6 +726,7 @@
     <string name="t_6d48b5d9">Desbloquear</string>
     <string name="t_6d85d644">Outro painel: %1$s</string>
     <string name="t_6d97690d">Recursos</string>
+    <string name="t_6d9c77e3">Mostrar a imagem</string>
     <string name="t_6d9df329">Redimensionar painéis</string>
     <string name="t_6dc0bf03">Arquivos…</string>
     <string name="t_6dc22ac1">O ID do cliente do Google compartilhado do rclone será desativado ao longo de 2026. Por enquanto ainda funciona, mas o seu próprio ID do cliente gratuito mantém o Drive funcionando depois disso e não divide o limite de uso com todo mundo.</string>

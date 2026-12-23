@@ -768,6 +768,12 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Music, or a video played as audio, while the player isn't on screen. -->
+        <service
+            android:name="com.the412banner.bfe.ui.media.PlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
         <service
             android:name="com.the412banner.bfe.unpack.UnpackService"
             android:foregroundServiceType="dataSync"

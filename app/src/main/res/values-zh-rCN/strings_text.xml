@@ -65,6 +65,7 @@
     <string name="t_07a72e70">正在下载 %1$s %2$s</string>
     <string name="t_07d5ea3a">unace 1.2b 将解包它。</string>
     <string name="t_07eba866">正在编辑</string>
+    <string name="t_07f24a54">播放</string>
     <string name="t_07fe1601">exec 失败</string>
     <string name="t_0807d780">打印…</string>
     <string name="t_082393bf">"正在备份 %1$s…  %2$s%%"</string>
@@ -308,6 +309,7 @@
     <string name="t_2a057fc5">导入密钥库</string>
     <string name="t_2a3592d6">BFE 通过 rclone 连接，它是免费开源 (MIT) 的同步引擎。为保持应用小巧，BFE 并未内置它：只需从 BFE 的 GitHub 发布页下载一次（%1$s MB，安装后 %2$s MB），运行前会与固定的 SHA-256 核对。</string>
     <string name="t_2a4e688e">允许“使用情况访问权限”后可查看每个应用的完整大小（应用 + 数据 + 缓存）。Android 仅向已获此权限的应用提供其他应用的存储用量</string>
+    <string name="t_2a639b5e">仅播放声音</string>
     <string name="t_2a66a187">%1$s 个文件 · %2$s</string>
     <string name="t_2a7053ea">[已停止 · 退出代码 %1$s]</string>
     <string name="t_2a7ff067">正在读取…</string>
@@ -724,6 +726,7 @@
     <string name="t_6d48b5d9">解锁</string>
     <string name="t_6d85d644">另一窗格：%1$s</string>
     <string name="t_6d97690d">资源</string>
+    <string name="t_6d9c77e3">显示画面</string>
     <string name="t_6d9df329">调整窗格大小</string>
     <string name="t_6dc0bf03">文件…</string>
     <string name="t_6dc22ac1">rclone 共用的 Google 客户端 ID 将在 2026 年内停用。目前仍可使用，但使用您自己的免费客户端 ID 可让 Drive 在此之后继续工作，且不会与其他人共享速率限制。</string>

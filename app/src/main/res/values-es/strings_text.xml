@@ -65,6 +65,7 @@
     <string name="t_07a72e70">Descargando %1$s %2$s</string>
     <string name="t_07d5ea3a">unace 1.2b lo extraerá.</string>
     <string name="t_07eba866">Editando</string>
+    <string name="t_07f24a54">Reproducción</string>
     <string name="t_07fe1601">error al ejecutar</string>
     <string name="t_0807d780">Imprimir…</string>
     <string name="t_082393bf">"Creando copia de %1$s…  %2$s%%"</string>
@@ -308,6 +309,7 @@
     <string name="t_2a057fc5">Importar almacén de claves</string>
     <string name="t_2a3592d6">BFE se conecta mediante rclone, un motor de sincronización gratuito y de código abierto (MIT). No viene incluido en BFE para que la app sea pequeña: se descarga una sola vez (%1$s MB, %2$s MB instalado) desde las publicaciones de BFE en GitHub y se comprueba con un SHA-256 fijo antes de ejecutarse.</string>
     <string name="t_2a4e688e">Permite el acceso a datos de uso para ver el tamaño completo de cada app (app + datos + caché). Android solo muestra cuánto ocupan otras apps a las que autorizas ahí</string>
+    <string name="t_2a639b5e">Reproducir solo el audio</string>
     <string name="t_2a66a187">%1$s archivos · %2$s</string>
     <string name="t_2a7053ea">[detenido · código de salida %1$s]</string>
     <string name="t_2a7ff067">Leyendo…</string>
@@ -724,6 +726,7 @@
     <string name="t_6d48b5d9">Desbloquear</string>
     <string name="t_6d85d644">Otro panel: %1$s</string>
     <string name="t_6d97690d">Recursos</string>
+    <string name="t_6d9c77e3">Mostrar la imagen</string>
     <string name="t_6d9df329">Cambiar el tamaño de los paneles</string>
     <string name="t_6dc0bf03">Archivos…</string>
     <string name="t_6dc22ac1">El ID de cliente de Google compartido de rclone se retira durante 2026. Por ahora funciona, pero con tu propio ID de cliente gratuito Drive seguirá funcionando después y no compartirás el límite de uso con todos los demás.</string>

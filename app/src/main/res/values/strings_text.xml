@@ -65,6 +65,7 @@
     <string name="t_07a72e70">Downloading %1$s %2$s</string>
     <string name="t_07d5ea3a">unace 1.2b will unpack it.</string>
     <string name="t_07eba866">Editing</string>
+    <string name="t_07f24a54">Playback</string>
     <string name="t_07fe1601">exec failed</string>
     <string name="t_0807d780">Print…</string>
     <string name="t_082393bf">"Backing up %1$s…  %2$s%%"</string>
@@ -308,6 +309,7 @@
     <string name="t_2a057fc5">Import keystore</string>
     <string name="t_2a3592d6">BFE connects through rclone, a free open-source (MIT) sync engine. It isn\'t built into BFE, to keep the app small: it\'s downloaded once (%1$s MB, %2$s MB installed) from BFE\'s GitHub releases and checked against a pinned SHA-256 before it ever runs.</string>
     <string name="t_2a4e688e">Allow Usage access to see each app\'s full size (app + data + cache). Android only shares other apps\' storage use with apps you allow there</string>
+    <string name="t_2a639b5e">Play as audio</string>
     <string name="t_2a66a187">%1$s files · %2$s</string>
     <string name="t_2a7053ea">[stopped · exit code %1$s]</string>
     <string name="t_2a7ff067">Reading…</string>
@@ -724,6 +726,7 @@
     <string name="t_6d48b5d9">Unlock</string>
     <string name="t_6d85d644">Other pane: %1$s</string>
     <string name="t_6d97690d">Resources</string>
+    <string name="t_6d9c77e3">Show the picture</string>
     <string name="t_6d9df329">Resize panes</string>
     <string name="t_6dc0bf03">Files…</string>
     <string name="t_6dc22ac1">rclone\'s shared Google client ID is being retired during 2026. It still works for now, but your own free client ID keeps Drive working after that and isn\'t rate-limited with everyone else.</string>

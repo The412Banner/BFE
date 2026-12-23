@@ -65,6 +65,7 @@
     <string name="t_07a72e70">Téléchargement de %1$s %2$s</string>
     <string name="t_07d5ea3a">unace 1.2b va la décompresser.</string>
     <string name="t_07eba866">Modification</string>
+    <string name="t_07f24a54">Lecture</string>
     <string name="t_07fe1601">échec d\'exec</string>
     <string name="t_0807d780">Imprimer…</string>
     <string name="t_082393bf">"Sauvegarde de %1$s…  %2$s %%"</string>
@@ -308,6 +309,7 @@
     <string name="t_2a057fc5">Importer un keystore</string>
     <string name="t_2a3592d6">BFE se connecte via rclone, un moteur de synchronisation libre et gratuit (MIT). Il n\'est pas intégré à BFE, pour garder l\'application légère : il est téléchargé une seule fois (%1$s Mo, %2$s Mo installé) depuis les versions GitHub de BFE et comparé à une empreinte SHA-256 fixe avant toute exécution.</string>
     <string name="t_2a4e688e">Autorisez l\'accès aux données d\'utilisation pour voir la taille complète de chaque application (application + données + cache). Android ne communique l\'espace occupé par les autres applications qu\'à celles que vous y autorisez</string>
+    <string name="t_2a639b5e">Lire en audio</string>
     <string name="t_2a66a187">%1$s fichiers · %2$s</string>
     <string name="t_2a7053ea">[arrêté · code de sortie %1$s]</string>
     <string name="t_2a7ff067">Lecture…</string>
@@ -724,6 +726,7 @@
     <string name="t_6d48b5d9">Déverrouiller</string>
     <string name="t_6d85d644">Autre volet : %1$s</string>
     <string name="t_6d97690d">Ressources</string>
+    <string name="t_6d9c77e3">Afficher l\'image</string>
     <string name="t_6d9df329">Redimensionner les volets</string>
     <string name="t_6dc0bf03">Fichiers…</string>
     <string name="t_6dc22ac1">L\'ID client Google partagé de rclone est retiré au cours de 2026. Il fonctionne encore pour l\'instant, mais avec votre propre ID client gratuit, Drive continuera de fonctionner ensuite, sans limite de débit partagée avec tout le monde.</string>

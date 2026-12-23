@@ -278,6 +278,7 @@ class VlcEngine(context: Context) : IVLCVout.OnNewVideoLayoutListener {
         // the size-reporting Android display and software subtitle blending can work on them.
         mediaCopies = copyForFile || FramePolicy.copyAtOpen(s)
         if (mediaCopies) media.addOption(":no-mediacodec-dr")
+        if (videoOff) media.addOption(":no-video")
         if (startMs > 0) media.addOption(":start-time=${startMs / 1000.0}")
         slaves.forEach { (subtitle, f) ->
             val type = if (subtitle) IMedia.Slave.Type.Subtitle else IMedia.Slave.Type.Audio
@@ -340,6 +341,17 @@ class VlcEngine(context: Context) : IVLCVout.OnNewVideoLayoutListener {
     }
 
     fun pause() { player?.pause() }
+
+    /** Sound only: the picture isn't decoded. Kept for the files that follow. */
+    var videoOff = false; private set
+
+    fun playWithoutPicture(off: Boolean) {
+        if (videoOff == off) return
+        videoOff = off
+        if (off) { player?.setVideoTrackEnabled(false); hasVideo = false; layout = null }
+        // A file opened without its picture has none to switch on: open it again at the same spot.
+        else if (current != null) reload(settings)
+    }
 
     fun toggle() { if (isPlaying) pause() else play() }
 

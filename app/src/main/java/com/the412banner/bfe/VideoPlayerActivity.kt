@@ -1,5 +1,6 @@
 package com.the412banner.bfe
 
+import com.the412banner.bfe.ui.media.PlaybackService
 import com.the412banner.bfe.i18n.L
 import android.app.PendingIntent
 import android.app.PictureInPictureParams
@@ -104,6 +105,13 @@ class VideoPlayerActivity : ComponentActivity() {
             snapshotFlow { state.engine.isPlaying }.distinctUntilChanged().collect { playing ->
                 if (playing) requestFocus()
                 updatePipParams()
+            }
+        }
+        // Sound without a picture goes on in the background, with controls in the notifications.
+        lifecycleScope.launch {
+            snapshotFlow { state.audioOnly to state.engine.isPlaying }.distinctUntilChanged().collect { (audio, playing) ->
+                if (!audio) PlaybackService.stop(this@VideoPlayerActivity, state)
+                else if (playing) PlaybackService.start(this@VideoPlayerActivity, state)
             }
         }
         lifecycleScope.launch {
@@ -221,7 +229,10 @@ class VideoPlayerActivity : ComponentActivity() {
         runCatching { unregisterReceiver(noisyReceiver) }
         runCatching { unregisterReceiver(pipReceiver) }
         focusRequest?.let { runCatching { audioManager.abandonAudioFocusRequest(it) } }
-        if (::state.isInitialized) state.release()
+        if (::state.isInitialized) {
+            PlaybackService.stop(this, state)
+            state.release()
+        }
         super.onDestroy()
     }
 

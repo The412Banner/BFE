@@ -5,6 +5,8 @@
 
 package com.the412banner.bfe.ui.media
 
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Headphones
 import com.the412banner.bfe.i18n.L
 import android.app.Activity
 import android.content.Context
@@ -624,6 +626,7 @@ private fun TopBar(
                 Text(sub, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
         }
+        if (state.asAudio) IconButton(onClick = { state.playAsAudio(false) }) { Icon(Icons.Filled.Movie, L("Show the picture")) }
         if (engine.hasVideo) IconButton(onClick = { onSheet(TAB_SUBTITLES) }) { Icon(Icons.Filled.ClosedCaption, L("Subtitles")) }
         IconButton(onClick = { onSheet(TAB_AUDIO) }) { Icon(Icons.Filled.Audiotrack, L("Audio")) }
         if (engine.hasVideo) IconButton(onClick = { onSheet(TAB_PICTURE) }) { Icon(Icons.Filled.Tune, L("Picture and effects")) }
@@ -640,6 +643,13 @@ private fun TopBar(
                     leadingIcon = { Icon(Icons.Filled.Share, null) },
                     onClick = { menu = false; onShare() },
                 )
+                if (engine.hasVideo && !state.asAudio) {
+                    DropdownMenuItem(
+                        text = { Text(L("Play as audio")) },
+                        leadingIcon = { Icon(Icons.Filled.Headphones, null) },
+                        onClick = { menu = false; state.playAsAudio(true) },
+                    )
+                }
                 if (pipSupported && engine.hasVideo) {
                     DropdownMenuItem(
                         text = { Text(L("Picture-in-picture")) },

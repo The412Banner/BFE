@@ -65,6 +65,7 @@
     <string name="t_07a72e70">Загрузка %1$s %2$s</string>
     <string name="t_07d5ea3a">unace 1.2b распакует его.</string>
     <string name="t_07eba866">Правка</string>
+    <string name="t_07f24a54">Воспроизведение</string>
     <string name="t_07fe1601">сбой exec</string>
     <string name="t_0807d780">Печать…</string>
     <string name="t_082393bf">"Копирование %1$s…  %2$s%%"</string>
@@ -308,6 +309,7 @@
     <string name="t_2a057fc5">Импорт хранилища ключей</string>
     <string name="t_2a3592d6">BFE подключается через rclone — бесплатный открытый (MIT) движок синхронизации. Чтобы приложение оставалось небольшим, он не встроен в BFE: он один раз загружается (%1$s МБ, после установки %2$s МБ) из релизов BFE на GitHub и перед запуском сверяется с заданным SHA-256.</string>
     <string name="t_2a4e688e">Разрешите доступ к истории использования, чтобы видеть полный размер приложений (приложение + данные + кэш). Android сообщает эти сведения только приложениям с таким разрешением</string>
+    <string name="t_2a639b5e">Только звук</string>
     <string name="t_2a66a187">Файлов: %1$s · %2$s</string>
     <string name="t_2a7053ea">[остановлено · код завершения %1$s]</string>
     <string name="t_2a7ff067">Чтение…</string>
@@ -724,6 +726,7 @@
     <string name="t_6d48b5d9">Разблокировать</string>
     <string name="t_6d85d644">Другая панель: %1$s</string>
     <string name="t_6d97690d">Ресурсы</string>
+    <string name="t_6d9c77e3">Показать изображение</string>
     <string name="t_6d9df329">Изменить размер панелей</string>
     <string name="t_6dc0bf03">Файлы…</string>
     <string name="t_6dc22ac1">Общий ID клиента Google в rclone отключают в течение 2026 года. Пока он работает, но с собственным бесплатным ID клиента Диск продолжит работать и дальше, без общих с другими ограничений скорости.</string>

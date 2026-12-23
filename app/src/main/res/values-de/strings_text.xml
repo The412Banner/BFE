@@ -65,6 +65,7 @@
     <string name="t_07a72e70">%1$s %2$s wird heruntergeladen</string>
     <string name="t_07d5ea3a">unace 1.2b entpackt es.</string>
     <string name="t_07eba866">Bearbeiten</string>
+    <string name="t_07f24a54">Wiedergabe</string>
     <string name="t_07fe1601">exec fehlgeschlagen</string>
     <string name="t_0807d780">Drucken…</string>
     <string name="t_082393bf">"%1$s wird gesichert…  %2$s %%"</string>
@@ -308,6 +309,7 @@
     <string name="t_2a057fc5">Keystore importieren</string>
     <string name="t_2a3592d6">BFE verbindet sich über rclone, eine freie Open-Source-Sync-Engine (MIT). Sie ist nicht in BFE eingebaut, damit die App klein bleibt: Sie wird einmal (%1$s MB, installiert %2$s MB) von den GitHub-Releases von BFE heruntergeladen und vor dem ersten Start mit einer festen SHA-256-Prüfsumme verglichen.</string>
     <string name="t_2a4e688e">Erlaube den Nutzungsdatenzugriff, um die volle Größe jeder App zu sehen (App + Daten + Cache). Android teilt den Speicherverbrauch anderer Apps nur mit Apps, die du dort zulässt</string>
+    <string name="t_2a639b5e">Nur Ton abspielen</string>
     <string name="t_2a66a187">%1$s Dateien · %2$s</string>
     <string name="t_2a7053ea">[gestoppt · Exit-Code %1$s]</string>
     <string name="t_2a7ff067">Wird gelesen…</string>
@@ -724,6 +726,7 @@
     <string name="t_6d48b5d9">Entsperren</string>
     <string name="t_6d85d644">Anderer Bereich: %1$s</string>
     <string name="t_6d97690d">Ressourcen</string>
+    <string name="t_6d9c77e3">Bild zeigen</string>
     <string name="t_6d9df329">Bereichsgröße ändern</string>
     <string name="t_6dc0bf03">Dateien…</string>
     <string name="t_6dc22ac1">Die gemeinsame Google-Client-ID von rclone wird im Laufe von 2026 eingestellt. Noch funktioniert sie, aber mit deiner eigenen kostenlosen Client-ID läuft Drive auch danach weiter und teilt sich kein Limit mit allen anderen.</string>
