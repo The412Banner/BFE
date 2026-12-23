@@ -3195,6 +3195,13 @@ fun BrowserPane(
                 if (!paneState.isArchive) add(SelAction(L("Move %1\$s", arrow), Icons.Filled.ContentCut, any, SelTone.ACCENT) { crossPaneTransfer(cut = true) })
             }
             add(SelAction(L("Share"), Icons.Filled.Share, entries.any { !it.isDir && it.id in selectedIds }) { shareFiles(picked()) })
+            // Archives picked: unpack each into its own folder (the other pane in dual pane), like Fast Extract.
+            fun archives() = picked().filter { l -> (l as? Loc.FileLoc)?.file?.let { !l.isDir && (com.the412banner.bfe.unpack.SevenZip.isSupported(it) || com.the412banner.bfe.unpack.SevenZip.isInnoSetup(it)) } == true }
+            if (!pickMode && !paneState.isArchive && archives().isNotEmpty()) add(SelAction(L("Extract"), Icons.Filled.Unarchive, true, SelTone.ACCENT) {
+                val targets = archives()
+                selectionMode = false; selectedIds = emptySet()
+                targets.forEach { launchFastExtract(it) }
+            })
             // Compress / Convert work on files on this device; on a remote, copy them over first.
             if (!pickMode && !paneState.isArchive && currentLoc !is Loc.RemoteLoc) {
                 add(SelAction(L("Compress"), Icons.Filled.Archive, any) { compressTargets = picked() })
@@ -3208,6 +3215,9 @@ fun BrowserPane(
         val one = picked().singleOrNull()
         val single = if (one == null) emptyList() else buildList {
             if (!one.isDir) add(SelAction(L("Open with…"), Icons.Filled.OpenInNew, true) { picked().singleOrNull()?.let { openWith(it) } })
+            if (!pickMode && !paneState.isArchive && (one as? Loc.FileLoc)?.file?.let { !one.isDir && com.the412banner.bfe.unpack.SevenZip.isSupported(it) } == true) {
+                add(SelAction(L("Extract to\u2026"), Icons.Filled.Unarchive, true) { selectionMode = false; selectedIds = emptySet(); launchUnpack(one) })
+            }
             if (!paneState.isArchive && !pickMode) add(SelAction(L("Rename"), Icons.Filled.Edit, true) { renameTarget = picked().singleOrNull() })
             if (one is Loc.FileLoc || one is Loc.ArchiveLoc || one is Loc.RemoteLoc) add(SelAction(L("Properties"), Icons.Filled.Info, true) { propertiesTarget = picked().singleOrNull() })
             else if (one is Loc.SafLoc || one is Loc.RootLoc) add(SelAction(L("Properties"), Icons.Filled.Info, true) { selectionProperties = picked() })

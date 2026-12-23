@@ -6,6 +6,16 @@ where it stands*.
 
 ---
 
+## 2026-12-23 08:30 EST — GitHub issues #1 to #5 (`feat/issues-1-to-5`, NOT merged, NOT device-tested)
+**Why:** user: "handle and reply to them all as if from me".
+**#2 encrypted archives hang in Unpack:** cause: 7zz asked for the password on a terminal nobody reads and waited for ever (also while only
+reading the archive when its file list is encrypted). Now every list / extract call passes a password (the session's, or an empty one).
+The Unpack screen shows a password field, one-tap extract opens that screen, a background request says a password is needed, a wrong
+password says so. Checked with the bundled 7zz: 7z with and without encrypted names, zip, right / wrong / no password, plain archive.
+**#5:** Extract in the selection bar when archives are picked (each into its own folder), Extract to… for a single one.
+**#4 (part):** videos: larger tiles with the file name. **#1:** screenshots in the README.
+**Open:** #3 Drime (needs a rebuilt rclone, published as a new download), #4 play video as audio, Shizuku.
+
 ## 2026-12-23 08:10 EST — Release 1.6.2 (RELEASED, Latest)
 **Why:** user: "push 1.6.2 release". Contents since 1.6.1: Nearby devices, six languages, space-saving unpack for more types, several
 unpacks at once, two fixes. README: + Nearby devices. Not in it: `feat/fastest-unpack` (another session, not merged).

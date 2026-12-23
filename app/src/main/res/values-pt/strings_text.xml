@@ -874,6 +874,7 @@
     <string name="t_7fbf18b5">Escolha um app que ofereça armazenamento. O Android pedirá que você confirme a pasta (o seletor abre na raiz do app: basta tocar em \"Usar esta pasta\"). Essa confirmação é o consentimento exigido pelo Android; a seção root abaixo pula essa etapa.</string>
     <string name="t_7fcafd66">%1$s %2$s está disponível.</string>
     <string name="t_7fd4ebf9">Ainda não há faixas de áudio.</string>
+    <string name="t_7feb77bb">%1$s precisa da senha. Toque para abrir o BFE e digitá-la.</string>
     <string name="t_7fed683c">Este PDF é protegido por senha. O visualizador do BFE não abre PDFs protegidos; abra com outro app.</string>
     <string name="t_802f6776">O BFE extrai o download parte por parte e, quando o espaço aperta, libera o que já foi extraído, por isso precisa de muito menos espaço livre. No final, o download não existe mais.</string>
     <string name="t_808dbea3">Não é compatível com este dispositivo</string>

@@ -874,6 +874,7 @@
     <string name="t_7fbf18b5">Pick an app that provides storage. Android will then ask you to confirm the folder (the picker opens at the app\'s root — just tap \"Use this folder\"). That confirmation is Android\'s consent step; the root section below skips it entirely.</string>
     <string name="t_7fcafd66">%1$s %2$s is available.</string>
     <string name="t_7fd4ebf9">No audio tracks yet.</string>
+    <string name="t_7feb77bb">%1$s needs its password. Tap to open BFE and enter it.</string>
     <string name="t_7fed683c">This PDF is password-protected. BFE\'s viewer can\'t open protected PDFs; open it with another app.</string>
     <string name="t_802f6776">BFE unpacks the download piece by piece and, once space gets tight, frees the part already unpacked, so it needs much less free space. The download is gone at the end.</string>
     <string name="t_808dbea3">Not compatible with this device</string>

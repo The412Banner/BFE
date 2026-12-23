@@ -719,6 +719,8 @@ class UnpackService : Service() {
 
         val last = UnpackManager.get(job.id) ?: UnpackState(id = job.id, archivePath = archive.absolutePath, archiveName = archive.name)
         val elapsed = SystemClock.elapsedRealtime() - startMs
+        val wrongPassword = engine == "7z" && result.exitCode > 1 && SevenZip.isPasswordError(result.stderrTail)
+        if (wrongPassword) com.the412banner.bfe.storage.ArchivePasswords.forget(archive)
         val terminal = when {
             job.cancelled -> UnpackState(
                 id = job.id,
@@ -733,7 +735,8 @@ class UnpackService : Service() {
             )
             else -> last.copy(
                 phase = UnpackPhase.ERROR, elapsedMs = elapsed, filesExtracted = files,
-                errorTail = result.stderrTail.takeIf { it.isNotBlank() } ?: L("7-Zip exit code %1\$s", result.exitCode),
+                errorTail = if (wrongPassword) L("Wrong password — try again.")
+                else result.stderrTail.takeIf { it.isNotBlank() } ?: L("7-Zip exit code %1\$s", result.exitCode),
             )
         }
         UnpackManager.put(terminal)

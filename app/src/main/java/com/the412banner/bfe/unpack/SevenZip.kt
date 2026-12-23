@@ -1,5 +1,6 @@
 package com.the412banner.bfe.unpack
 
+import com.the412banner.bfe.storage.ArchivePasswords
 import android.content.Context
 import android.util.Log
 import com.the412banner.bfe.core.StringUtils
@@ -352,7 +353,38 @@ object SevenZip {
         return if (dot > 0) name.substring(0, dot) else name
     }
 
-    data class ArchiveInfo(val type: String?, val entryCount: Int)
+    data class ArchiveInfo(
+        val type: String?,
+        val entryCount: Int,
+        /** Its files (or even its file list) need a password. */
+        val encrypted: Boolean = false,
+    )
+
+    /**
+     * 7zz asks for a missing password on its terminal and waits for ever when there is none, so it always
+     * gets one: the password typed in this session, or an empty one it can only reject.
+     */
+    private fun passwordArg(archive: File) = "-p" + (ArchivePasswords.get(archive) ?: "")
+
+    /** Whether 7zz's error output says the password was wrong or missing. */
+    fun isPasswordError(text: String): Boolean =
+        text.contains("Wrong password", ignoreCase = true) || text.contains("encrypted archive", ignoreCase = true)
+
+    /** Reads the output of `7zz l -slt`; [extension] names the type when even the list is encrypted. */
+    internal fun parseListing(lines: Sequence<String>, extension: String): ArchiveInfo {
+        var type: String? = null
+        var paths = 0
+        var encrypted = false
+        for (line in lines) {
+            when {
+                type == null && line.startsWith("Type = ") -> type = line.substring(7).trim()
+                line.startsWith("Path = ") -> paths++
+                line == "Encrypted = +" || isPasswordError(line) -> encrypted = true
+            }
+        }
+        // The first "Path =" block is the archive itself; the rest are entries.
+        return ArchiveInfo(type ?: extension.lowercase().takeIf { encrypted && it.isNotEmpty() }, (paths - 1).coerceAtLeast(0), encrypted)
+    }
 
     /**
      * Lists [archive] with `7zz l -slt` and reports its declared Type plus a rough entry count.
@@ -362,22 +394,12 @@ object SevenZip {
         val bin = binary(context)
         if (!bin.canExecute()) return null
         return try {
-            val proc = newProcess(context, "l", "-slt", archive.absolutePath)
+            val proc = newProcess(context, "l", "-slt", passwordArg(archive), archive.absolutePath)
                 .redirectErrorStream(true)
                 .start()
-            var type: String? = null
-            var pathCount = 0
-            proc.inputStream.bufferedReader().useLines { lines ->
-                for (line in lines) {
-                    when {
-                        type == null && line.startsWith("Type = ") -> type = line.substring(7).trim()
-                        line.startsWith("Path = ") -> pathCount++
-                    }
-                }
-            }
+            val info = proc.inputStream.bufferedReader().useLines { parseListing(it, archive.extension) }
             proc.waitFor()
-            // The first "Path =" block is the archive itself; the rest are entries.
-            ArchiveInfo(type, (pathCount - 1).coerceAtLeast(0))
+            info
         } catch (e: Exception) {
             Log.e(TAG, "list failed for ${archive.name}", e)
             null
@@ -424,6 +446,7 @@ object SevenZip {
             "-bsp1",     // progress -> stdout so we can parse it
             "-bb1",      // log each processed file
             "-mmt=$mmt",
+            passwordArg(archive),
         ).start()
         onProcess(proc)
 

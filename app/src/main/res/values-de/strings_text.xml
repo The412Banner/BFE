@@ -874,6 +874,7 @@
     <string name="t_7fbf18b5">Wähle eine App, die Speicher bereitstellt. Android bittet dich dann, den Ordner zu bestätigen (die Auswahl öffnet sich im Stammordner der App — tippe einfach auf „Diesen Ordner verwenden“). Das ist die Zustimmung, die Android verlangt; der Root-Abschnitt unten überspringt sie ganz.</string>
     <string name="t_7fcafd66">%1$s %2$s ist verfügbar.</string>
     <string name="t_7fd4ebf9">Noch keine Audiotitel.</string>
+    <string name="t_7feb77bb">%1$s braucht sein Passwort. Tippen, um BFE zu öffnen und es einzugeben.</string>
     <string name="t_7fed683c">Diese PDF ist passwortgeschützt. Der Betrachter von BFE kann geschützte PDFs nicht öffnen; öffne sie mit einer anderen App.</string>
     <string name="t_802f6776">BFE entpackt den Download Stück für Stück und gibt, sobald der Platz knapp wird, den bereits entpackten Teil frei, braucht also viel weniger freien Speicher. Der Download ist am Ende weg.</string>
     <string name="t_808dbea3">Nicht mit diesem Gerät kompatibel</string>

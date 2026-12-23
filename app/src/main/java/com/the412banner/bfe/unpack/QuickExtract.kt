@@ -1,5 +1,6 @@
 package com.the412banner.bfe.unpack
 
+import com.the412banner.bfe.storage.ArchivePasswords
 import com.the412banner.bfe.i18n.L
 import android.content.Context
 import android.os.Build
@@ -88,8 +89,12 @@ object QuickExtract {
             return Plan.Run(UnpackJob(listOf(file.absolutePath), dest, 1, ReadBuffer.MB1.bytes, false, file.length(), ExtraFormats.ENGINE))
         }
         if (!SevenZip.isAvailable(context)) return Plan.Refuse(L("The 7-Zip engine isn't available in this build."))
-        val type = SevenZip.list(context, file)?.type
+        val info = SevenZip.list(context, file)
+        val type = info?.type
             ?: return Plan.Refuse(L("%1\$s isn't a recognized archive or disc image.", file.name))
+        if (info.encrypted && ArchivePasswords.get(file) == null) {
+            return Plan.Refuse(L("%1\$s needs its password. Tap to open BFE and enter it.", file.name))
+        }
         if (type in SevenZip.EXECUTABLE_TYPES) return Plan.Refuse(L("%1\$s is a program, not an installer or archive.", file.name))
         val base = destBase ?: file.parentFile
         val dest = File(base, SevenZip.suggestedTargetName(file)).absolutePath
